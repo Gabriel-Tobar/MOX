@@ -61,6 +61,7 @@ export const dict = {
     "nav.admin": "Administração",
     "nav.favorites": "Favoritos",
     "nav.support": "Suporte",
+    "nav.users": "Usuários",
 
     // ---- Footer global ----
     "footer.tagline": "A camada de inteligência que qualifica cada lead — do ativo parado à proposta na mesa.",
@@ -80,6 +81,7 @@ export const dict = {
     "common.cancel": "Cancelar",
     "common.edit": "Editar",
     "common.delete": "Remover",
+    "common.loading": "Carregando…",
     "common.view": "Visualizar",
     "common.undo": "Desfazer",
     "common.restored": "Restaurado.",
@@ -381,6 +383,14 @@ export const dict = {
     "support.admin.markResolved": "Marcar como resolvido",
     "support.admin.reopen": "Reabrir",
     "support.admin.delete": "Apagar chamado",
+
+    // ---- Usuários (ADM) ----
+    "users.title": "Usuários",
+    "users.subtitle": "Todas as contas cadastradas no sistema — mude o papel de qualquer uma.",
+    "users.you": "você",
+    "users.empty": "Nenhum usuário cadastrado ainda.",
+    "users.demo.title": "Precisa do backend real ligado",
+    "users.demo.body": "Em modo demo cada navegador tem sua própria conta isolada — não existe uma lista de usuários compartilhada. Configure o Supabase (.env.local) pra essa tela funcionar de verdade.",
 
     // ---- Tarefas (ADM) ----
     "task.title": "Tarefas",
@@ -798,6 +808,7 @@ export const dict = {
     "nav.admin": "Administration",
     "nav.favorites": "Favorites",
     "nav.support": "Support",
+    "nav.users": "Users",
 
     // ---- Global footer ----
     "footer.tagline": "The intelligence layer that qualifies every lead — from idle asset to a proposal on the table.",
@@ -816,6 +827,7 @@ export const dict = {
     "common.cancel": "Cancel",
     "common.edit": "Edit",
     "common.delete": "Remove",
+    "common.loading": "Loading…",
     "common.view": "View",
     "common.undo": "Undo",
     "common.restored": "Restored.",
@@ -1109,6 +1121,14 @@ export const dict = {
     "support.admin.markResolved": "Mark as resolved",
     "support.admin.reopen": "Reopen",
     "support.admin.delete": "Delete ticket",
+
+    // ---- Users (Admin) ----
+    "users.title": "Users",
+    "users.subtitle": "Every account registered in the system — change anyone's role.",
+    "users.you": "you",
+    "users.empty": "No users registered yet.",
+    "users.demo.title": "Needs the real backend connected",
+    "users.demo.body": "In demo mode each browser has its own isolated account — there's no shared user list. Set up Supabase (.env.local) for this screen to work for real.",
 
     // ---- Tasks (Admin) ----
     "task.title": "Tasks",
@@ -1523,6 +1543,7 @@ export const dict = {
     "nav.admin": "Administración",
     "nav.favorites": "Favoritos",
     "nav.support": "Soporte",
+    "nav.users": "Usuarios",
 
     // ---- Pie de página global ----
     "footer.tagline": "La capa de inteligencia que califica cada lead — del activo detenido a la propuesta sobre la mesa.",
@@ -1542,6 +1563,7 @@ export const dict = {
     "common.cancel": "Cancelar",
     "common.edit": "Editar",
     "common.delete": "Eliminar",
+    "common.loading": "Cargando…",
     "common.view": "Ver",
     "common.undo": "Deshacer",
     "common.restored": "Restaurado.",
@@ -1843,6 +1865,14 @@ export const dict = {
     "support.admin.markResolved": "Marcar como resuelto",
     "support.admin.reopen": "Reabrir",
     "support.admin.delete": "Eliminar ticket",
+
+    // ---- Usuarios (ADM) ----
+    "users.title": "Usuarios",
+    "users.subtitle": "Todas las cuentas registradas en el sistema — cambie el rol de cualquiera.",
+    "users.you": "usted",
+    "users.empty": "Todavía no hay usuarios registrados.",
+    "users.demo.title": "Necesita el backend real conectado",
+    "users.demo.body": "En modo demostración cada navegador tiene su propia cuenta aislada — no existe una lista de usuarios compartida. Configure Supabase (.env.local) para que esta pantalla funcione de verdad.",
 
     // ---- Tareas (ADM) ----
     "task.title": "Tareas",

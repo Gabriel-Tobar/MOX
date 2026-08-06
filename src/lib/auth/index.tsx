@@ -11,9 +11,11 @@ import {
 import type { Role, UserProfile, ProfileVisibility } from "@/lib/types";
 import { getSupabase, supabaseEnabled } from "@/lib/supabase/client";
 
+type SupabaseClient = NonNullable<ReturnType<typeof getSupabase>>;
+
 const SESSION_KEY = "elementos.session";
-/** E-mails tratados como ADM no modo demo (ADM não é acessível por link comum). */
-const ADMIN_EMAILS = ["admin@elementos.com", "adm@elementos.com"];
+/** E-mails tratados como ADM — em modo real, o perfil no banco é promovido automaticamente ao entrar/cadastrar. */
+const ADMIN_EMAILS = ["tobar.s.gabriell@gmail.com"];
 
 export class AuthError extends Error {
   code: "email" | "password" | "name" | "credentials" | "generic";
@@ -27,6 +29,49 @@ function isEmail(v: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 }
 
+/** Linha da tabela public.profiles (snake_case) → UserProfile (camelCase) do app. */
+function rowToProfile(row: Record<string, any>): UserProfile {
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    avatarUrl: row.avatar_url ?? undefined,
+    role: row.role,
+    enabledRoles: row.enabled_roles?.length ? row.enabled_roles : [row.role],
+    company: row.company ?? undefined,
+    position: row.position ?? undefined,
+    country: row.country ?? undefined,
+    phone: row.phone ?? undefined,
+    bio: row.bio ?? undefined,
+    visibility: row.visibility ?? "public",
+    sellerVerified: Boolean(row.seller_verified),
+    ratingAvg: Number(row.rating_avg ?? 0),
+    ratingCount: Number(row.rating_count ?? 0),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+/** Patch parcial de UserProfile → colunas snake_case pra UPDATE em public.profiles. */
+function profileToRow(patch: Partial<UserProfile>): Record<string, unknown> {
+  const row: Record<string, unknown> = {};
+  if (patch.name !== undefined) row.name = patch.name;
+  if (patch.avatarUrl !== undefined) row.avatar_url = patch.avatarUrl;
+  if (patch.role !== undefined) row.role = patch.role;
+  if (patch.enabledRoles !== undefined) row.enabled_roles = patch.enabledRoles;
+  if (patch.company !== undefined) row.company = patch.company;
+  if (patch.position !== undefined) row.position = patch.position;
+  if (patch.country !== undefined) row.country = patch.country;
+  if (patch.phone !== undefined) row.phone = patch.phone;
+  if (patch.bio !== undefined) row.bio = patch.bio;
+  if (patch.visibility !== undefined) row.visibility = patch.visibility;
+  if (patch.sellerVerified !== undefined) row.seller_verified = patch.sellerVerified;
+  if (patch.ratingAvg !== undefined) row.rating_avg = patch.ratingAvg;
+  if (patch.ratingCount !== undefined) row.rating_count = patch.ratingCount;
+  return row;
+}
+
+/** Modo demo (sem Supabase): fabrica um perfil só em memória/localStorage. */
 function makeUser(opts: {
   name?: string;
   email: string;
@@ -84,8 +129,15 @@ interface AuthCtx {
   verifySeller: () => void;
   /** Simula uma avaliação recebida no perfil (demo: soma à média pública). */
   rateProfile: (stars: number) => void;
-  /** Tenta virar ADM informando o e-mail de ADM cadastrado. Retorna false se o e-mail não for de ADM. */
+  /** Tenta virar ADM informando o e-mail de ADM cadastrado — só funciona se for o e-mail da própria conta logada. */
   claimAdmin: (email: string) => boolean;
+  /** ADM: lista todos os perfis cadastrados no banco (vazio em modo demo). */
+  adminListUsers: () => Promise<UserProfile[]>;
+  /** ADM: muda papel/status de qualquer usuário pelo id do perfil. */
+  adminUpdateUser: (
+    userId: string,
+    patch: Partial<Pick<UserProfile, "role" | "enabledRoles" | "sellerVerified" | "visibility">>,
+  ) => Promise<void>;
 }
 
 const Ctx = createContext<AuthCtx | null>(null);
@@ -94,21 +146,68 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const persist = useCallback((u: UserProfile | null) => {
+  const persistLocal = useCallback((u: UserProfile | null) => {
     setUser(u);
     if (u) localStorage.setItem(SESSION_KEY, JSON.stringify(u));
     else localStorage.removeItem(SESSION_KEY);
   }, []);
 
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(SESSION_KEY);
-      if (raw) setUser(JSON.parse(raw));
-    } catch {
-      /* ignora sessão corrompida */
+  /** Busca o perfil no Supabase e promove automaticamente e-mails da lista de ADM. */
+  const loadProfile = useCallback(async (sb: SupabaseClient, authUser: { id: string; email?: string | null }) => {
+    const { data, error } = await sb.from("profiles").select("*").eq("id", authUser.id).single();
+    if (error || !data) return null;
+    let profile = rowToProfile(data);
+    const shouldBeAdmin = ADMIN_EMAILS.includes(profile.email.toLowerCase());
+    if (shouldBeAdmin && profile.role !== "admin") {
+      const patch: Partial<UserProfile> = {
+        role: "admin",
+        enabledRoles: Array.from(new Set<Role>([...profile.enabledRoles, "admin", "buyer", "seller"])),
+        sellerVerified: true,
+      };
+      const { data: updated } = await sb.from("profiles").update(profileToRow(patch)).eq("id", authUser.id).select().single();
+      if (updated) profile = rowToProfile(updated);
     }
-    setLoading(false);
+    return profile;
   }, []);
+
+  // Modo demo: restaura sessão local. Modo real: hidrata a partir da sessão do Supabase e escuta mudanças.
+  useEffect(() => {
+    const sb = getSupabase();
+    if (!sb) {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        if (raw) setUser(JSON.parse(raw));
+      } catch {
+        /* ignora sessão corrompida */
+      }
+      setLoading(false);
+      return;
+    }
+
+    let active = true;
+    (async () => {
+      const { data } = await sb.auth.getSession();
+      if (data.session?.user) {
+        const profile = await loadProfile(sb, data.session.user);
+        if (active) persistLocal(profile);
+      }
+      if (active) setLoading(false);
+    })();
+
+    const { data: sub } = sb.auth.onAuthStateChange(async (_event, session) => {
+      if (!session?.user) {
+        persistLocal(null);
+        return;
+      }
+      const profile = await loadProfile(sb, session.user);
+      persistLocal(profile);
+    });
+
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
+  }, [loadProfile, persistLocal]);
 
   const signIn = useCallback<AuthCtx["signIn"]>(
     async (email, password, role) => {
@@ -117,15 +216,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const sb = getSupabase();
       if (sb) {
-        const { error } = await sb.auth.signInWithPassword({ email, password });
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
         if (error) throw new AuthError("credentials", error.message);
+        const profile = data.user ? await loadProfile(sb, data.user) : null;
+        if (!profile) throw new AuthError("generic", "Não foi possível carregar seu perfil.");
+        persistLocal(profile);
+        return profile;
       }
-      // Demo (ou fallback): cria/retoma perfil local
+      // Demo: cria/retoma perfil local.
       const u = makeUser({ email, role });
-      persist(u);
+      persistLocal(u);
       return u;
     },
-    [persist],
+    [loadProfile, persistLocal],
   );
 
   const signUp = useCallback<AuthCtx["signUp"]>(
@@ -136,14 +239,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const sb = getSupabase();
       if (sb) {
-        const { error } = await sb.auth.signUp({ email, password });
+        const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name: name.trim() } } });
         if (error) throw new AuthError("generic", error.message);
+        if (!data.user || !data.session) {
+          // Confirmação de e-mail habilitada no projeto — sem sessão ainda pra completar o perfil.
+          throw new AuthError("generic", "Cadastro criado! Confira seu e-mail pra confirmar a conta antes de entrar.");
+        }
+        const isAdmin = ADMIN_EMAILS.includes(email.toLowerCase());
+        const enabledRoles: Role[] = isAdmin ? ["admin", "buyer", "seller"] : role === "seller" ? ["buyer", "seller"] : ["buyer"];
+        const patch: Partial<UserProfile> = {
+          name: name.trim(),
+          role: isAdmin ? "admin" : role,
+          enabledRoles,
+          company: company?.trim() || undefined,
+          sellerVerified: isAdmin,
+        };
+        const { data: updated, error: updErr } = await sb
+          .from("profiles")
+          .update(profileToRow(patch))
+          .eq("id", data.user.id)
+          .select()
+          .single();
+        if (updErr || !updated) throw new AuthError("generic", updErr?.message);
+        const profile = rowToProfile(updated);
+        persistLocal(profile);
+        return profile;
       }
       const u = makeUser({ name, email, role, company });
-      persist(u);
+      persistLocal(u);
       return u;
     },
-    [persist],
+    [persistLocal],
   );
 
   const signInWithGoogle = useCallback<AuthCtx["signInWithGoogle"]>(
@@ -152,7 +278,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (sb) {
         await sb.auth.signInWithOAuth({
           provider: "google",
-          options: { redirectTo: `${location.origin}/dashboard` },
+          options: { redirectTo: `${location.origin}/` },
         });
         return;
       }
@@ -162,9 +288,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         name: "Convidado Google",
         role,
       });
-      persist(u);
+      persistLocal(u);
     },
-    [persist],
+    [persistLocal],
   );
 
   const resetPassword = useCallback<AuthCtx["resetPassword"]>(async (email) => {
@@ -175,6 +301,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         redirectTo: `${location.origin}/login`,
       });
       if (error) throw new AuthError("generic", error.message);
+      return;
     }
     // Demo: apenas simula o envio
     await new Promise((r) => setTimeout(r, 700));
@@ -183,19 +310,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback<AuthCtx["signOut"]>(async () => {
     const sb = getSupabase();
     if (sb) await sb.auth.signOut();
-    persist(null);
-  }, [persist]);
+    persistLocal(null);
+  }, [persistLocal]);
 
   const updateProfile = useCallback<AuthCtx["updateProfile"]>(
     (patch) => {
       setUser((prev) => {
         if (!prev) return prev;
-        const next = {
-          ...prev,
-          ...patch,
-          updatedAt: new Date().toISOString(),
-        };
+        const next = { ...prev, ...patch, updatedAt: new Date().toISOString() };
         localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+        const sb = getSupabase();
+        if (sb) sb.from("profiles").update(profileToRow(patch)).eq("id", prev.id).then(() => {});
         return next;
       });
     },
@@ -209,6 +334,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (role === "seller" && !prev.sellerVerified) return prev;
       const next = { ...prev, role, updatedAt: new Date().toISOString() };
       localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+      const sb = getSupabase();
+      if (sb) sb.from("profiles").update(profileToRow({ role })).eq("id", prev.id).then(() => {});
       return next;
     });
   }, []);
@@ -216,9 +343,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const verifySeller = useCallback<AuthCtx["verifySeller"]>(() => {
     setUser((prev) => {
       if (!prev) return prev;
-      const enabledRoles = Array.from(
-        new Set<Role>([...prev.enabledRoles, "seller"]),
-      );
+      const enabledRoles = Array.from(new Set<Role>([...prev.enabledRoles, "seller"]));
       const next = {
         ...prev,
         sellerVerified: true,
@@ -227,6 +352,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         updatedAt: new Date().toISOString(),
       };
       localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+      const sb = getSupabase();
+      if (sb) {
+        sb.from("profiles")
+          .update(profileToRow({ sellerVerified: true, enabledRoles, role: "seller" }))
+          .eq("id", prev.id)
+          .then(() => {});
+      }
       return next;
     });
   }, []);
@@ -238,20 +370,48 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const avg = ((prev.ratingAvg ?? 0) * (prev.ratingCount ?? 0) + stars) / count;
       const next = { ...prev, ratingAvg: avg, ratingCount: count, updatedAt: new Date().toISOString() };
       localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+      const sb = getSupabase();
+      if (sb) sb.from("profiles").update(profileToRow({ ratingAvg: avg, ratingCount: count })).eq("id", prev.id).then(() => {});
       return next;
     });
   }, []);
 
   const claimAdmin = useCallback<AuthCtx["claimAdmin"]>((email) => {
-    if (!ADMIN_EMAILS.includes(email.trim().toLowerCase())) return false;
+    const target = email.trim().toLowerCase();
+    if (!ADMIN_EMAILS.includes(target)) return false;
+    let ok = false;
     setUser((prev) => {
-      if (!prev) return prev;
+      // Só promove a própria conta logada — nunca outra, mesmo acertando o e-mail de ADM.
+      if (!prev || prev.email.toLowerCase() !== target) return prev;
+      ok = true;
       const enabledRoles = Array.from(new Set<Role>([...prev.enabledRoles, "admin"]));
-      const next = { ...prev, role: "admin" as Role, enabledRoles, updatedAt: new Date().toISOString() };
+      const next = { ...prev, role: "admin" as Role, enabledRoles, sellerVerified: true, updatedAt: new Date().toISOString() };
       localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+      const sb = getSupabase();
+      if (sb) {
+        sb.from("profiles")
+          .update(profileToRow({ role: "admin", enabledRoles, sellerVerified: true }))
+          .eq("id", prev.id)
+          .then(() => {});
+      }
       return next;
     });
-    return true;
+    return ok;
+  }, []);
+
+  const adminListUsers = useCallback<AuthCtx["adminListUsers"]>(async () => {
+    const sb = getSupabase();
+    if (!sb) return [];
+    const { data, error } = await sb.from("profiles").select("*").order("created_at", { ascending: false });
+    if (error || !data) return [];
+    return data.map(rowToProfile);
+  }, []);
+
+  const adminUpdateUser = useCallback<AuthCtx["adminUpdateUser"]>(async (userId, patch) => {
+    const sb = getSupabase();
+    if (!sb) return;
+    const { error } = await sb.from("profiles").update(profileToRow(patch)).eq("id", userId);
+    if (error) throw new AuthError("generic", error.message);
   }, []);
 
   const value = useMemo<AuthCtx>(
@@ -269,6 +429,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       verifySeller,
       rateProfile,
       claimAdmin,
+      adminListUsers,
+      adminUpdateUser,
     }),
     [
       user,
@@ -283,6 +445,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       verifySeller,
       rateProfile,
       claimAdmin,
+      adminListUsers,
+      adminUpdateUser,
     ],
   );
 

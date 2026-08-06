@@ -262,7 +262,7 @@ export default function SettingsPage() {
                     type="email"
                     value={adminEmail}
                     onChange={(e) => { setAdminEmail(e.target.value); setAdminError(false); }}
-                    placeholder="admin@elementos.com"
+                    placeholder="admin@suaempresa.com"
                     autoFocus
                     required
                   />

@@ -65,6 +65,8 @@ export default function LoginPage() {
       if (e.code === "name") return { field: "name", top: t("login.err.name") };
       if (e.code === "credentials")
         return { field: "password", top: t("login.err.credentials") };
+      // "generic" com mensagem própria (ex.: Supabase pedindo confirmação de e-mail) — mostra ela em vez do texto padrão.
+      if (e.message && e.message !== e.code) return { top: e.message };
     }
     return { top: t("login.err.generic") };
   }
