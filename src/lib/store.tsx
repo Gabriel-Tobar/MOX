@@ -1,0 +1,941 @@
+"use client";
+
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import type {
+  AdminEvent,
+  AdminTask,
+  Characterization,
+  ChangelogEntry,
+  Closure,
+  ComingSoonNote,
+  Company,
+  CompanyClient,
+  Deal,
+  Opportunity,
+  PipelineStatus,
+  Project,
+  ProjectFile,
+  SellerApplication,
+  SupportMessage,
+  SupportMessageAuthor,
+  SupportTicket,
+  SupportTicketStatus,
+  SystemBanner,
+  TeamMember,
+  TimelineEvent,
+  UserAlert,
+} from "@/lib/types";
+import {
+  characterizations as seedCharacterizations,
+  closures as seedClosures,
+  companies as seedCompanies,
+  deals as seedDeals,
+  opportunities as seedOpps,
+  projects as seedProjects,
+} from "@/lib/data/seed";
+import { tasks as seedTasks } from "@/lib/data/tasks";
+import { teamMembers as seedTeamMembers, clients as seedClients } from "@/lib/data/team";
+import { events as seedEvents } from "@/lib/data/events";
+import { changelog as seedChangelog } from "@/lib/data/announcements";
+import { banners as seedBanners } from "@/lib/data/banners";
+
+const STORE_KEY = "elementos.store.v2";
+
+/* ---------- helpers ---------- */
+function now() {
+  return new Date().toISOString();
+}
+function uid() {
+  return typeof crypto !== "undefined" && crypto.randomUUID
+    ? crypto.randomUUID()
+    : Math.random().toString(36).slice(2);
+}
+function nextOppId(list: Opportunity[]) {
+  const max = list.reduce((m, o) => {
+    const n = parseInt(o.id.replace(/\D/g, ""), 10);
+    return isNaN(n) ? m : Math.max(m, n);
+  }, 4800);
+  return `OPP-${max + 1}`;
+}
+function nextProjectId(list: Project[]) {
+  const seq = list.reduce((m, p) => Math.max(m, p.seq), 0) + 1;
+  const year = new Date().getFullYear();
+  return { id: `MOX-${year}-${String(seq).padStart(4, "0")}`, seq };
+}
+function nextCharacterizationId(list: Characterization[]) {
+  const max = list.reduce((m, c) => {
+    const n = parseInt(c.id.replace(/\D/g, ""), 10);
+    return isNaN(n) ? m : Math.max(m, n);
+  }, 0);
+  return `CH-${String(max + 1).padStart(4, "0")}`;
+}
+
+interface StoreCtx {
+  opportunities: Opportunity[];
+  projects: Project[];
+  deals: Deal[];
+  companies: Company[];
+
+  addOpportunityWithProject: (input: NewOpportunityInput) => {
+    opportunity: Opportunity;
+    project: Project;
+  };
+  updateOpportunity: (id: string, patch: Partial<Opportunity>) => void;
+  deleteOpportunity: (id: string) => string;
+
+  addProject: (input: Partial<Project> & { name: string; family: Project["family"] }) => Project;
+  updateProject: (id: string, patch: Partial<Project>) => void;
+  reorderProjects: (ordered: Project[]) => void;
+  deleteProject: (id: string) => string;
+  addProjectFile: (projectId: string, file: { name: string; kind: ProjectFile["kind"]; addedBy: string }) => void;
+  removeProjectFile: (projectId: string, fileId: string) => void;
+
+  addDeal: (input: NewDealInput) => Deal;
+  updateDeal: (id: string, patch: Partial<Deal>) => void;
+  moveDeal: (id: string, stage: PipelineStatus, updatedBy?: string) => void;
+  deleteDeal: (id: string) => string;
+  /** Favoritar ou entrar em contato com um ativo qualifica o comprador direto no Pipeline do vendedor — cria o Deal se não existir, ou só marca a tag se já existir. */
+  registerOpportunityInterest: (input: {
+    opportunity: Opportunity;
+    companyId: string;
+    companyName: string;
+    kind: "favorito" | "contato";
+  }) => void;
+
+  addCompany: (input: NewCompanyInput) => Company;
+  updateCompany: (id: string, patch: Partial<Company>) => void;
+  toggleCompanyAccess: (id: string) => void;
+  /** Remove a empresa e, em cascata, todos os negócios (CRM) ligados a ela. Retorna quantos negócios foram removidos junto. */
+  deleteCompany: (id: string) => number;
+
+  closures: Closure[];
+  addClosure: (input: Omit<Closure, "id" | "createdAt">) => Closure;
+  updateClosure: (id: string, patch: Partial<Closure>) => void;
+  reorderClosures: (ordered: Closure[]) => void;
+  deleteClosure: (id: string) => string;
+
+  tasks: AdminTask[];
+  addTask: (input: Omit<AdminTask, "id" | "createdAt" | "updatedAt">) => AdminTask;
+  updateTask: (id: string, patch: Partial<AdminTask>) => void;
+  deleteTask: (id: string) => string;
+
+  characterizations: Characterization[];
+  addCharacterization: (input: Omit<Characterization, "id" | "createdAt" | "updatedAt">) => Characterization;
+  updateCharacterization: (id: string, patch: Partial<Characterization>) => void;
+  deleteCharacterization: (id: string) => string;
+
+  teamMembers: TeamMember[];
+  addTeamMember: (input: Omit<TeamMember, "id" | "createdAt">) => TeamMember;
+  updateTeamMember: (id: string, patch: Partial<TeamMember>) => void;
+  deleteTeamMember: (id: string) => string;
+
+  clients: CompanyClient[];
+  addClient: (input: Omit<CompanyClient, "id" | "createdAt">) => CompanyClient;
+  updateClient: (id: string, patch: Partial<CompanyClient>) => void;
+  deleteClient: (id: string) => string;
+
+  events: AdminEvent[];
+  addEvent: (input: Omit<AdminEvent, "id" | "createdAt" | "updatedAt">) => AdminEvent;
+  updateEvent: (id: string, patch: Partial<AdminEvent>) => void;
+  deleteEvent: (id: string) => string;
+
+  alerts: UserAlert[];
+  addAlert: (input: Omit<UserAlert, "id" | "createdAt" | "read">) => UserAlert;
+  markAlertRead: (id: string) => void;
+  deleteAlert: (id: string) => void;
+
+  changelog: ChangelogEntry[];
+  addChangelogEntry: (input: Omit<ChangelogEntry, "id" | "at">) => ChangelogEntry;
+  deleteChangelogEntry: (id: string) => string;
+
+  sellerApplications: SellerApplication[];
+  addSellerApplication: (input: Omit<SellerApplication, "id" | "createdAt" | "status">) => SellerApplication;
+  approveSellerApplication: (id: string) => void;
+  rejectSellerApplication: (id: string) => void;
+
+  /** IDs de oportunidades favoritadas (por navegador — modo demo). */
+  favoriteIds: string[];
+  toggleFavorite: (opportunityId: string) => void;
+  isFavorite: (opportunityId: string) => boolean;
+
+  banners: SystemBanner[];
+  addBanner: (input: Omit<SystemBanner, "id" | "createdAt" | "updatedAt">) => SystemBanner;
+  updateBanner: (id: string, patch: Partial<SystemBanner>) => void;
+  deleteBanner: (id: string) => string;
+
+  /** Suporte MOX — thread por usuário; código pronto pra uma IA assumir as respostas no futuro (`from: "ai"`). */
+  supportTickets: SupportTicket[];
+  addSupportTicket: (input: { userEmail: string; userName: string; userRole: SupportTicket["userRole"]; subject: string; message: string }) => SupportTicket;
+  replySupportTicket: (ticketId: string, body: string, authorName: string, from: SupportMessageAuthor) => void;
+  updateSupportTicketStatus: (ticketId: string, status: SupportTicketStatus) => void;
+  /** Apaga a thread inteira (ex.: ticket aberto sem querer) — vai pra Lixeira, pode desfazer. */
+  deleteSupportTicket: (ticketId: string) => string;
+
+  /** Restaura um item excluído (opportunity/project/deal/closure/task/characterization/teamMember/client/event/changelog/banner) de volta pra onde estava. */
+  restoreTrashItem: (trashId: string) => void;
+
+  /** Texto do card "Em breve" do Início — editável pelo ADM. */
+  comingSoon: ComingSoonNote;
+  updateComingSoon: (patch: { title: string; description: string }) => void;
+}
+
+type TrashKind =
+  | "opportunity"
+  | "project"
+  | "deal"
+  | "closure"
+  | "task"
+  | "characterization"
+  | "teamMember"
+  | "client"
+  | "event"
+  | "changelog"
+  | "banner"
+  | "supportTicket";
+
+interface TrashEntry {
+  id: string;
+  kind: TrashKind;
+  item: unknown;
+  deletedAt: string;
+}
+
+export interface NewCompanyInput {
+  name: string;
+  type: Company["type"];
+  country: string;
+  contactName?: string;
+  contactEmail?: string;
+}
+
+export interface NewOpportunityInput {
+  title: string;
+  family: Project["family"];
+  company: string;
+  contact: string;
+  contactPhone?: string;
+  volumeTon: number;
+  location: string;
+  country: string;
+  deadline?: string;
+  estValue: number;
+  description: string;
+  notes?: string;
+  mediaCount?: number;
+  ownerId: string;
+  ownerName: string;
+  qualityScore: number;
+  linkProjectId?: string; // vincular a projeto existente em vez de criar
+}
+
+export interface NewDealInput {
+  companyId: string;
+  companyName: string;
+  value: number;
+  owner: string;
+  nextAction: string;
+  stage: PipelineStatus;
+  opportunityId?: string;
+  opportunityTitle?: string;
+  projectId?: string;
+  tags?: string[];
+}
+
+const Ctx = createContext<StoreCtx | null>(null);
+
+export function DataProvider({ children }: { children: React.ReactNode }) {
+  const [opportunities, setOpportunities] = useState<Opportunity[]>(seedOpps);
+  const [projects, setProjects] = useState<Project[]>(seedProjects);
+  const [deals, setDeals] = useState<Deal[]>(seedDeals);
+  const [companies, setCompanies] = useState<Company[]>(seedCompanies);
+  const [closures, setClosures] = useState<Closure[]>(seedClosures);
+  const [tasks, setTasks] = useState<AdminTask[]>(seedTasks);
+  const [characterizations, setCharacterizations] = useState<Characterization[]>(seedCharacterizations);
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>(seedTeamMembers);
+  const [clients, setClients] = useState<CompanyClient[]>(seedClients);
+  const [events, setEvents] = useState<AdminEvent[]>(seedEvents);
+  const [alerts, setAlerts] = useState<UserAlert[]>([]);
+  const [changelog, setChangelog] = useState<ChangelogEntry[]>(seedChangelog);
+  const [sellerApplications, setSellerApplications] = useState<SellerApplication[]>([]);
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  const [banners, setBanners] = useState<SystemBanner[]>(seedBanners);
+  const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
+  /** Buffer de itens excluídos pra permitir "Desfazer" — só em memória, não persiste entre sessões. */
+  const [trash, setTrash] = useState<TrashEntry[]>([]);
+  const [comingSoon, setComingSoon] = useState<ComingSoonNote>({
+    title: "MIE",
+    description: "A inteligência artificial do MOX está a caminho — respostas automáticas, sugestões de negociação e leitura de mercado em tempo real.",
+    updatedAt: new Date(0).toISOString(),
+  });
+  const [hydrated, setHydrated] = useState(false);
+
+  // Carrega do localStorage (só no cliente).
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        const s = JSON.parse(raw);
+        if (s.opportunities) setOpportunities(s.opportunities);
+        if (s.projects) setProjects(s.projects);
+        if (s.deals) setDeals(s.deals);
+        if (s.companies) setCompanies(s.companies);
+        if (s.closures) setClosures(s.closures);
+        if (s.tasks) setTasks(s.tasks);
+        if (s.characterizations) setCharacterizations(s.characterizations);
+        if (s.teamMembers) setTeamMembers(s.teamMembers);
+        if (s.clients) setClients(s.clients);
+        if (s.events) setEvents(s.events);
+        if (s.alerts) setAlerts(s.alerts);
+        if (s.changelog) setChangelog(s.changelog);
+        if (s.sellerApplications) setSellerApplications(s.sellerApplications);
+        if (s.favoriteIds) setFavoriteIds(s.favoriteIds);
+        if (s.banners) setBanners(s.banners);
+        if (s.supportTickets) setSupportTickets(s.supportTickets);
+        if (s.comingSoon) setComingSoon(s.comingSoon);
+      }
+    } catch {
+      /* ignora estado corrompido → mantém seed */
+    }
+    setHydrated(true);
+  }, []);
+
+  // Sincroniza entre abas do mesmo navegador (ex.: ADM aprova numa aba, vendedor vê na outra).
+  useEffect(() => {
+    function onStorage(e: StorageEvent) {
+      if (e.key !== STORE_KEY || !e.newValue) return;
+      try {
+        const s = JSON.parse(e.newValue);
+        if (s.opportunities) setOpportunities(s.opportunities);
+        if (s.projects) setProjects(s.projects);
+        if (s.deals) setDeals(s.deals);
+        if (s.companies) setCompanies(s.companies);
+        if (s.closures) setClosures(s.closures);
+        if (s.tasks) setTasks(s.tasks);
+        if (s.characterizations) setCharacterizations(s.characterizations);
+        if (s.teamMembers) setTeamMembers(s.teamMembers);
+        if (s.clients) setClients(s.clients);
+        if (s.events) setEvents(s.events);
+        if (s.alerts) setAlerts(s.alerts);
+        if (s.changelog) setChangelog(s.changelog);
+        if (s.sellerApplications) setSellerApplications(s.sellerApplications);
+        if (s.favoriteIds) setFavoriteIds(s.favoriteIds);
+        if (s.banners) setBanners(s.banners);
+        if (s.supportTickets) setSupportTickets(s.supportTickets);
+        if (s.comingSoon) setComingSoon(s.comingSoon);
+      } catch {
+        /* ignora */
+      }
+    }
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  // Persiste a cada mudança (após hidratar, para não sobrescrever com seed).
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(
+        STORE_KEY,
+        JSON.stringify({ opportunities, projects, deals, companies, closures, tasks, characterizations, teamMembers, clients, events, alerts, changelog, sellerApplications, favoriteIds, banners, supportTickets, comingSoon }),
+      );
+    } catch {
+      /* localStorage cheio (ex.: muitas imagens de banner em base64) — ignora, estado em memória segue válido */
+    }
+  }, [hydrated, opportunities, projects, deals, companies, closures, tasks, characterizations, teamMembers, clients, events, alerts, changelog, sellerApplications, favoriteIds, banners, supportTickets, comingSoon]);
+
+  const value = useMemo<StoreCtx>(() => {
+    const mkTimeline = (label: string): TimelineEvent[] => [
+      { id: uid(), at: now(), kind: "criou", label },
+    ];
+
+    /** Guarda o item excluído no buffer de undo e devolve o id do registro (pra ligar no botão "Desfazer" do toast). */
+    function pushTrash(kind: TrashKind, item: unknown): string {
+      const trashId = uid();
+      setTrash((l) => [{ id: trashId, kind, item, deletedAt: now() }, ...l].slice(0, 30));
+      return trashId;
+    }
+
+    return {
+      opportunities,
+      projects,
+      deals,
+      companies,
+
+      addOpportunityWithProject(input) {
+        const ts = now();
+        const oppId = nextOppId(opportunities);
+
+        const linkedProject = input.linkProjectId ? projects.find((p) => p.id === input.linkProjectId) : undefined;
+
+        let project: Project;
+        if (linkedProject) {
+          project = linkedProject;
+        } else {
+          const { id, seq } = nextProjectId(projects);
+          project = {
+            id,
+            seq,
+            name: input.title,
+            family: input.family,
+            description: input.description || input.notes || "—",
+            status: "ativo",
+            company: input.company,
+            contact: input.contact,
+            deadline: input.deadline,
+            opportunityIds: [oppId],
+            totalVolumeTon: input.volumeTon,
+            estValue: input.estValue,
+            progress: Math.max(8, Math.round(input.qualityScore / 3)),
+            team: [input.ownerName],
+            filesCount: input.mediaCount ?? 0,
+            photosCount: 0,
+            timeline: mkTimeline("Projeto criado a partir de nova oportunidade"),
+            createdAt: ts,
+            updatedAt: ts,
+          };
+        }
+
+        const opportunity: Opportunity = {
+          id: oppId,
+          title: input.title,
+          family: input.family,
+          volumeTon: input.volumeTon,
+          location: input.location,
+          country: input.country,
+          stage: input.qualityScore >= 60 ? "caracterizacao" : "novo",
+          qualityScore: input.qualityScore,
+          estValue: input.estValue,
+          ownerId: input.ownerId,
+          ownerName: input.ownerName,
+          company: input.company,
+          contact: input.contact,
+          contactPhone: input.contactPhone,
+          deadline: input.deadline,
+          projectId: project.id,
+          notes: input.notes || input.description,
+          mediaCount: input.mediaCount ?? 0,
+          createdAt: ts,
+          updatedAt: ts,
+        };
+
+        setOpportunities((l) => [opportunity, ...l]);
+        if (linkedProject) {
+          setProjects((l) =>
+            l.map((p) =>
+              p.id === project.id
+                ? {
+                    ...p,
+                    opportunityIds: [...p.opportunityIds, oppId],
+                    totalVolumeTon: p.totalVolumeTon + input.volumeTon,
+                    estValue: p.estValue + input.estValue,
+                    updatedAt: ts,
+                  }
+                : p,
+            ),
+          );
+        } else {
+          setProjects((l) => [project, ...l]);
+        }
+        return { opportunity, project };
+      },
+
+      updateOpportunity(id, patch) {
+        setOpportunities((l) => l.map((o) => (o.id === id ? { ...o, ...patch, updatedAt: now() } : o)));
+      },
+
+      deleteOpportunity(id) {
+        const item = opportunities.find((o) => o.id === id);
+        setOpportunities((l) => l.filter((o) => o.id !== id));
+        return item ? pushTrash("opportunity", item) : "";
+      },
+
+      addProject(input) {
+        const ts = now();
+        const { id, seq } = nextProjectId(projects);
+        const project: Project = {
+          id,
+          seq,
+          name: input.name,
+          family: input.family,
+          description: input.description ?? "—",
+          status: input.status ?? "ativo",
+          company: input.company,
+          contact: input.contact,
+          deadline: input.deadline,
+          opportunityIds: input.opportunityIds ?? [],
+          totalVolumeTon: input.totalVolumeTon ?? 0,
+          estValue: input.estValue ?? 0,
+          progress: input.progress ?? 5,
+          team: input.team ?? [],
+          filesCount: 0,
+          photosCount: 0,
+          timeline: mkTimeline("Projeto criado"),
+          createdAt: ts,
+          updatedAt: ts,
+        };
+        setProjects((l) => [project, ...l]);
+        return project;
+      },
+
+      updateProject(id, patch) {
+        setProjects((l) =>
+          l.map((p) =>
+            p.id === id ? { ...p, ...patch, updatedAt: now() } : p,
+          ),
+        );
+      },
+
+      reorderProjects(ordered) {
+        setProjects(ordered);
+      },
+
+      deleteProject(id) {
+        const item = projects.find((p) => p.id === id);
+        setProjects((l) => l.filter((p) => p.id !== id));
+        return item ? pushTrash("project", item) : "";
+      },
+
+      addProjectFile(projectId, file) {
+        const ts = now();
+        const entry: ProjectFile = { id: uid(), name: file.name, kind: file.kind, addedAt: ts, addedBy: file.addedBy };
+        setProjects((l) =>
+          l.map((p) => {
+            if (p.id !== projectId) return p;
+            const isPhoto = file.kind === "foto";
+            return {
+              ...p,
+              files: [entry, ...(p.files ?? [])],
+              filesCount: (p.filesCount ?? 0) + (isPhoto ? 0 : 1),
+              photosCount: (p.photosCount ?? 0) + (isPhoto ? 1 : 0),
+              timeline: [
+                { id: uid(), at: ts, kind: "arquivo", label: `Arquivo anexado: ${file.name}` },
+                ...(p.timeline ?? []),
+              ],
+              updatedAt: ts,
+            };
+          }),
+        );
+      },
+
+      removeProjectFile(projectId, fileId) {
+        setProjects((l) =>
+          l.map((p) => {
+            if (p.id !== projectId) return p;
+            const target = p.files?.find((f) => f.id === fileId);
+            if (!target) return p;
+            const isPhoto = target.kind === "foto";
+            return {
+              ...p,
+              files: (p.files ?? []).filter((f) => f.id !== fileId),
+              filesCount: Math.max(0, (p.filesCount ?? 0) - (isPhoto ? 0 : 1)),
+              photosCount: Math.max(0, (p.photosCount ?? 0) - (isPhoto ? 1 : 0)),
+              updatedAt: now(),
+            };
+          }),
+        );
+      },
+
+      addDeal(input) {
+        const ts = now();
+        const deal: Deal = {
+          id: uid(),
+          companyId: input.companyId,
+          companyName: input.companyName,
+          projectId: input.projectId,
+          opportunityId: input.opportunityId,
+          opportunityTitle: input.opportunityTitle,
+          stage: input.stage,
+          value: input.value,
+          owner: input.owner,
+          nextAction: input.nextAction,
+          nextActionAt: ts,
+          tags: input.tags,
+          updatedBy: input.owner,
+          createdAt: ts,
+          updatedAt: ts,
+        };
+        setDeals((l) => [deal, ...l]);
+        return deal;
+      },
+
+      updateDeal(id, patch) {
+        setDeals((l) =>
+          l.map((d) => (d.id === id ? { ...d, ...patch, updatedAt: now() } : d)),
+        );
+      },
+
+      moveDeal(id, stage, updatedBy) {
+        setDeals((l) =>
+          l.map((d) =>
+            d.id === id
+              ? { ...d, stage, updatedAt: now(), ...(updatedBy ? { updatedBy } : {}) }
+              : d,
+          ),
+        );
+      },
+
+      deleteDeal(id) {
+        const item = deals.find((d) => d.id === id);
+        setDeals((l) => l.filter((d) => d.id !== id));
+        return item ? pushTrash("deal", item) : "";
+      },
+
+      registerOpportunityInterest({ opportunity, companyId, companyName, kind }) {
+        setDeals((l) => {
+          const existing = l.find((d) => d.companyId === companyId && d.opportunityId === opportunity.id);
+          const ts = now();
+          if (existing) {
+            return l.map((d) =>
+              d.id === existing.id
+                ? { ...d, tags: Array.from(new Set([...(d.tags ?? []), kind])), updatedAt: ts }
+                : d,
+            );
+          }
+          const deal: Deal = {
+            id: uid(),
+            companyId,
+            companyName,
+            opportunityId: opportunity.id,
+            opportunityTitle: opportunity.title,
+            stage: "contato",
+            value: opportunity.estValue,
+            owner: opportunity.ownerName,
+            nextAction: kind === "contato" ? "Retornar contato — comprador chamou no WhatsApp" : "Avaliar comprador que favoritou o ativo",
+            nextActionAt: ts,
+            tags: [kind],
+            updatedBy: opportunity.ownerName,
+            createdAt: ts,
+            updatedAt: ts,
+          };
+          return [deal, ...l];
+        });
+      },
+
+      addCompany(input) {
+        const ts = now();
+        const company: Company = {
+          id: uid(),
+          name: input.name,
+          type: input.type,
+          status: "validacao",
+          accountStatus: "teste",
+          isNetworkAdmin: false,
+          country: input.country,
+          families: [],
+          capacityTonYear: 0,
+          accessGranted: false,
+          contactName: input.contactName,
+          contactEmail: input.contactEmail,
+          rating: 0,
+          dealsCount: 0,
+          plan: "standard",
+          createdAt: ts,
+          updatedAt: ts,
+        };
+        setCompanies((l) => [company, ...l]);
+        return company;
+      },
+
+      updateCompany(id, patch) {
+        setCompanies((l) =>
+          l.map((c) => (c.id === id ? { ...c, ...patch, updatedAt: now() } : c)),
+        );
+      },
+
+      toggleCompanyAccess(id) {
+        setCompanies((l) =>
+          l.map((c) =>
+            c.id === id
+              ? { ...c, accessGranted: !c.accessGranted, updatedAt: now() }
+              : c,
+          ),
+        );
+      },
+
+      deleteCompany(id) {
+        const removedDeals = deals.filter((d) => d.companyId === id).length;
+        setCompanies((l) => l.filter((c) => c.id !== id));
+        // Cascata: nenhum negócio do CRM pode sobreviver a uma empresa removida.
+        setDeals((l) => l.filter((d) => d.companyId !== id));
+        return removedDeals;
+      },
+
+      closures,
+
+      addClosure(input) {
+        const closure: Closure = { ...input, id: uid(), createdAt: now() };
+        setClosures((l) => [closure, ...l]);
+        return closure;
+      },
+
+      updateClosure(id, patch) {
+        setClosures((l) => l.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+      },
+
+      reorderClosures(ordered) {
+        setClosures(ordered);
+      },
+
+      deleteClosure(id) {
+        const item = closures.find((c) => c.id === id);
+        setClosures((l) => l.filter((c) => c.id !== id));
+        return item ? pushTrash("closure", item) : "";
+      },
+
+      tasks,
+
+      addTask(input) {
+        const ts = now();
+        const task: AdminTask = { ...input, id: uid(), createdAt: ts, updatedAt: ts };
+        setTasks((l) => [task, ...l]);
+        return task;
+      },
+
+      updateTask(id, patch) {
+        setTasks((l) => l.map((t) => (t.id === id ? { ...t, ...patch, updatedAt: now() } : t)));
+      },
+
+      deleteTask(id) {
+        const item = tasks.find((t) => t.id === id);
+        setTasks((l) => l.filter((t) => t.id !== id));
+        return item ? pushTrash("task", item) : "";
+      },
+
+      characterizations,
+
+      addCharacterization(input) {
+        const ts = now();
+        const ch: Characterization = { ...input, id: nextCharacterizationId(characterizations), createdAt: ts, updatedAt: ts };
+        setCharacterizations((l) => [ch, ...l]);
+        return ch;
+      },
+
+      updateCharacterization(id, patch) {
+        setCharacterizations((l) => l.map((c) => (c.id === id ? { ...c, ...patch, updatedAt: now() } : c)));
+      },
+
+      deleteCharacterization(id) {
+        const item = characterizations.find((c) => c.id === id);
+        setCharacterizations((l) => l.filter((c) => c.id !== id));
+        return item ? pushTrash("characterization", item) : "";
+      },
+
+      teamMembers,
+
+      addTeamMember(input) {
+        const member: TeamMember = { ...input, id: uid(), createdAt: now() };
+        setTeamMembers((l) => [member, ...l]);
+        return member;
+      },
+
+      updateTeamMember(id, patch) {
+        setTeamMembers((l) => l.map((m) => (m.id === id ? { ...m, ...patch } : m)));
+      },
+
+      deleteTeamMember(id) {
+        const item = teamMembers.find((m) => m.id === id);
+        setTeamMembers((l) => l.filter((m) => m.id !== id));
+        return item ? pushTrash("teamMember", item) : "";
+      },
+
+      clients,
+
+      addClient(input) {
+        const client: CompanyClient = { ...input, id: uid(), createdAt: now() };
+        setClients((l) => [client, ...l]);
+        return client;
+      },
+
+      updateClient(id, patch) {
+        setClients((l) => l.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+      },
+
+      deleteClient(id) {
+        const item = clients.find((c) => c.id === id);
+        setClients((l) => l.filter((c) => c.id !== id));
+        return item ? pushTrash("client", item) : "";
+      },
+
+      events,
+
+      addEvent(input) {
+        const ts = now();
+        const ev: AdminEvent = { ...input, id: uid(), createdAt: ts, updatedAt: ts };
+        setEvents((l) => [ev, ...l]);
+        return ev;
+      },
+
+      updateEvent(id, patch) {
+        setEvents((l) => l.map((e) => (e.id === id ? { ...e, ...patch, updatedAt: now() } : e)));
+      },
+
+      deleteEvent(id) {
+        const item = events.find((e) => e.id === id);
+        setEvents((l) => l.filter((e) => e.id !== id));
+        return item ? pushTrash("event", item) : "";
+      },
+
+      alerts,
+
+      addAlert(input) {
+        const alert: UserAlert = { ...input, id: uid(), read: false, createdAt: now() };
+        setAlerts((l) => [alert, ...l]);
+        return alert;
+      },
+
+      markAlertRead(id) {
+        setAlerts((l) => l.map((a) => (a.id === id ? { ...a, read: true } : a)));
+      },
+
+      deleteAlert(id) {
+        setAlerts((l) => l.filter((a) => a.id !== id));
+      },
+
+      changelog,
+
+      addChangelogEntry(input) {
+        const entry: ChangelogEntry = { ...input, id: uid(), at: now() };
+        setChangelog((l) => [entry, ...l]);
+        return entry;
+      },
+
+      deleteChangelogEntry(id) {
+        const item = changelog.find((c) => c.id === id);
+        setChangelog((l) => l.filter((c) => c.id !== id));
+        return item ? pushTrash("changelog", item) : "";
+      },
+
+      sellerApplications,
+
+      addSellerApplication(input) {
+        const app: SellerApplication = { ...input, id: uid(), status: "pendente", createdAt: now() };
+        setSellerApplications((l) => [app, ...l.filter((a) => a.userEmail !== input.userEmail || a.status !== "pendente")]);
+        return app;
+      },
+
+      approveSellerApplication(id) {
+        setSellerApplications((l) => l.map((a) => (a.id === id ? { ...a, status: "aprovado", reviewedAt: now() } : a)));
+      },
+
+      rejectSellerApplication(id) {
+        setSellerApplications((l) => l.map((a) => (a.id === id ? { ...a, status: "recusado", reviewedAt: now() } : a)));
+      },
+
+      favoriteIds,
+
+      toggleFavorite(opportunityId) {
+        setFavoriteIds((ids) =>
+          ids.includes(opportunityId) ? ids.filter((id) => id !== opportunityId) : [...ids, opportunityId],
+        );
+      },
+
+      isFavorite(opportunityId) {
+        return favoriteIds.includes(opportunityId);
+      },
+
+      banners,
+
+      addBanner(input) {
+        const banner: SystemBanner = { ...input, id: uid(), createdAt: now(), updatedAt: now() };
+        setBanners((l) => [banner, ...l]);
+        return banner;
+      },
+
+      updateBanner(id, patch) {
+        setBanners((l) => l.map((b) => (b.id === id ? { ...b, ...patch, updatedAt: now() } : b)));
+      },
+
+      deleteBanner(id) {
+        const item = banners.find((b) => b.id === id);
+        setBanners((l) => l.filter((b) => b.id !== id));
+        return item ? pushTrash("banner", item) : "";
+      },
+
+      supportTickets,
+
+      addSupportTicket({ userEmail, userName, userRole, subject, message }) {
+        const ts = now();
+        const ticket: SupportTicket = {
+          id: uid(),
+          userEmail,
+          userName,
+          userRole,
+          subject,
+          status: "aberto",
+          messages: [{ id: uid(), from: "user", authorName: userName, body: message, at: ts }],
+          createdAt: ts,
+          updatedAt: ts,
+        };
+        setSupportTickets((l) => [ticket, ...l]);
+        return ticket;
+      },
+
+      replySupportTicket(ticketId, body, authorName, from) {
+        const ts = now();
+        setSupportTickets((l) =>
+          l.map((tk) =>
+            tk.id === ticketId
+              ? {
+                  ...tk,
+                  status: from === "user" ? "aberto" : "respondido",
+                  messages: [...tk.messages, { id: uid(), from, authorName, body, at: ts }],
+                  updatedAt: ts,
+                }
+              : tk,
+          ),
+        );
+      },
+
+      updateSupportTicketStatus(ticketId, status) {
+        setSupportTickets((l) => l.map((tk) => (tk.id === ticketId ? { ...tk, status, updatedAt: now() } : tk)));
+      },
+
+      deleteSupportTicket(ticketId) {
+        const item = supportTickets.find((tk) => tk.id === ticketId);
+        setSupportTickets((l) => l.filter((tk) => tk.id !== ticketId));
+        return item ? pushTrash("supportTicket", item) : "";
+      },
+
+      restoreTrashItem(trashId) {
+        const entry = trash.find((e) => e.id === trashId);
+        if (entry) {
+          switch (entry.kind) {
+            case "opportunity": setOpportunities((l) => [entry.item as Opportunity, ...l]); break;
+            case "project": setProjects((l) => [entry.item as Project, ...l]); break;
+            case "deal": setDeals((l) => [entry.item as Deal, ...l]); break;
+            case "closure": setClosures((l) => [entry.item as Closure, ...l]); break;
+            case "task": setTasks((l) => [entry.item as AdminTask, ...l]); break;
+            case "characterization": setCharacterizations((l) => [entry.item as Characterization, ...l]); break;
+            case "teamMember": setTeamMembers((l) => [entry.item as TeamMember, ...l]); break;
+            case "client": setClients((l) => [entry.item as CompanyClient, ...l]); break;
+            case "event": setEvents((l) => [entry.item as AdminEvent, ...l]); break;
+            case "changelog": setChangelog((l) => [entry.item as ChangelogEntry, ...l]); break;
+            case "banner": setBanners((l) => [entry.item as SystemBanner, ...l]); break;
+            case "supportTicket": setSupportTickets((l) => [entry.item as SupportTicket, ...l]); break;
+          }
+        }
+        setTrash((l) => l.filter((e) => e.id !== trashId));
+      },
+
+      comingSoon,
+
+      updateComingSoon(patch) {
+        setComingSoon({ ...patch, updatedAt: now() });
+      },
+    };
+  }, [opportunities, projects, deals, companies, closures, tasks, characterizations, teamMembers, clients, events, alerts, changelog, sellerApplications, favoriteIds, banners, supportTickets, trash, comingSoon]);
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useData() {
+  const c = useContext(Ctx);
+  if (!c) throw new Error("useData precisa estar dentro de <DataProvider>");
+  return c;
+}

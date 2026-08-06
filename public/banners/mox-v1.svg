@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 640" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1920" y2="640" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#070A12"/>
+      <stop offset="55%" stop-color="#0B0F1A"/>
+      <stop offset="100%" stop-color="#0E1420"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1520 120) rotate(90) scale(560 760)">
+      <stop offset="0%" stop-color="#37E0B4" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#37E0B4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(120 560) rotate(-90) scale(420 620)">
+      <stop offset="0%" stop-color="#0E8F73" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#0E8F73" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="markGrad" x1="380" y1="470" x2="700" y2="150" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0E8F73"/>
+      <stop offset="100%" stop-color="#37E0B4"/>
+    </linearGradient>
+    <linearGradient id="xGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#37E0B4"/>
+      <stop offset="100%" stop-color="#0E8F73"/>
+    </linearGradient>
+    <pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse">
+      <path d="M64 0H0V64" fill="none" stroke="#FFFFFF" stroke-opacity="0.045"/>
+    </pattern>
+    <linearGradient id="fade" x1="0" y1="0" x2="1920" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#070A12" stop-opacity="0"/>
+      <stop offset="72%" stop-color="#070A12" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#070A12" stop-opacity="0.55"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1920" height="640" fill="url(#bg)"/>
+  <rect width="1920" height="640" fill="url(#grid)"/>
+  <rect width="1920" height="640" fill="url(#glow1)"/>
+  <rect width="1920" height="640" fill="url(#glow2)"/>
+
+  <!-- marca MOX ampliada, à direita, semi-decorativa -->
+  <g opacity="0.9" transform="translate(1330,60)">
+    <path d="M266.2 56.8 261.3 103.9 81.3 263.9 93.6 210.1 38.7 216.1 218.7 56.1Z" fill="url(#markGrad)"/>
+    <path d="M266.2 263.3 218.7 263.9 38.7 103.9 93.6 109.9 81.3 56.1 261.3 216.1Z" fill="#EDF1F7" fill-opacity="0.92"/>
+  </g>
+
+  <!-- conteúdo textual -->
+  <g transform="translate(120,196)">
+    <rect x="0" y="0" width="176" height="46" rx="23" fill="#37E0B4" fill-opacity="0.14" stroke="#37E0B4" stroke-opacity="0.35"/>
+    <text x="88" y="30" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" font-weight="700" letter-spacing="2" fill="#9FF3D9">SISTEMA V1</text>
+
+    <text x="0" y="150" font-family="Arial, sans-serif" font-size="120" font-weight="800" letter-spacing="-2" fill="#EDF1F7">
+      MO<tspan fill="url(#xGrad)">X</tspan>
+    </text>
+
+    <text x="4" y="204" font-family="Arial, sans-serif" font-size="30" font-weight="500" fill="#B9C2D4">
+      Trading desk de materiais industriais
+    </text>
+    <text x="4" y="246" font-family="Arial, sans-serif" font-size="22" font-weight="400" fill="#7C8AA0">
+      Oportunidades, compradores e caracterização — tudo em um só lugar
+    </text>
+  </g>
+
+  <rect width="1920" height="640" fill="url(#fade)"/>
+</svg>

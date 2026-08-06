@@ -1,0 +1,240 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   TOKENS — tema ESCURO é o padrão (:root). Tema CLARO em .light
+   Formato "R G B" para funcionar com rgb(var(--x) / alpha).
+   ============================================================ */
+:root,
+.dark {
+  --bg: 7 10 18;
+  --surface: 13 17 28;
+  --surface-2: 19 24 38;
+  --surface-3: 26 32 48;
+  --line: 30 37 54;
+  --line-2: 42 51 72;
+  --text: 237 241 247;
+  --muted: 148 158 178;
+  --dim: 96 106 128;
+  --accent: 45 212 168;
+  --accent-soft: 38 178 148;
+  --accent-ink: 5 20 18;
+
+  --grid-line: 255 255 255;
+  --grid-alpha: 0.03;
+  --card-grad-a: 19 24 38;
+  --card-grad-b: 13 17 28;
+  --scrim: 0 0 0;
+}
+
+.light {
+  --bg: 244 247 250;
+  --surface: 255 255 255;
+  --surface-2: 237 241 246;
+  --surface-3: 225 231 238;
+  --line: 219 226 234;
+  --line-2: 198 208 220;
+  --text: 13 20 30;
+  --muted: 68 80 98;
+  --dim: 104 116 134;
+  --accent: 13 148 120;
+  --accent-soft: 8 120 97;
+  --accent-ink: 255 255 255;
+
+  --grid-line: 20 30 40;
+  --grid-alpha: 0.04;
+  --card-grad-a: 255 255 255;
+  --card-grad-b: 248 250 252;
+  --scrim: 10 16 24;
+}
+
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  background: rgb(var(--bg));
+  color: rgb(var(--text));
+  font-family: var(--font-ui), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+::selection {
+  background: rgb(var(--accent));
+  color: rgb(var(--accent-ink));
+}
+:focus-visible {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+/* Scrollbar sutil no tema */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--line-2)) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgb(var(--line-2));
+  border-radius: 100px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+@layer components {
+  .display {
+    font-family: var(--font-display), system-ui, sans-serif;
+    letter-spacing: -0.012em;
+    line-height: 1.1;
+    font-weight: 400;
+  }
+  .acc {
+    color: rgb(var(--accent-soft));
+  }
+  .card-surface {
+    background: linear-gradient(
+      180deg,
+      rgb(var(--card-grad-a)),
+      rgb(var(--card-grad-b))
+    );
+    border: 1px solid rgb(var(--line-2));
+    border-radius: 18px;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgb(var(--muted));
+    border: 1px solid rgb(var(--line-2));
+    background: rgb(var(--surface-2) / 0.7);
+    padding: 7px 15px 7px 11px;
+    border-radius: 100px;
+  }
+  /* Botão limão com brilho que atravessa */
+  .btn-shine {
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-shine::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -60%;
+    width: 45%;
+    height: 100%;
+    background: linear-gradient(
+      100deg,
+      transparent,
+      rgb(255 255 255 / 0.55),
+      transparent
+    );
+    transform: skewX(-18deg);
+    transition: left 0.7s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  .btn-shine:hover::after {
+    left: 130%;
+  }
+}
+
+/* ---------- GLOWS ---------- */
+.glow-page {
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+  border-radius: 50%;
+  top: -260px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1400px, 150vw);
+  height: 900px;
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    rgb(var(--accent-soft) / 0.13),
+    rgb(var(--accent-soft) / 0.04) 45%,
+    transparent 72%
+  );
+  filter: blur(30px);
+}
+
+/* ---------- GRÃO sutil ---------- */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  pointer-events: none;
+  opacity: 0.035;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.light .grain {
+  opacity: 0.02;
+  mix-blend-mode: multiply;
+}
+
+/* ---------- Spotlight nos cards ---------- */
+.spot {
+  position: relative;
+}
+.spot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 0%),
+    rgb(var(--accent) / 0.1),
+    transparent 68%
+  );
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  mix-blend-mode: screen;
+}
+.light .spot::before {
+  mix-blend-mode: multiply;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 0%),
+    rgb(var(--accent-soft) / 0.14),
+    transparent 68%
+  );
+}
+.spot:hover::before {
+  opacity: 1;
+}
+
+/* ---------- animações de rede/link ---------- */
+.link-dash {
+  stroke-dasharray: 3 6;
+  animation: dash-flow 9s linear infinite;
+}
+
+/* grade de fundo pontilhada para telas amplas */
+.dotgrid {
+  background-image: radial-gradient(
+    rgb(var(--grid-line) / var(--grid-alpha)) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

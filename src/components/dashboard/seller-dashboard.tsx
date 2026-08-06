@@ -1,0 +1,194 @@
+"use client";
+
+import Link from "next/link";
+import { Sparkle, Handshake, Boxes, Wallet, ChevronRight, ArrowRight, TrendingUp, TrendingDown, PlusCircle, Microscope } from "lucide-react";
+import { PageHeader, StageBadge, PipelineBadge } from "@/components/common";
+import { Card, SectionTitle, buttonCls } from "@/components/ui";
+import { Funnel, Donut } from "@/components/charts";
+import { MiniKpi, MetricsLocked } from "@/components/dashboard/shared";
+import { DataTable, type DataTableColumn } from "@/components/dashboard/data-table";
+import { FamilyIcon } from "@/components/family-icon";
+import { useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
+import { useData } from "@/lib/store";
+import { toolsForCompany } from "@/lib/nav";
+import { stageOrder, familyMeta } from "@/lib/meta";
+import { insights } from "@/lib/data/seed";
+import { compact, money, timeAgo, cn } from "@/lib/utils";
+import type { Opportunity } from "@/lib/types";
+import type { DictKey } from "@/lib/i18n/dictionaries";
+
+const negotiatingStages = ["interessada", "solicitou", "proposta", "negociacao"];
+
+export function SellerDashboard() {
+  const { user } = useAuth();
+  const { t, lang } = useI18n();
+  const { opportunities, deals, companies } = useData();
+  const account = companies.find((c) => c.id === user?.companyId);
+  const hasMetrics = toolsForCompany(account).includes("metrics");
+
+  const activeOpps = opportunities.filter((o) => !["fechado", "perdido"].includes(o.stage));
+  const inNegotiation = deals.filter((d) => negotiatingStages.includes(d.stage));
+  const totalVolume = activeOpps.reduce((a, o) => a + o.volumeTon, 0);
+  const potentialValue = activeOpps.reduce((a, o) => a + o.estValue, 0);
+
+  const funnel = stageOrder.map((s) => ({
+    label: t(`stage.${s}` as DictKey),
+    value: opportunities.filter((o) => stageOrder.indexOf(o.stage) >= stageOrder.indexOf(s)).length,
+  }));
+
+  const dealsByStatus = Object.entries(
+    deals.reduce<Record<string, number>>((acc, d) => {
+      acc[d.stage] = (acc[d.stage] ?? 0) + 1;
+      return acc;
+    }, {}),
+  ).map(([, value]) => ({ value }));
+
+  const nextActions = [...inNegotiation].sort(
+    (a, b) => new Date(a.nextActionAt).getTime() - new Date(b.nextActionAt).getTime(),
+  );
+
+  const volumeByFamily = activeOpps.reduce<Record<string, number>>((acc, o) => {
+    acc[o.family] = (acc[o.family] ?? 0) + o.volumeTon;
+    return acc;
+  }, {});
+  const familiesByVolume = Object.keys(volumeByFamily).sort((a, b) => volumeByFamily[b] - volumeByFamily[a]) as Opportunity["family"][];
+  const topFamily = familiesByVolume.find((f) => insights.some((i) => i.family === f));
+  const topInsight = topFamily ? insights.find((i) => i.family === topFamily) : undefined;
+
+  const assetColumns: DataTableColumn<Opportunity>[] = [
+    { key: "title", header: "Ativo", render: (o) => <span className="font-medium">{o.title}</span> },
+    { key: "family", header: "Família", render: (o) => t(`fam.${o.family}` as DictKey).split(" ")[0] },
+    { key: "volume", header: "Volume", align: "right", render: (o) => `${compact(o.volumeTon, lang)} t` },
+    { key: "stage", header: "Estágio", render: (o) => <StageBadge stage={o.stage} /> },
+    {
+      key: "buyer",
+      header: "Comprador conectado",
+      render: (o) => deals.find((d) => d.opportunityId === o.id)?.companyName ?? "—",
+    },
+    { key: "updated", header: "Atualizado", align: "right", render: (o) => timeAgo(o.updatedAt, lang) },
+  ];
+
+  return (
+    <div>
+      <PageHeader title={t("nav.dashboard")} subtitle="Aqui está a situação dos seus ativos hoje." />
+
+      {hasMetrics ? (
+        <>
+          <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+            <MiniKpi icon={<Sparkle className="h-[18px] w-[18px]" />} label="Oportunidades ativas" value={String(activeOpps.length)} accent="sky" />
+            <MiniKpi icon={<Handshake className="h-[18px] w-[18px]" />} label="Em negociação" value={String(inNegotiation.length)} accent="violet" />
+            <MiniKpi icon={<Boxes className="h-[18px] w-[18px]" />} label="Volume cadastrado" value={`${compact(totalVolume, lang)} t`} accent="lime" />
+            <MiniKpi icon={<Wallet className="h-[18px] w-[18px]" />} label="Valor potencial" value={money(potentialValue, lang)} accent="amber" />
+          </div>
+
+          <div className="mt-3.5 grid grid-cols-1 gap-3.5 lg:grid-cols-3">
+            <Card className="lg:col-span-2">
+              <SectionTitle title={t("dash.funnel")} hint={t("opp.subtitle")} />
+              <Funnel steps={funnel} />
+            </Card>
+            <Card>
+              <SectionTitle title="Negócios por status" />
+              {dealsByStatus.length > 0 ? (
+                <div className="flex items-center justify-center py-2">
+                  <Donut segments={dealsByStatus} centerLabel={String(deals.length)} centerSub="negócios" />
+                </div>
+              ) : (
+                <p className="text-[0.8rem] text-dim">{t("common.empty")}</p>
+              )}
+            </Card>
+          </div>
+        </>
+      ) : (
+        <MetricsLocked />
+      )}
+
+      <div className="mt-3.5 grid grid-cols-1 gap-3.5 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <SectionTitle title={t("dash.howTo.title")} />
+          <ol className="space-y-2.5">
+            <HowToStep n={1} label={t("dash.howTo.step1")} />
+            <HowToStep n={2} label={t("dash.howTo.step2")} />
+            <HowToStep n={3} label={t("dash.howTo.step3")} />
+          </ol>
+          <Link href="/oportunidade" className={cn(buttonCls("lime", "sm"), "mt-4")}>
+            <PlusCircle className="h-4 w-4" /> {t("dash.howTo.cta")}
+          </Link>
+        </Card>
+
+        <Card>
+          <SectionTitle title={t("dash.marketTeaser.title")} hint={t("dash.marketTeaser.hint")} />
+          {topInsight && topFamily ? (
+            <div>
+              <div className="flex items-center gap-2.5">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg" style={{ background: `${familyMeta[topFamily].accent}1a`, color: familyMeta[topFamily].accent }}>
+                  <FamilyIcon family={topFamily} className="h-4 w-4" />
+                </span>
+                <p className="text-[0.86rem] font-medium text-text">{t(familyMeta[topFamily].key as DictKey)}</p>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <div className="rounded-lg border border-line-2 bg-surface-2 px-3 py-2">
+                  <p className="text-[0.62rem] uppercase tracking-wide text-dim">{t("dash.marketTeaser.refPrice")}</p>
+                  <p className="mt-0.5 text-[0.86rem] font-medium text-text">{money(topInsight.refPriceUsdTon, lang)}/t</p>
+                </div>
+                <div className="rounded-lg border border-line-2 bg-surface-2 px-3 py-2">
+                  <p className="text-[0.62rem] uppercase tracking-wide text-dim">{t("dash.marketTeaser.trend")}</p>
+                  <p className={cn("mt-0.5 flex items-center gap-1 text-[0.86rem] font-medium", topInsight.trendPct >= 0 ? "text-lime-soft" : "text-rose-300")}>
+                    {topInsight.trendPct >= 0 ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
+                    {topInsight.trendPct >= 0 ? "+" : ""}{topInsight.trendPct}%
+                  </p>
+                </div>
+              </div>
+              <Link href="/caracterizacao" className="mt-3 inline-flex items-center gap-1 text-[0.8rem] text-lime-soft hover:underline">
+                {t("dash.marketTeaser.cta")} <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          ) : (
+            <div>
+              <p className="text-[0.8rem] text-dim">{t("dash.marketTeaser.empty")}</p>
+              <Link href="/caracterizacao" className="mt-3 inline-flex items-center gap-1 text-[0.8rem] text-lime-soft hover:underline">
+                <Microscope className="h-3.5 w-3.5" /> {t("dash.marketTeaser.cta")}
+              </Link>
+            </div>
+          )}
+        </Card>
+      </div>
+
+      <Card className="mt-3.5">
+        <SectionTitle title="Meus ativos" hint="Todos os ativos cadastrados e seu estágio atual." />
+        <DataTable columns={assetColumns} rows={activeOpps} emptyLabel="Nenhum ativo cadastrado ainda." />
+      </Card>
+
+      <Card className="mt-3.5">
+        <SectionTitle title="Negociações em andamento" />
+        <ul className="space-y-2">
+          {nextActions.slice(0, 6).map((d) => {
+            const late = new Date(d.nextActionAt).getTime() < Date.now();
+            return (
+              <li key={d.id} className="flex items-center gap-3 rounded-xl border border-line-2 bg-surface-2 px-3.5 py-2.5">
+                <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-lg", late ? "bg-rose-500/10 text-rose-300" : "bg-lime/10 text-lime-soft")}>
+                  <ChevronRight className="h-4 w-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[0.84rem] text-text">{d.nextAction}</p>
+                  <p className="truncate text-[0.72rem] text-dim">{d.companyName} · {timeAgo(d.nextActionAt, lang)}</p>
+                </div>
+                <PipelineBadge status={d.stage} />
+              </li>
+            );
+          })}
+          {nextActions.length === 0 && <p className="text-[0.8rem] text-dim">{t("common.empty")}</p>}
+        </ul>
+      </Card>
+    </div>
+  );
+}
+
+function HowToStep({ n, label }: { n: number; label: string }) {
+  return (
+    <li className="flex items-center gap-3 rounded-xl border border-line-2 bg-surface-2 px-3.5 py-2.5">
+      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-lime/10 text-[0.78rem] font-semibold text-lime-soft">{n}</span>
+      <p className="text-[0.84rem] text-muted">{label}</p>
+    </li>
+  );
+}

@@ -1,0 +1,405 @@
+/* ============================================================
+   Modelo de domínio do MOX
+   ============================================================ */
+
+export type Role = "buyer" | "seller" | "admin";
+export type ThemeName = "dark" | "light";
+export type Lang = "pt" | "en" | "es";
+
+/** Visibilidade do perfil público. */
+export type ProfileVisibility = "public" | "private";
+
+export interface UserProfile {
+  id: string;
+  name: string;
+  email: string;
+  avatarUrl?: string;
+  role: Role;
+  enabledRoles: Role[];
+  /** FK para a Company/conta vinculada — texto livre `company` abaixo fica como legado/exibição. */
+  companyId?: string;
+  company?: string;
+  position?: string;
+  country?: string;
+  phone?: string;
+  bio?: string;
+  visibility: ProfileVisibility;
+  sellerVerified: boolean;
+  /** Avaliação pública do perfil — outras contas podem avaliar. */
+  ratingAvg?: number;
+  ratingCount?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Estágios de qualificação da OPORTUNIDADE (fluxo do blueprint). */
+export type LeadStage =
+  | "novo"
+  | "caracterizacao"
+  | "qualificado"
+  | "conectado"
+  | "negociacao"
+  | "fechado"
+  | "perdido";
+
+/** Status de uma EMPRESA dentro do pipeline (Módulo 6 do blueprint). */
+export type PipelineStatus =
+  | "nao_contatada"
+  | "contato"
+  | "interessada"
+  | "solicitou"
+  | "proposta"
+  | "negociacao"
+  | "fechado"
+  | "perdido";
+
+export type MaterialFamily =
+  | "solar"
+  | "eolica"
+  | "transformadores"
+  | "motores"
+  | "baterias"
+  | "terrasraras"
+  | "planta"
+  | "cabos";
+
+/** Evento da Timeline — nada acontece fora dela (blueprint). */
+export interface TimelineEvent {
+  id: string;
+  at: string;
+  label: string;
+  kind: "criou" | "atualizou" | "caracterizou" | "conectou" | "proposta" | "fechou" | "arquivo";
+}
+
+/** Documento anexado a um projeto (Módulo 2/3 do blueprint — upload de documentos). */
+export interface ProjectFile {
+  id: string;
+  name: string;
+  kind: "foto" | "video" | "documento";
+  addedAt: string;
+  addedBy: string;
+}
+
+export interface Opportunity {
+  id: string;
+  title: string;
+  family: MaterialFamily;
+  volumeTon: number;
+  location: string;
+  country: string;
+  stage: LeadStage;
+  qualityScore: number;
+  estValue: number;
+  ownerId: string;
+  ownerName: string;
+  company?: string;
+  contact?: string;
+  /** Telefone (WhatsApp) de contato informado ao cadastrar o ativo — vira o link direto de conversa no Mercado. */
+  contactPhone?: string;
+  deadline?: string;
+  projectId?: string;
+  notes?: string;
+  mediaCount?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Project {
+  id: string; // ID único sequencial, ex: MOX-2026-0001
+  seq: number; // número sequencial (0..∞)
+  name: string;
+  family: MaterialFamily;
+  description: string;
+  status: "ativo" | "pausado" | "encerrado";
+  company?: string;
+  contact?: string;
+  deadline?: string;
+  opportunityIds: string[];
+  totalVolumeTon: number;
+  estValue: number;
+  progress: number; // 0-100
+  team?: string[];
+  filesCount?: number;
+  photosCount?: number;
+  files?: ProjectFile[];
+  timeline?: TimelineEvent[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type CompanyType = "comprador" | "vendedor" | "ambos" | "parceiro";
+export type CompanyStatus = "verificada" | "validacao" | "suspensa";
+
+/**
+ * Status de conta/pagamento na plataforma — independente do status de verificação da rede.
+ * "teste" é o valor interno de "pendente aprovação do ADM" (rótulo exibido é "Pendente").
+ */
+export type AccountStatus = "ativo" | "bloqueado" | "suspenso" | "teste" | "inativo";
+
+/** Os 3 planos comerciais do MOX. */
+export type Plan = "standard" | "inteligencia" | "max";
+
+/** Ferramenta gateada por plano/permissão. */
+export type ToolKey = "crm" | "ai" | "metrics";
+
+export interface Company {
+  id: string;
+  name: string;
+  type: CompanyType;
+  status: CompanyStatus;
+  accountStatus: AccountStatus;
+  /** Administrador da rede — privilégios elevados concedidos pelo ADM. */
+  isNetworkAdmin?: boolean;
+  country: string;
+  city?: string;
+  families: MaterialFamily[];
+  capacityTonYear: number;
+  accessGranted: boolean;
+  contactName?: string;
+  contactEmail?: string;
+  rating: number; // 0-5
+  dealsCount: number;
+  plan: Plan;
+  /** Override manual do ADM sobre o default do plano — ausente = usa o default do plano inteiro. */
+  permissions?: { pages?: string[]; tools?: ToolKey[] };
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Login/usuário vinculado à conta (empresa) — quem pode acessar o MOX em nome dela. */
+export interface TeamMember {
+  id: string;
+  companyId: string;
+  name: string;
+  email: string;
+  role: string; // cargo, texto livre — ex. "Comprador", "Gerente de Compras"
+  /** Conta principal da empresa — quem se cadastrou originalmente. */
+  isOwner?: boolean;
+  createdAt: string;
+}
+
+/** Cliente da empresa (não é conta MOX — é quem a empresa atende/negocia). */
+export interface CompanyClient {
+  id: string;
+  companyId: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  segment?: string;
+  notes?: string;
+  createdAt: string;
+}
+
+/** Card do CRM / pipeline comercial. */
+export interface Deal {
+  id: string;
+  companyId: string;
+  companyName: string;
+  opportunityId?: string;
+  opportunityTitle?: string;
+  projectId?: string;
+  stage: PipelineStatus;
+  value: number;
+  owner: string;
+  nextAction: string;
+  nextActionAt: string;
+  tags?: string[];
+  /** Nome de quem fez a última atualização (movimentação de estágio ou edição). */
+  updatedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Registro de encerramento de operação/empresa. */
+export interface Closure {
+  id: string;
+  companyName: string;
+  reason:
+    | "operacao-concluida"
+    | "sem-fit"
+    | "inatividade"
+    | "compliance"
+    | "solicitacao";
+  outcome: "ganha" | "perdida" | "arquivada";
+  finalValue?: number;
+  materialTon?: number;
+  destinationVerified: boolean;
+  summary: string;
+  closedBy: string;
+  createdAt: string;
+}
+
+/** Inteligência de mercado agregada (Caracterização). */
+export interface MarketInsight {
+  family: MaterialFamily;
+  refPriceUsdTon: number;
+  trendPct: number;
+  recoverablePct: number;
+  buyersMapped: number;
+  volumeAnalyzedTon: number;
+  composition: { label: string; pct: number }[];
+  updatedAt: string;
+}
+
+/** Registro técnico de caracterização (Módulo 4 do blueprint). */
+export interface Characterization {
+  id: string;
+  projectId?: string;
+  material: string;
+  family: MaterialFamily;
+  subcomponents: string;
+  purityPct: number;
+  contamination: string;
+  weightTon: number;
+  estValue: number;
+  markets: string[];
+  comments: string;
+  composition: { label: string; pct: number }[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Item do log de atividade (auditoria). */
+export interface ActivityItem {
+  id: string;
+  kind: "criou" | "atualizou" | "conectou" | "encerrou" | "acessou";
+  actor: string;
+  target: string;
+  at: string;
+}
+
+/** Item do changelog institucional exibido na tela Início. */
+export interface ChangelogEntry {
+  id: string;
+  version: string;
+  at: string;
+  title: string;
+  description: string;
+}
+
+/** Aviso importante do sistema exibido na tela Início. */
+export interface SystemNotice {
+  id: string;
+  level: "info" | "warning";
+  message: string;
+}
+
+/** Tópico de ajuda exibido na tela Início. */
+export interface HelpTopic {
+  id: string;
+  icon: "book" | "life-buoy" | "message-circle" | "shield";
+  title: string;
+  description: string;
+}
+
+export type TaskStatus = "aberta" | "em_andamento" | "concluida";
+
+/** Tarefa interna de organização do ADM. */
+export interface AdminTask {
+  id: string;
+  title: string;
+  description?: string;
+  assignee: string;
+  status: TaskStatus;
+  dueAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type EventType = "reuniao" | "evento";
+
+/** Evento/reunião da Agenda do ADM. */
+export interface AdminEvent {
+  id: string;
+  title: string;
+  description?: string;
+  type: EventType;
+  attendees?: string[];
+  startAt: string;
+  endAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type SellerApplicationStatus = "pendente" | "aprovado" | "recusado";
+
+/** Pedido de um comprador para virar vendedor — 5 perguntas essenciais, aguarda aprovação do ADM. */
+export interface SellerApplication {
+  id: string;
+  userEmail: string;
+  userName: string;
+  companyName: string;
+  segment: string;
+  volume: string;
+  experience: string;
+  motivation: string;
+  status: SellerApplicationStatus;
+  createdAt: string;
+  reviewedAt?: string;
+}
+
+/**
+ * Suporte MOX — thread de atendimento entre um usuário e o ADM.
+ * `from: "ai"` já existe no tipo pra a futura IA responder tickets sem precisar mexer no modelo depois.
+ */
+export type SupportMessageAuthor = "user" | "admin" | "ai";
+
+export interface SupportMessage {
+  id: string;
+  from: SupportMessageAuthor;
+  authorName: string;
+  body: string;
+  at: string;
+}
+
+export type SupportTicketStatus = "aberto" | "respondido" | "resolvido";
+
+export interface SupportTicket {
+  id: string;
+  userEmail: string;
+  userName: string;
+  userRole: Role;
+  subject: string;
+  status: SupportTicketStatus;
+  messages: SupportMessage[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Card "Em breve" do Início — editável pelo ADM (hoje mostra a teaser da MIE, mas o texto é livre). */
+export interface ComingSoonNote {
+  title: string;
+  description: string;
+  updatedAt: string;
+}
+
+export type AlertKind = "bloqueio" | "personalizado";
+
+/** Alerta que o ADM envia diretamente para um usuário/perfil específico (por e-mail). */
+export interface UserAlert {
+  id: string;
+  targetEmail: string;
+  targetName?: string;
+  kind: AlertKind;
+  message: string;
+  read: boolean;
+  createdAt: string;
+}
+
+/** Banner promocional/institucional — gerenciado pelo ADM, exibido em Início e/ou Mercado. */
+export interface SystemBanner {
+  id: string;
+  title: string;
+  description: string;
+  /** Imagem do banner (base64, modo demo) — quando presente, ela é o protagonista visual do banner. */
+  imageUrl?: string;
+  ctaLabel?: string;
+  ctaHref?: string;
+  accent?: "lime" | "sky" | "violet" | "amber";
+  /** Onde o banner aparece. */
+  placement: "inicio" | "mercado";
+  /** Ausente = visível pra todos os papéis. */
+  roles?: Role[];
+  createdAt: string;
+  updatedAt: string;
+}
