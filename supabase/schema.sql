@@ -77,6 +77,7 @@ create table if not exists public.profiles (
   updated_at    timestamptz not null default now()
 );
 
+drop trigger if exists trg_profiles_updated on public.profiles;
 create trigger trg_profiles_updated
   before update on public.profiles
   for each row execute function set_updated_at();
@@ -133,6 +134,7 @@ create table if not exists public.companies (
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
+drop trigger if exists trg_companies_updated on public.companies;
 create trigger trg_companies_updated before update on public.companies
   for each row execute function set_updated_at();
 
@@ -173,6 +175,7 @@ create table if not exists public.projects (
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
+drop trigger if exists trg_projects_updated on public.projects;
 create trigger trg_projects_updated before update on public.projects
   for each row execute function set_updated_at();
 
@@ -192,6 +195,7 @@ create table if not exists public.opportunities (
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
+drop trigger if exists trg_opps_updated on public.opportunities;
 create trigger trg_opps_updated before update on public.opportunities
   for each row execute function set_updated_at();
 
@@ -211,6 +215,7 @@ create table if not exists public.deals (
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
+drop trigger if exists trg_deals_updated on public.deals;
 create trigger trg_deals_updated before update on public.deals
   for each row execute function set_updated_at();
 
@@ -231,6 +236,7 @@ create table if not exists public.characterizations (
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
+drop trigger if exists trg_characterizations_updated on public.characterizations;
 create trigger trg_characterizations_updated before update on public.characterizations
   for each row execute function set_updated_at();
 
@@ -245,6 +251,7 @@ create table if not exists public.tasks (
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
+drop trigger if exists trg_tasks_updated on public.tasks;
 create trigger trg_tasks_updated before update on public.tasks
   for each row execute function set_updated_at();
 
@@ -260,6 +267,7 @@ create table if not exists public.events (
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
+drop trigger if exists trg_events_updated on public.events;
 create trigger trg_events_updated before update on public.events
   for each row execute function set_updated_at();
 
@@ -378,6 +386,7 @@ create table if not exists public.banners (
   updated_at    timestamptz not null default now()
 );
 
+drop trigger if exists trg_banners_updated on public.banners;
 create trigger trg_banners_updated
   before update on public.banners
   for each row execute function set_updated_at();
@@ -398,6 +407,7 @@ create table if not exists public.support_tickets (
   updated_at    timestamptz not null default now()
 );
 
+drop trigger if exists trg_support_tickets_updated on public.support_tickets;
 create trigger trg_support_tickets_updated
   before update on public.support_tickets
   for each row execute function set_updated_at();
@@ -448,156 +458,208 @@ alter table public.support_messages enable row level security;
 alter table public.coming_soon     enable row level security;
 
 -- ---------- PROFILES ----------
+drop policy if exists "perfil: leio o meu, o público, ou sou admin" on public.profiles;
 create policy "perfil: leio o meu, o público, ou sou admin"
   on public.profiles for select using (
     id = auth.uid() or visibility = 'public' or public.is_admin()
   );
+drop policy if exists "perfil: só edito o meu (ou admin)" on public.profiles;
 create policy "perfil: só edito o meu (ou admin)"
   on public.profiles for update using (id = auth.uid() or public.is_admin());
 
 -- ---------- COMPANIES (rede: leitura autenticada; escrita só admin) ----------
+drop policy if exists "empresas: leitura autenticada" on public.companies;
 create policy "empresas: leitura autenticada"
   on public.companies for select using (auth.role() = 'authenticated');
+drop policy if exists "empresas: escrita só admin" on public.companies;
 create policy "empresas: escrita só admin"
   on public.companies for all using (public.is_admin()) with check (public.is_admin());
 
 -- ---------- TEAM_MEMBERS / CLIENTS (Banco das Empresas: leitura autenticada; escrita só admin) ----------
+drop policy if exists "equipe: leitura autenticada" on public.team_members;
 create policy "equipe: leitura autenticada"
   on public.team_members for select using (auth.role() = 'authenticated');
+drop policy if exists "equipe: escrita só admin" on public.team_members;
 create policy "equipe: escrita só admin"
   on public.team_members for all using (public.is_admin()) with check (public.is_admin());
 
+drop policy if exists "clientes: leitura autenticada" on public.clients;
 create policy "clientes: leitura autenticada"
   on public.clients for select using (auth.role() = 'authenticated');
+drop policy if exists "clientes: escrita só admin" on public.clients;
 create policy "clientes: escrita só admin"
   on public.clients for all using (public.is_admin()) with check (public.is_admin());
 
 -- ---------- PROJECTS ----------
+drop policy if exists "projetos: dono ou admin lê" on public.projects;
 create policy "projetos: dono ou admin lê"
   on public.projects for select using (owner_id = auth.uid() or public.is_admin());
+drop policy if exists "projetos: dono cria" on public.projects;
 create policy "projetos: dono cria"
   on public.projects for insert with check (owner_id = auth.uid() or public.is_admin());
+drop policy if exists "projetos: dono/admin edita" on public.projects;
 create policy "projetos: dono/admin edita"
   on public.projects for update using (owner_id = auth.uid() or public.is_admin());
+drop policy if exists "projetos: dono/admin remove" on public.projects;
 create policy "projetos: dono/admin remove"
   on public.projects for delete using (owner_id = auth.uid() or public.is_admin());
 
 -- ---------- OPPORTUNITIES ----------
+drop policy if exists "oportunidades: dono ou admin lê" on public.opportunities;
 create policy "oportunidades: dono ou admin lê"
   on public.opportunities for select using (owner_id = auth.uid() or public.is_admin());
+drop policy if exists "oportunidades: dono cria" on public.opportunities;
 create policy "oportunidades: dono cria"
   on public.opportunities for insert with check (owner_id = auth.uid() or public.is_admin());
+drop policy if exists "oportunidades: dono/admin edita" on public.opportunities;
 create policy "oportunidades: dono/admin edita"
   on public.opportunities for update using (owner_id = auth.uid() or public.is_admin());
+drop policy if exists "oportunidades: dono/admin remove" on public.opportunities;
 create policy "oportunidades: dono/admin remove"
   on public.opportunities for delete using (owner_id = auth.uid() or public.is_admin());
 
 -- ---------- DEALS (comercial: dono ou admin) ----------
+drop policy if exists "deals: dono ou admin" on public.deals;
 create policy "deals: dono ou admin"
   on public.deals for all
   using (owner_id = auth.uid() or public.is_admin())
   with check (owner_id = auth.uid() or public.is_admin());
 
 -- ---------- CHARACTERIZATIONS (leitura autenticada; escrita só admin) ----------
+drop policy if exists "caracterizações: leitura autenticada" on public.characterizations;
 create policy "caracterizações: leitura autenticada"
   on public.characterizations for select using (auth.role() = 'authenticated');
+drop policy if exists "caracterizações: escrita só admin" on public.characterizations;
 create policy "caracterizações: escrita só admin"
   on public.characterizations for all using (public.is_admin()) with check (public.is_admin());
 
 -- ---------- CLOSURES / INSIGHTS / LOG ----------
+drop policy if exists "encerramentos: só admin" on public.closures;
 create policy "encerramentos: só admin"
   on public.closures for all using (public.is_admin()) with check (public.is_admin());
 
+drop policy if exists "insights: leitura autenticada" on public.market_insights;
 create policy "insights: leitura autenticada"
   on public.market_insights for select using (auth.role() = 'authenticated');
+drop policy if exists "insights: escrita só admin" on public.market_insights;
 create policy "insights: escrita só admin"
   on public.market_insights for all using (public.is_admin()) with check (public.is_admin());
 
 -- ---------- TASKS / EVENTS (organização interna do ADM — só admin) ----------
+drop policy if exists "tarefas: só admin" on public.tasks;
 create policy "tarefas: só admin"
   on public.tasks for all using (public.is_admin()) with check (public.is_admin());
 
+drop policy if exists "agenda: só admin" on public.events;
 create policy "agenda: só admin"
   on public.events for all using (public.is_admin()) with check (public.is_admin());
 
+drop policy if exists "log: leitura própria ou admin" on public.activity_log;
 create policy "log: leitura própria ou admin"
   on public.activity_log for select using (actor_id = auth.uid() or public.is_admin());
+drop policy if exists "log: qualquer autenticado registra" on public.activity_log;
 create policy "log: qualquer autenticado registra"
   on public.activity_log for insert with check (auth.role() = 'authenticated');
 
 -- ---------- SELLER_APPLICATIONS (o próprio pedido, ou admin) ----------
+drop policy if exists "pedidos de vendedor: dono ou admin lê" on public.seller_applications;
 create policy "pedidos de vendedor: dono ou admin lê"
   on public.seller_applications for select using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "pedidos de vendedor: qualquer autenticado cria o seu" on public.seller_applications;
 create policy "pedidos de vendedor: qualquer autenticado cria o seu"
   on public.seller_applications for insert with check (user_id = auth.uid());
+drop policy if exists "pedidos de vendedor: só admin aprova/recusa" on public.seller_applications;
 create policy "pedidos de vendedor: só admin aprova/recusa"
   on public.seller_applications for update using (public.is_admin());
+drop policy if exists "pedidos de vendedor: só admin remove" on public.seller_applications;
 create policy "pedidos de vendedor: só admin remove"
   on public.seller_applications for delete using (public.is_admin());
 
 -- ---------- USER_ALERTS (alvo lê o seu; só admin cria/gerencia) ----------
+drop policy if exists "alertas: alvo lê o seu ou admin" on public.user_alerts;
 create policy "alertas: alvo lê o seu ou admin"
   on public.user_alerts for select using (
     target_email = (select email from public.profiles where id = auth.uid()) or public.is_admin()
   );
+drop policy if exists "alertas: alvo marca como lido, admin tudo" on public.user_alerts;
 create policy "alertas: alvo marca como lido, admin tudo"
   on public.user_alerts for update using (
     target_email = (select email from public.profiles where id = auth.uid()) or public.is_admin()
   );
+drop policy if exists "alertas: só admin cria" on public.user_alerts;
 create policy "alertas: só admin cria"
   on public.user_alerts for insert with check (public.is_admin());
+drop policy if exists "alertas: só admin remove" on public.user_alerts;
 create policy "alertas: só admin remove"
   on public.user_alerts for delete using (public.is_admin());
 
 -- ---------- NOTIFICATIONS (só o dono) ----------
+drop policy if exists "notificações: só o dono lê/gerencia" on public.notifications;
 create policy "notificações: só o dono lê/gerencia"
   on public.notifications for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 
 -- ---------- CHANGELOG / SYSTEM_NOTICES / HELP_TOPICS / BANNERS (leitura autenticada; escrita só admin) ----------
+drop policy if exists "changelog: leitura autenticada" on public.changelog;
 create policy "changelog: leitura autenticada"
   on public.changelog for select using (auth.role() = 'authenticated');
+drop policy if exists "changelog: escrita só admin" on public.changelog;
 create policy "changelog: escrita só admin"
   on public.changelog for all using (public.is_admin()) with check (public.is_admin());
 
+drop policy if exists "avisos: leitura autenticada" on public.system_notices;
 create policy "avisos: leitura autenticada"
   on public.system_notices for select using (auth.role() = 'authenticated');
+drop policy if exists "avisos: escrita só admin" on public.system_notices;
 create policy "avisos: escrita só admin"
   on public.system_notices for all using (public.is_admin()) with check (public.is_admin());
 
+drop policy if exists "ajuda: leitura autenticada" on public.help_topics;
 create policy "ajuda: leitura autenticada"
   on public.help_topics for select using (auth.role() = 'authenticated');
+drop policy if exists "ajuda: escrita só admin" on public.help_topics;
 create policy "ajuda: escrita só admin"
   on public.help_topics for all using (public.is_admin()) with check (public.is_admin());
 
+drop policy if exists "banners: leitura autenticada" on public.banners;
 create policy "banners: leitura autenticada"
   on public.banners for select using (auth.role() = 'authenticated');
+drop policy if exists "banners: escrita só admin" on public.banners;
 create policy "banners: escrita só admin"
   on public.banners for all using (public.is_admin()) with check (public.is_admin());
 
 -- ---------- SUPORTE (dono da thread ou admin) ----------
+drop policy if exists "suporte tickets: dono ou admin lê" on public.support_tickets;
 create policy "suporte tickets: dono ou admin lê"
   on public.support_tickets for select using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "suporte tickets: qualquer autenticado abre o seu" on public.support_tickets;
 create policy "suporte tickets: qualquer autenticado abre o seu"
   on public.support_tickets for insert with check (user_id = auth.uid());
+drop policy if exists "suporte tickets: dono ou admin atualiza" on public.support_tickets;
 create policy "suporte tickets: dono ou admin atualiza"
   on public.support_tickets for update using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "suporte tickets: só admin remove" on public.support_tickets;
 create policy "suporte tickets: só admin remove"
   on public.support_tickets for delete using (public.is_admin());
 
+drop policy if exists "suporte mensagens: dono do ticket ou admin lê" on public.support_messages;
 create policy "suporte mensagens: dono do ticket ou admin lê"
   on public.support_messages for select using (
     exists (select 1 from public.support_tickets tk where tk.id = ticket_id and (tk.user_id = auth.uid() or public.is_admin()))
   );
+drop policy if exists "suporte mensagens: dono do ticket ou admin escreve" on public.support_messages;
 create policy "suporte mensagens: dono do ticket ou admin escreve"
   on public.support_messages for insert with check (
     exists (select 1 from public.support_tickets tk where tk.id = ticket_id and (tk.user_id = auth.uid() or public.is_admin()))
   );
+drop policy if exists "suporte mensagens: só admin remove" on public.support_messages;
 create policy "suporte mensagens: só admin remove"
   on public.support_messages for delete using (public.is_admin());
 
 -- ---------- COMING_SOON (leitura autenticada; escrita só admin) ----------
+drop policy if exists "em breve: leitura autenticada" on public.coming_soon;
 create policy "em breve: leitura autenticada"
   on public.coming_soon for select using (auth.role() = 'authenticated');
+drop policy if exists "em breve: escrita só admin" on public.coming_soon;
 create policy "em breve: escrita só admin"
   on public.coming_soon for update using (public.is_admin());
 
