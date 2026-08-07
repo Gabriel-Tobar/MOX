@@ -138,6 +138,8 @@ interface AuthCtx {
   adminListUsers: () => Promise<UserProfile[]>;
   /** ADM: edita papel, status e dados de perfil de qualquer usuário pelo id. */
   adminUpdateUser: (userId: string, patch: Partial<UserProfile>) => Promise<void>;
+  /** ADM: expulsa o usuário do sistema (apaga a conta de verdade, sem volta). */
+  adminDeleteUser: (userId: string) => Promise<void>;
 }
 
 const Ctx = createContext<AuthCtx | null>(null);
@@ -414,6 +416,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (error) throw new AuthError("generic", error.message);
   }, []);
 
+  const adminDeleteUser = useCallback<AuthCtx["adminDeleteUser"]>(async (userId) => {
+    const sb = getSupabase();
+    if (!sb) return;
+    const { data } = await sb.auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) throw new AuthError("generic", "Sessão expirada.");
+    const res = await fetch("/api/admin/delete-user", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ userId }),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new AuthError("generic", body.error ?? "Falha ao remover usuário.");
+    }
+  }, []);
+
   const value = useMemo<AuthCtx>(
     () => ({
       user,
@@ -431,6 +450,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       claimAdmin,
       adminListUsers,
       adminUpdateUser,
+      adminDeleteUser,
     }),
     [
       user,
@@ -447,6 +467,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       claimAdmin,
       adminListUsers,
       adminUpdateUser,
+      adminDeleteUser,
     ],
   );
 

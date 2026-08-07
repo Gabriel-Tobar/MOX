@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { BadgeCheck, Ban, FlaskConical, PauseCircle, Pencil, Receipt, Search, ShieldAlert, UserCog, X } from "lucide-react";
-import { Avatar, Badge, Field, Input, Select, Switch, Textarea, buttonCls } from "@/components/ui";
+import { BadgeCheck, Ban, FlaskConical, PauseCircle, Pencil, Receipt, Search, ShieldAlert, Trash2, UserCog, X } from "lucide-react";
+import { Avatar, Badge, ConfirmDialog, Field, Input, Select, Switch, Textarea, buttonCls } from "@/components/ui";
 import { EmptyState } from "@/components/common";
 import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
@@ -36,13 +36,14 @@ const statusOptions: AccountStatus[] = ["ativo", "teste", "suspenso", "bloqueado
  */
 export function UsersPanel() {
   const { t, lang } = useI18n();
-  const { user, supabaseEnabled, adminListUsers, adminUpdateUser } = useAuth();
+  const { user, supabaseEnabled, adminListUsers, adminUpdateUser, adminDeleteUser } = useAuth();
   const toast = useToast();
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
   const [savingId, setSavingId] = useState<string | null>(null);
   const [editing, setEditing] = useState<UserProfile | null>(null);
+  const [expelling, setExpelling] = useState<UserProfile | null>(null);
 
   useEffect(() => {
     if (!supabaseEnabled) {
@@ -80,6 +81,20 @@ export function UsersPanel() {
   function changeRole(u: UserProfile, role: Role) {
     const enabledRoles = Array.from(new Set<Role>([...u.enabledRoles, role]));
     save(u, { role, enabledRoles, sellerVerified: role === "buyer" ? u.sellerVerified : true });
+  }
+
+  async function expel(u: UserProfile) {
+    setSavingId(u.id);
+    setExpelling(null);
+    try {
+      await adminDeleteUser(u.id);
+      setUsers((list) => list.filter((x) => x.id !== u.id));
+      toast(t("users.expelled"), "error");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : t("login.err.generic"), "error");
+    } finally {
+      setSavingId(null);
+    }
   }
 
   if (!supabaseEnabled) {
@@ -176,11 +191,33 @@ export function UsersPanel() {
                 >
                   <Pencil className="h-4 w-4" />
                 </button>
+                <button
+                  onClick={() => setExpelling(u)}
+                  disabled={isSelf || savingId === u.id}
+                  title={t("users.expel")}
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line-2 bg-surface-2 text-muted transition-colors hover:border-rose-500/40 hover:text-rose-300 disabled:opacity-40 disabled:hover:border-line-2 disabled:hover:text-muted"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
               </motion.div>
             );
           })}
         </div>
       )}
+
+      <AnimatePresence>
+        {expelling && (
+          <ConfirmDialog
+            title={t("users.expel")}
+            description={t("users.expel.confirm").replace("{name}", expelling.name)}
+            confirmLabel={t("users.expel")}
+            cancelLabel={t("common.cancel")}
+            danger
+            onConfirm={() => expel(expelling)}
+            onCancel={() => setExpelling(null)}
+          />
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {editing && (

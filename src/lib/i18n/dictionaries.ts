@@ -403,6 +403,9 @@ export const dict = {
     "users.edit.title": "Editar usuário",
     "users.sellerVerified": "Vendedor verificado",
     "users.saved": "Usuário atualizado",
+    "users.expel": "Expulsar do sistema",
+    "users.expel.confirm": "Remover {name} definitivamente? A conta é apagada e a pessoa perde o acesso na hora. Não tem como desfazer.",
+    "users.expelled": "Usuário removido do sistema",
     "users.demo.title": "Precisa do backend real ligado",
     "users.demo.body": "Em modo demo cada navegador tem sua própria conta isolada — não existe uma lista de usuários compartilhada. Configure o Supabase (.env.local) pra essa tela funcionar de verdade.",
 
@@ -1155,6 +1158,9 @@ export const dict = {
     "users.edit.title": "Edit user",
     "users.sellerVerified": "Verified seller",
     "users.saved": "User updated",
+    "users.expel": "Remove from system",
+    "users.expel.confirm": "Permanently remove {name}? The account is deleted and they lose access immediately. This can't be undone.",
+    "users.expelled": "User removed from the system",
     "users.demo.title": "Needs the real backend connected",
     "users.demo.body": "In demo mode each browser has its own isolated account — there's no shared user list. Set up Supabase (.env.local) for this screen to work for real.",
 
@@ -1913,6 +1919,9 @@ export const dict = {
     "users.edit.title": "Editar usuario",
     "users.sellerVerified": "Vendedor verificado",
     "users.saved": "Usuario actualizado",
+    "users.expel": "Expulsar del sistema",
+    "users.expel.confirm": "¿Eliminar a {name} definitivamente? La cuenta se borra y pierde el acceso al instante. No se puede deshacer.",
+    "users.expelled": "Usuario eliminado del sistema",
     "users.demo.title": "Necesita el backend real conectado",
     "users.demo.body": "En modo demostración cada navegador tiene su propia cuenta aislada — no existe una lista de usuarios compartida. Configure Supabase (.env.local) para que esta pantalla funcione de verdad.",
 
