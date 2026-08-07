@@ -12,7 +12,6 @@ import {
   CalendarClock,
   Heart,
   LifeBuoy,
-  Users,
   type LucideIcon,
 } from "lucide-react";
 import type { Company, Role, ToolKey } from "@/lib/types";
@@ -135,13 +134,6 @@ export const navItems: NavItem[] = [
     labelKey: "nav.support",
     sectionKey: "nav.section.administracao",
     icon: LifeBuoy,
-    roles: ["admin"],
-  },
-  {
-    href: "/usuarios",
-    labelKey: "nav.users",
-    sectionKey: "nav.section.administracao",
-    icon: Users,
     roles: ["admin"],
   },
 ];

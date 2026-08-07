@@ -45,6 +45,7 @@ function rowToProfile(row: Record<string, any>): UserProfile {
     bio: row.bio ?? undefined,
     visibility: row.visibility ?? "public",
     sellerVerified: Boolean(row.seller_verified),
+    status: row.status ?? "ativo",
     ratingAvg: Number(row.rating_avg ?? 0),
     ratingCount: Number(row.rating_count ?? 0),
     createdAt: row.created_at,
@@ -66,6 +67,7 @@ function profileToRow(patch: Partial<UserProfile>): Record<string, unknown> {
   if (patch.bio !== undefined) row.bio = patch.bio;
   if (patch.visibility !== undefined) row.visibility = patch.visibility;
   if (patch.sellerVerified !== undefined) row.seller_verified = patch.sellerVerified;
+  if (patch.status !== undefined) row.status = patch.status;
   if (patch.ratingAvg !== undefined) row.rating_avg = patch.ratingAvg;
   if (patch.ratingCount !== undefined) row.rating_count = patch.ratingCount;
   return row;
@@ -102,6 +104,7 @@ function makeUser(opts: {
     country: "Brasil",
     visibility: "public" as ProfileVisibility,
     sellerVerified: isAdmin,
+    status: "ativo",
     ratingAvg: 0,
     ratingCount: 0,
     createdAt: now,
@@ -133,11 +136,8 @@ interface AuthCtx {
   claimAdmin: (email: string) => boolean;
   /** ADM: lista todos os perfis cadastrados no banco (vazio em modo demo). */
   adminListUsers: () => Promise<UserProfile[]>;
-  /** ADM: muda papel/status de qualquer usuário pelo id do perfil. */
-  adminUpdateUser: (
-    userId: string,
-    patch: Partial<Pick<UserProfile, "role" | "enabledRoles" | "sellerVerified" | "visibility">>,
-  ) => Promise<void>;
+  /** ADM: edita papel, status e dados de perfil de qualquer usuário pelo id. */
+  adminUpdateUser: (userId: string, patch: Partial<UserProfile>) => Promise<void>;
 }
 
 const Ctx = createContext<AuthCtx | null>(null);

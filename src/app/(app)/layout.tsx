@@ -7,7 +7,7 @@ import { Sidebar } from "@/components/shell/sidebar";
 import { Topbar } from "@/components/shell/topbar";
 import { AppFooter } from "@/components/shell/footer";
 import { SupportWidget } from "@/components/shell/support-widget";
-import { AccountGateScreen, InactiveAccountBanner, PlanLockedScreen, SellerLockedScreen, type GateReason } from "@/components/shell/account-gate";
+import { AccountGateScreen, InactiveAccountBanner, PlanLockedScreen, SellerLockedScreen, UserStatusGateScreen, type GateReason, type UserGateStatus } from "@/components/shell/account-gate";
 import { EventReminderBanner } from "@/components/shell/event-reminder";
 import { UserAlertBanner } from "@/components/shell/user-alert-banner";
 import { SellerWaitingScreen } from "@/components/shell/seller-waiting";
@@ -82,6 +82,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   const isAdmin = user.role === "admin";
 
+  // Status do próprio usuário (definido pelo ADM no Banco das Empresas) tranca tudo,
+  // antes de qualquer outra regra — só "ativo" segue para o sistema.
+  const userGate: UserGateStatus | null =
+    !isAdmin && user.status && user.status !== "ativo" ? (user.status as UserGateStatus) : null;
+
   if (!isAdmin && myApp?.status === "pendente") {
     return <SellerWaitingScreen />;
   }
@@ -120,11 +125,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           collapsed={collapsed}
           onToggleCollapse={toggleCollapse}
         />
-        {inactive && <InactiveAccountBanner />}
+        {inactive && !userGate && <InactiveAccountBanner />}
         {isAdmin && <EventReminderBanner />}
-        {!isAdmin && <UserAlertBanner email={user.email} />}
+        {!isAdmin && !userGate && <UserAlertBanner email={user.email} />}
         <main className={cn("mx-auto px-4 py-6 sm:px-6 sm:py-8", isAdmin ? "max-w-[1240px]" : "max-w-[1440px]")}>
-          {gateReason ? (
+          {userGate ? (
+            <UserStatusGateScreen status={userGate} />
+          ) : gateReason ? (
             <AccountGateScreen reason={gateReason} />
           ) : sellerLocked ? (
             <SellerLockedScreen />
@@ -141,9 +148,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </motion.div>
           )}
         </main>
-        {!gateReason && !planLocked && <AppFooter company={company} />}
+        {!userGate && !gateReason && !planLocked &&<AppFooter company={company} />}
       </div>
-      {!gateReason && !planLocked && <SupportWidget />}
+      {!userGate && !gateReason && !planLocked &&<SupportWidget />}
     </div>
   );
 }

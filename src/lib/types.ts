@@ -25,6 +25,11 @@ export interface UserProfile {
   bio?: string;
   visibility: ProfileVisibility;
   sellerVerified: boolean;
+  /**
+   * Status de acesso do usuário, controlado pelo ADM no Banco das Empresas.
+   * Só "ativo" usa o sistema normalmente — os demais caem numa tela de bloqueio.
+   */
+  status: AccountStatus;
   /** Avaliação pública do perfil — outras contas podem avaliar. */
   ratingAvg?: number;
   ratingCount?: number;

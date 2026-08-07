@@ -34,6 +34,7 @@ import {
   CalendarClock,
 } from "lucide-react";
 import { PageHeader, KpiCard, Timestamps, RatingBadge } from "@/components/common";
+import { UsersPanel } from "@/components/admin/users-panel";
 import { Input, Badge, Field, Select, Switch, ConfirmDialog, Textarea, Avatar, buttonCls } from "@/components/ui";
 import { FamilyIcon } from "@/components/family-icon";
 import { useToast } from "@/components/toast";
@@ -71,6 +72,7 @@ export default function CompaniesPage() {
   const isAdmin = user?.role === "admin";
 
   const { companies: list, toggleCompanyAccess, updateCompany, deleteCompany } = useData();
+  const [view, setView] = useState<"companies" | "users">("companies");
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<"all" | CompanyStatus | "pendentes">("all");
   const [editing, setEditing] = useState<Company | null>(null);
@@ -128,6 +130,28 @@ export default function CompaniesPage() {
     <div>
       <PageHeader title={t("comp.title")} subtitle={t("comp.subtitle")} />
 
+      {isAdmin && (
+        <div className="mb-5 flex gap-1.5">
+          {(["companies", "users"] as const).map((v) => (
+            <button
+              key={v}
+              onClick={() => setView(v)}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-pill px-3.5 py-1.5 text-[0.82rem] transition-colors",
+                view === v ? "bg-text font-medium text-bg" : "border border-line-2 bg-surface-2 text-muted hover:text-text",
+              )}
+            >
+              {v === "companies" ? <Building2 className="h-3.5 w-3.5" /> : <Users className="h-3.5 w-3.5" />}
+              {v === "companies" ? t("comp.title") : t("users.tab")}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {isAdmin && view === "users" && <UsersPanel />}
+
+      {view === "companies" && (
+        <>
       <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
         <KpiCard label={t("comp.title")} value={String(list.length)} icon={<Building2 className="h-[18px] w-[18px]" />} info={t("tip.comp.total")} />
         <KpiCard label={t("comp.status.verificada")} value={String(verified)} icon={<ShieldCheck className="h-[18px] w-[18px]" />} accent="sky" info={t("tip.comp.verified")} />
@@ -266,6 +290,8 @@ export default function CompaniesPage() {
         <p className="mt-5 text-center text-[0.78rem] text-dim">
           {t("admin.desc")}
         </p>
+      )}
+        </>
       )}
 
       <AnimatePresence>

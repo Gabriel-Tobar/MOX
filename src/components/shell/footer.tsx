@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Mail, LifeBuoy } from "lucide-react";
+import { Mail, LifeBuoy, Instagram } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -67,7 +67,17 @@ export function AppFooter({ company }: { company?: Company | null }) {
 
         <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-line pt-5 text-[0.72rem] text-dim sm:flex-row">
           <span>MOX © {year} · {t("footer.rights")}</span>
-          <span>{t("footer.credit")} <span className="font-semibold text-muted">Gabriel Tobar</span></span>
+          <span className="inline-flex items-center gap-1.5">
+            {t("footer.credit")} <span className="font-semibold text-muted">Gabriel Tobar</span>
+            <a
+              href="https://instagram.com/gabrielstobar"
+              target="_blank"
+              rel="noreferrer noopener"
+              className="inline-flex items-center gap-1 text-muted transition-colors hover:text-lime-soft"
+            >
+              <Instagram className="h-3.5 w-3.5" /> @gabrielstobar
+            </a>
+          </span>
         </div>
       </div>
     </footer>

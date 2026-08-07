@@ -70,12 +70,19 @@ create table if not exists public.profiles (
   avatar_url    text,
   visibility    profile_visibility not null default 'public',
   seller_verified boolean not null default false,
+  -- Status de acesso controlado pelo ADM: ativo | bloqueado | suspenso | teste | inativo.
+  -- Só 'ativo' navega no sistema; os demais caem na tela de bloqueio.
+  status        text not null default 'ativo',
   -- Avaliação pública do perfil (0-5) — perfis com poucas estrelas aparecem em vermelho no app.
   rating_avg    numeric not null default 0,
   rating_count  int not null default 0,
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
 );
+
+-- Para bancos que já rodaram uma versão anterior deste schema (create table if not exists
+-- não adiciona colunas novas em tabela existente).
+alter table public.profiles add column if not exists status text not null default 'ativo';
 
 drop trigger if exists trg_profiles_updated on public.profiles;
 create trigger trg_profiles_updated

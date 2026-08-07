@@ -1,0 +1,335 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { BadgeCheck, Ban, FlaskConical, PauseCircle, Pencil, Receipt, Search, ShieldAlert, UserCog, X } from "lucide-react";
+import { Avatar, Badge, Field, Input, Select, Switch, Textarea, buttonCls } from "@/components/ui";
+import { EmptyState } from "@/components/common";
+import { useToast } from "@/components/toast";
+import { useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
+import { cn, timeAgo } from "@/lib/utils";
+import type { DictKey } from "@/lib/i18n/dictionaries";
+import type { AccountStatus, ProfileVisibility, Role, UserProfile } from "@/lib/types";
+
+const roleTone: Record<Role, string> = {
+  admin: "bg-lime/10 text-lime-soft ring-lime/25",
+  seller: "bg-sky-500/10 text-sky-300 ring-sky-500/25",
+  buyer: "bg-violet-500/10 text-violet-300 ring-violet-500/25",
+};
+
+const statusMeta: Record<AccountStatus, { icon: typeof BadgeCheck; cls: string; key: DictKey }> = {
+  ativo: { icon: BadgeCheck, cls: "text-lime-soft bg-lime/10 ring-lime/30", key: "comp.account.ativo" },
+  bloqueado: { icon: Ban, cls: "text-rose-300 bg-rose-500/10 ring-rose-500/30", key: "comp.account.bloqueado" },
+  suspenso: { icon: PauseCircle, cls: "text-amber-300 bg-amber-500/10 ring-amber-500/30", key: "comp.account.suspenso" },
+  teste: { icon: FlaskConical, cls: "text-sky-300 bg-sky-500/10 ring-sky-500/30", key: "comp.account.teste" },
+  inativo: { icon: Receipt, cls: "text-rose-300 bg-rose-500/10 ring-rose-500/30", key: "comp.account.inativo" },
+};
+
+const roleOptions: Role[] = ["buyer", "seller", "admin"];
+const statusOptions: AccountStatus[] = ["ativo", "teste", "suspenso", "bloqueado", "inativo"];
+
+/**
+ * Gestão de usuários dentro do Banco das Empresas (só ADM): lista todas as contas
+ * do banco e permite mudar papel, status de acesso e editar o perfil inteiro.
+ * Depende do backend real (Supabase) — em modo demo não existe lista compartilhada.
+ */
+export function UsersPanel() {
+  const { t, lang } = useI18n();
+  const { user, supabaseEnabled, adminListUsers, adminUpdateUser } = useAuth();
+  const toast = useToast();
+  const [users, setUsers] = useState<UserProfile[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [q, setQ] = useState("");
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<UserProfile | null>(null);
+
+  useEffect(() => {
+    if (!supabaseEnabled) {
+      setLoading(false);
+      return;
+    }
+    adminListUsers().then((list) => {
+      setUsers(list);
+      setLoading(false);
+    });
+  }, [supabaseEnabled, adminListUsers]);
+
+  const filtered = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    if (!term) return users;
+    return users.filter((u) => u.name.toLowerCase().includes(term) || u.email.toLowerCase().includes(term));
+  }, [users, q]);
+
+  const save = useCallback(
+    async (u: UserProfile, patch: Partial<UserProfile>) => {
+      setSavingId(u.id);
+      try {
+        await adminUpdateUser(u.id, patch);
+        setUsers((list) => list.map((x) => (x.id === u.id ? { ...x, ...patch } : x)));
+        toast(t("users.saved"), "success");
+      } catch {
+        toast(t("login.err.generic"), "error");
+      } finally {
+        setSavingId(null);
+      }
+    },
+    [adminUpdateUser, toast, t],
+  );
+
+  function changeRole(u: UserProfile, role: Role) {
+    const enabledRoles = Array.from(new Set<Role>([...u.enabledRoles, role]));
+    save(u, { role, enabledRoles, sellerVerified: role === "buyer" ? u.sellerVerified : true });
+  }
+
+  if (!supabaseEnabled) {
+    return (
+      <div className="card-surface mt-4 flex items-start gap-3 p-5">
+        <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+        <div>
+          <p className="text-[0.88rem] font-medium text-text">{t("users.demo.title")}</p>
+          <p className="mt-1 text-[0.82rem] text-dim">{t("users.demo.body")}</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-5">
+      <div className="flex items-center gap-2 rounded-xl border border-line-2 bg-surface-2 px-3 py-2 sm:w-72">
+        <Search className="h-4 w-4 text-dim" />
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder={t("common.search")}
+          className="w-full bg-transparent text-[0.85rem] text-text outline-none placeholder:text-dim"
+        />
+      </div>
+
+      {loading ? (
+        <p className="mt-4 text-[0.86rem] text-dim">{t("common.loading")}</p>
+      ) : filtered.length === 0 ? (
+        <div className="mt-4">
+          <EmptyState label={t("users.empty")} />
+        </div>
+      ) : (
+        <div className="mt-4 space-y-2.5">
+          {filtered.map((u) => {
+            const St = statusMeta[u.status ?? "ativo"];
+            const isSelf = u.id === user?.id;
+            return (
+              <motion.div
+                key={u.id}
+                layout
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                className={cn("card-surface flex flex-wrap items-center gap-3 p-3.5", savingId === u.id && "opacity-60")}
+              >
+                <Avatar name={u.name} url={u.avatarUrl} size={38} />
+                <div className="min-w-[170px] flex-1">
+                  <p className="flex items-center gap-2 text-[0.86rem] font-medium text-text">
+                    {u.name}
+                    {isSelf && <Badge className="bg-surface-3 text-dim ring-line-2">{t("users.you")}</Badge>}
+                  </p>
+                  <p className="truncate text-[0.76rem] text-dim">{u.email}</p>
+                </div>
+
+                <Badge className={cn("ring-1", St.cls)}>
+                  <St.icon className="h-3 w-3" />
+                  {t(St.key)}
+                </Badge>
+                <Badge className={roleTone[u.role]}>{t(`role.${u.role}` as DictKey)}</Badge>
+                <p className="hidden w-24 shrink-0 text-[0.72rem] text-dim lg:block">{timeAgo(u.createdAt, lang)}</p>
+
+                <Select
+                  value={u.role}
+                  disabled={isSelf || savingId === u.id}
+                  onChange={(e) => changeRole(u, e.target.value as Role)}
+                  className="w-36 shrink-0"
+                  title={t("users.role")}
+                >
+                  {roleOptions.map((r) => (
+                    <option key={r} value={r}>
+                      {t(`role.${r}` as DictKey)}
+                    </option>
+                  ))}
+                </Select>
+
+                <Select
+                  value={u.status ?? "ativo"}
+                  disabled={isSelf || savingId === u.id}
+                  onChange={(e) => save(u, { status: e.target.value as AccountStatus })}
+                  className="w-36 shrink-0"
+                  title={t("users.status")}
+                >
+                  {statusOptions.map((s) => (
+                    <option key={s} value={s}>
+                      {t(statusMeta[s].key)}
+                    </option>
+                  ))}
+                </Select>
+
+                <button
+                  onClick={() => setEditing(u)}
+                  title={t("common.edit")}
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line-2 bg-surface-2 text-muted transition-colors hover:border-lime/40 hover:text-lime-soft"
+                >
+                  <Pencil className="h-4 w-4" />
+                </button>
+              </motion.div>
+            );
+          })}
+        </div>
+      )}
+
+      <AnimatePresence>
+        {editing && (
+          <UserEditModal
+            user={editing}
+            onClose={() => setEditing(null)}
+            onSave={(patch) => {
+              save(editing, patch);
+              setEditing(null);
+            }}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/** Modal de edição completa do perfil de um usuário (ADM). */
+function UserEditModal({
+  user,
+  onClose,
+  onSave,
+}: {
+  user: UserProfile;
+  onClose: () => void;
+  onSave: (patch: Partial<UserProfile>) => void;
+}) {
+  const { t } = useI18n();
+  const [name, setName] = useState(user.name);
+  const [company, setCompany] = useState(user.company ?? "");
+  const [position, setPosition] = useState(user.position ?? "");
+  const [country, setCountry] = useState(user.country ?? "");
+  const [phone, setPhone] = useState(user.phone ?? "");
+  const [bio, setBio] = useState(user.bio ?? "");
+  const [role, setRole] = useState<Role>(user.role);
+  const [status, setStatus] = useState<AccountStatus>(user.status ?? "ativo");
+  const [visibility, setVisibility] = useState<ProfileVisibility>(user.visibility);
+  const [sellerVerified, setSellerVerified] = useState(user.sellerVerified);
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    onSave({
+      name: name.trim() || user.name,
+      company: company.trim() || undefined,
+      position: position.trim() || undefined,
+      country: country.trim() || undefined,
+      phone: phone.trim() || undefined,
+      bio: bio.trim() || undefined,
+      role,
+      enabledRoles: Array.from(new Set<Role>([...user.enabledRoles, role])),
+      status,
+      visibility,
+      sellerVerified,
+    });
+  }
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={onClose}
+      className="fixed inset-0 z-[170] grid place-items-center bg-black/60 p-4 backdrop-blur-sm"
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.96 }}
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-line-2 bg-surface p-6 shadow-card"
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="display flex items-center gap-2 text-xl text-text">
+            <UserCog className="h-5 w-5 text-lime-soft" /> {t("users.edit.title")}
+          </h3>
+          <button onClick={onClose} className="text-dim hover:text-text">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <p className="mb-4 truncate text-[0.8rem] text-dim">{user.email}</p>
+
+        <form onSubmit={submit} className="space-y-4">
+          <Field label={t("login.name")}>
+            <Input value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
+          </Field>
+          <div className="grid grid-cols-2 gap-4">
+            <Field label={t("users.role")}>
+              <Select value={role} onChange={(e) => setRole(e.target.value as Role)}>
+                {roleOptions.map((r) => (
+                  <option key={r} value={r}>
+                    {t(`role.${r}` as DictKey)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label={t("users.status")} hint={t("users.status.hint")}>
+              <Select value={status} onChange={(e) => setStatus(e.target.value as AccountStatus)}>
+                {statusOptions.map((s) => (
+                  <option key={s} value={s}>
+                    {t(statusMeta[s].key)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <Field label={t("login.company")}>
+              <Input value={company} onChange={(e) => setCompany(e.target.value)} />
+            </Field>
+            <Field label={t("profile.position")}>
+              <Input value={position} onChange={(e) => setPosition(e.target.value)} />
+            </Field>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <Field label={t("opp.field.country")}>
+              <Input value={country} onChange={(e) => setCountry(e.target.value)} />
+            </Field>
+            <Field label={t("opp.field.contactPhone")}>
+              <Input value={phone} onChange={(e) => setPhone(e.target.value)} />
+            </Field>
+          </div>
+          <Field label={t("profile.bio")}>
+            <Textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={3} />
+          </Field>
+          <div className="grid grid-cols-2 gap-4">
+            <Field label={t("profile.visibility")}>
+              <Select value={visibility} onChange={(e) => setVisibility(e.target.value as ProfileVisibility)}>
+                <option value="public">{t("profile.vis.public")}</option>
+                <option value="private">{t("profile.vis.private")}</option>
+              </Select>
+            </Field>
+            <Field label={t("users.sellerVerified")}>
+              <div className="pt-1.5">
+                <Switch checked={sellerVerified} onChange={setSellerVerified} />
+              </div>
+            </Field>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-1">
+            <button type="button" onClick={onClose} className={cn(buttonCls("ghost", "sm"))}>
+              {t("common.cancel")}
+            </button>
+            <button type="submit" className={cn(buttonCls("lime", "sm"))}>
+              {t("common.save")}
+            </button>
+          </div>
+        </form>
+      </motion.div>
+    </motion.div>
+  );
+}
