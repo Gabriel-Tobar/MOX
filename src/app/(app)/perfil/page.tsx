@@ -6,10 +6,6 @@ import {
   Globe,
   Lock,
   Save,
-  BadgeCheck,
-  ShoppingBag,
-  Tag,
-  ShieldCheck,
   Building2,
   MapPin,
   Phone,
@@ -20,14 +16,14 @@ import {
   GitBranch,
 } from "lucide-react";
 import { PageHeader, Timestamps } from "@/components/common";
-import { Card, SectionTitle, Field, Input, Textarea, Select, Button, Avatar, Badge } from "@/components/ui";
+import { Card, SectionTitle, Field, Input, Textarea, Select, Button, Avatar } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useData } from "@/lib/store";
 import { cn, ratingTone, ratingToneCls } from "@/lib/utils";
 import type { DictKey } from "@/lib/i18n/dictionaries";
-import type { ProfileVisibility, Role } from "@/lib/types";
+import type { ProfileVisibility } from "@/lib/types";
 
 const visMeta: {
   key: ProfileVisibility;
@@ -39,18 +35,11 @@ const visMeta: {
   { key: "private", icon: Lock, label: "profile.vis.private", desc: "profile.vis.desc.private" },
 ];
 
-const roleIcon: Record<Role, React.ReactNode> = {
-  buyer: <ShoppingBag className="h-3 w-3" />,
-  seller: <Tag className="h-3 w-3" />,
-  admin: <ShieldCheck className="h-3 w-3" />,
-};
-
 export default function ProfilePage() {
   const { user, updateProfile, rateProfile } = useAuth();
   const { t } = useI18n();
   const toast = useToast();
-  const { deals, opportunities, sellerApplications, addSellerApplication } = useData();
-  const sellerRef = useRef<HTMLDivElement>(null);
+  const { deals, opportunities } = useData();
   const photoRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState("");
@@ -61,13 +50,6 @@ export default function ProfilePage() {
   const [bio, setBio] = useState("");
   const [visibility, setVisibility] = useState<ProfileVisibility>("public");
   const [hoverStar, setHoverStar] = useState(0);
-
-  // Verificação de vendedor — 5 perguntas essenciais
-  const [companyName, setCompanyName] = useState("");
-  const [segment, setSegment] = useState("");
-  const [volume, setVolume] = useState("");
-  const [experience, setExperience] = useState("");
-  const [motivation, setMotivation] = useState("");
 
   useEffect(() => {
     if (!user) return;
@@ -80,12 +62,6 @@ export default function ProfilePage() {
     setVisibility(user.visibility);
   }, [user]);
 
-  useEffect(() => {
-    if (typeof window !== "undefined" && window.location.search.includes("verify=seller")) {
-      setTimeout(() => sellerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
-    }
-  }, []);
-
   if (!user) return null;
 
   const dealsAsBuyer = deals.filter((d) => d.owner === user.name).length;
@@ -97,29 +73,6 @@ export default function ProfilePage() {
     e.preventDefault();
     updateProfile({ name, position, company, country, phone, bio, visibility });
     toast(t("profile.saved"), "success");
-  }
-
-  const myApp = [...sellerApplications]
-    .filter((a) => a.userEmail === user.email)
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
-  const appPending = myApp?.status === "pendente";
-
-  function doApply(e: React.FormEvent) {
-    e.preventDefault();
-    if (!user) return;
-    if (!companyName.trim() || !segment.trim() || !volume.trim() || !experience.trim() || !motivation.trim()) {
-      return toast(t("login.err.generic"), "error");
-    }
-    addSellerApplication({
-      userEmail: user.email,
-      userName: user.name,
-      companyName: companyName.trim(),
-      segment: segment.trim(),
-      volume: volume.trim(),
-      experience: experience.trim(),
-      motivation: motivation.trim(),
-    });
-    toast(t("seller.apply.sent"), "success");
   }
 
   function onPickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
@@ -179,17 +132,6 @@ export default function ProfilePage() {
               <p className="mt-0.5 text-[0.68rem] text-dim">{t("profile.photo.hint")}</p>
               <h3 className="display mt-3 text-xl text-text">{name || user.name}</h3>
               <p className="text-[0.82rem] text-dim">{position || "—"}{company ? ` · ${company}` : ""}</p>
-
-              <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                {user.enabledRoles.map((r) => (
-                  <Badge key={r} className="bg-surface-3 text-muted ring-line-2">
-                    {roleIcon[r]} {t(`role.${r}` as DictKey)}
-                  </Badge>
-                ))}
-                {user.sellerVerified && (
-                  <Badge className="text-lime-soft bg-lime/10 ring-lime/30"><BadgeCheck className="h-3 w-3" /> Verificado</Badge>
-                )}
-              </div>
 
               {/* Nota do perfil */}
               <div className={cn("mt-4 w-full rounded-xl border p-3", ratingCount > 0 ? ratingToneCls[ratingTone(ratingAvg)].ring : "border-line-2", ratingCount > 0 ? ratingToneCls[ratingTone(ratingAvg)].bg : "bg-surface-2")}>
@@ -291,38 +233,6 @@ export default function ProfilePage() {
               <Button type="submit"><Save className="h-4 w-4" /> {t("common.save")}</Button>
             </form>
           </Card>
-
-          {/* Verificação de vendedor */}
-          <div ref={sellerRef}>
-            <Card spotlight={false} className={cn(!user.sellerVerified && "border-lime/30")}>
-              <div className="flex items-start gap-3">
-                <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl", user.sellerVerified ? "bg-lime/15 text-lime-soft" : appPending ? "bg-sky-500/15 text-sky-300" : "bg-amber-500/15 text-amber-300")}>
-                  {user.sellerVerified ? <BadgeCheck className="h-5 w-5" /> : <Tag className="h-5 w-5" />}
-                </span>
-                <div className="flex-1">
-                  <h3 className="display text-[1.05rem] text-text">{t("seller.apply.title")}</h3>
-                  <p className="mt-0.5 text-[0.82rem] text-muted">
-                    {user.sellerVerified ? t("profile.seller.done") : appPending ? t("seller.apply.sent") : t("seller.apply.desc")}
-                  </p>
-
-                  {!user.sellerVerified && !appPending && (
-                    <form onSubmit={doApply} className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <Field label={t("seller.apply.companyName")}><Input value={companyName} onChange={(e) => setCompanyName(e.target.value)} /></Field>
-                      <Field label={t("seller.apply.segment")}><Input value={segment} onChange={(e) => setSegment(e.target.value)} placeholder="Ex: Energia solar" /></Field>
-                      <Field label={t("seller.apply.volume")}><Input value={volume} onChange={(e) => setVolume(e.target.value)} placeholder="Ex: 50t/mês" /></Field>
-                      <Field label={t("seller.apply.experience")}><Input value={experience} onChange={(e) => setExperience(e.target.value)} placeholder="Ex: 3 anos" /></Field>
-                      <div className="sm:col-span-2">
-                        <Field label={t("seller.apply.motivation")}><Textarea value={motivation} onChange={(e) => setMotivation(e.target.value)} /></Field>
-                      </div>
-                      <div className="sm:col-span-2">
-                        <Button type="submit"><ShieldCheck className="h-4 w-4" /> {t("seller.apply.submit")}</Button>
-                      </div>
-                    </form>
-                  )}
-                </div>
-              </div>
-            </Card>
-          </div>
         </div>
       </div>
     </div>

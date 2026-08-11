@@ -21,7 +21,6 @@ import type {
   PipelineStatus,
   Project,
   ProjectFile,
-  SellerApplication,
   SupportMessage,
   SupportMessageAuthor,
   SupportTicket,
@@ -154,11 +153,6 @@ interface StoreCtx {
   addChangelogEntry: (input: Omit<ChangelogEntry, "id" | "at">) => ChangelogEntry;
   deleteChangelogEntry: (id: string) => string;
 
-  sellerApplications: SellerApplication[];
-  addSellerApplication: (input: Omit<SellerApplication, "id" | "createdAt" | "status">) => SellerApplication;
-  approveSellerApplication: (id: string) => void;
-  rejectSellerApplication: (id: string) => void;
-
   /** IDs de oportunidades favoritadas (por navegador — modo demo). */
   favoriteIds: string[];
   toggleFavorite: (opportunityId: string) => void;
@@ -262,7 +256,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [events, setEvents] = useState<AdminEvent[]>(seedEvents);
   const [alerts, setAlerts] = useState<UserAlert[]>([]);
   const [changelog, setChangelog] = useState<ChangelogEntry[]>(seedChangelog);
-  const [sellerApplications, setSellerApplications] = useState<SellerApplication[]>([]);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [banners, setBanners] = useState<SystemBanner[]>(seedBanners);
   const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
@@ -293,7 +286,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         if (s.events) setEvents(s.events);
         if (s.alerts) setAlerts(s.alerts);
         if (s.changelog) setChangelog(s.changelog);
-        if (s.sellerApplications) setSellerApplications(s.sellerApplications);
         if (s.favoriteIds) setFavoriteIds(s.favoriteIds);
         if (s.banners) setBanners(s.banners);
         if (s.supportTickets) setSupportTickets(s.supportTickets);
@@ -323,7 +315,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         if (s.events) setEvents(s.events);
         if (s.alerts) setAlerts(s.alerts);
         if (s.changelog) setChangelog(s.changelog);
-        if (s.sellerApplications) setSellerApplications(s.sellerApplications);
         if (s.favoriteIds) setFavoriteIds(s.favoriteIds);
         if (s.banners) setBanners(s.banners);
         if (s.supportTickets) setSupportTickets(s.supportTickets);
@@ -342,12 +333,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.setItem(
         STORE_KEY,
-        JSON.stringify({ opportunities, projects, deals, companies, closures, tasks, characterizations, teamMembers, clients, events, alerts, changelog, sellerApplications, favoriteIds, banners, supportTickets, comingSoon }),
+        JSON.stringify({ opportunities, projects, deals, companies, closures, tasks, characterizations, teamMembers, clients, events, alerts, changelog, favoriteIds, banners, supportTickets, comingSoon }),
       );
     } catch {
       /* localStorage cheio (ex.: muitas imagens de banner em base64) — ignora, estado em memória segue válido */
     }
-  }, [hydrated, opportunities, projects, deals, companies, closures, tasks, characterizations, teamMembers, clients, events, alerts, changelog, sellerApplications, favoriteIds, banners, supportTickets, comingSoon]);
+  }, [hydrated, opportunities, projects, deals, companies, closures, tasks, characterizations, teamMembers, clients, events, alerts, changelog, favoriteIds, banners, supportTickets, comingSoon]);
 
   const value = useMemo<StoreCtx>(() => {
     const mkTimeline = (label: string): TimelineEvent[] => [
@@ -811,22 +802,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         return item ? pushTrash("changelog", item) : "";
       },
 
-      sellerApplications,
-
-      addSellerApplication(input) {
-        const app: SellerApplication = { ...input, id: uid(), status: "pendente", createdAt: now() };
-        setSellerApplications((l) => [app, ...l.filter((a) => a.userEmail !== input.userEmail || a.status !== "pendente")]);
-        return app;
-      },
-
-      approveSellerApplication(id) {
-        setSellerApplications((l) => l.map((a) => (a.id === id ? { ...a, status: "aprovado", reviewedAt: now() } : a)));
-      },
-
-      rejectSellerApplication(id) {
-        setSellerApplications((l) => l.map((a) => (a.id === id ? { ...a, status: "recusado", reviewedAt: now() } : a)));
-      },
-
       favoriteIds,
 
       toggleFavorite(opportunityId) {
@@ -929,7 +904,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         setComingSoon({ ...patch, updatedAt: now() });
       },
     };
-  }, [opportunities, projects, deals, companies, closures, tasks, characterizations, teamMembers, clients, events, alerts, changelog, sellerApplications, favoriteIds, banners, supportTickets, trash, comingSoon]);
+  }, [opportunities, projects, deals, companies, closures, tasks, characterizations, teamMembers, clients, events, alerts, changelog, favoriteIds, banners, supportTickets, trash, comingSoon]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

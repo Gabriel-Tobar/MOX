@@ -33,7 +33,7 @@ export function AdminDashboard() {
   const { user } = useAuth();
   const { t, lang } = useI18n();
   const { opportunities, projects, deals, closures } = useData();
-  const canCreate = user?.role === "seller" || user?.role === "admin";
+  const canCreate = user?.role === "admin";
 
   /* ---------- KPIs (blueprint) ---------- */
   const activeProjects = projects.filter((p) => p.status === "ativo").length;

@@ -144,7 +144,7 @@ export default function MercadoPage() {
           </div>
           {user?.role !== "admin" && (
             <button
-              onClick={() => router.push(user?.role === "buyer" ? "/perfil?verify=seller" : "/oportunidade")}
+              onClick={() => router.push("/oportunidade")}
               className={cn(buttonCls("lime", "md"), "shrink-0")}
             >
               {t("market.wantToSell")}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Settings, User, ShieldCheck, Lock, X } from "lucide-react";
+import { Settings, User, ShieldCheck, X } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -80,7 +80,6 @@ export function Sidebar({
                   .map((item) => {
                     const active = pathname === item.href;
                     const Icon = item.icon;
-                    const locked = item.sellerOnly && user.role === "buyer";
                     return (
                       <Link
                         key={item.href}
@@ -105,7 +104,6 @@ export function Sidebar({
                           )}
                         />
                         <span className="flex-1">{t(item.labelKey)}</span>
-                        {locked && <Lock className="h-3.5 w-3.5 shrink-0 text-dim" />}
                       </Link>
                     );
                   })}

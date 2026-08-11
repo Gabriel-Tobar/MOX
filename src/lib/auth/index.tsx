@@ -44,7 +44,6 @@ function rowToProfile(row: Record<string, any>): UserProfile {
     phone: row.phone ?? undefined,
     bio: row.bio ?? undefined,
     visibility: row.visibility ?? "public",
-    sellerVerified: Boolean(row.seller_verified),
     status: row.status ?? "ativo",
     ratingAvg: Number(row.rating_avg ?? 0),
     ratingCount: Number(row.rating_count ?? 0),
@@ -66,7 +65,6 @@ function profileToRow(patch: Partial<UserProfile>): Record<string, unknown> {
   if (patch.phone !== undefined) row.phone = patch.phone;
   if (patch.bio !== undefined) row.bio = patch.bio;
   if (patch.visibility !== undefined) row.visibility = patch.visibility;
-  if (patch.sellerVerified !== undefined) row.seller_verified = patch.sellerVerified;
   if (patch.status !== undefined) row.status = patch.status;
   if (patch.ratingAvg !== undefined) row.rating_avg = patch.ratingAvg;
   if (patch.ratingCount !== undefined) row.rating_count = patch.ratingCount;
@@ -103,7 +101,6 @@ function makeUser(opts: {
     company: opts.company,
     country: "Brasil",
     visibility: "public" as ProfileVisibility,
-    sellerVerified: isAdmin,
     status: "ativo",
     ratingAvg: 0,
     ratingCount: 0,
@@ -129,7 +126,6 @@ interface AuthCtx {
   signOut: () => Promise<void>;
   updateProfile: (patch: Partial<UserProfile>) => void;
   switchRole: (role: Role) => void;
-  verifySeller: () => void;
   /** Simula uma avaliação recebida no perfil (demo: soma à média pública). */
   rateProfile: (stars: number) => void;
   /** Tenta virar ADM informando o e-mail de ADM cadastrado — só funciona se for o e-mail da própria conta logada. */
@@ -164,7 +160,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const patch: Partial<UserProfile> = {
         role: "admin",
         enabledRoles: Array.from(new Set<Role>([...profile.enabledRoles, "admin", "buyer", "seller"])),
-        sellerVerified: true,
       };
       const { data: updated } = await sb.from("profiles").update(profileToRow(patch)).eq("id", authUser.id).select().single();
       if (updated) profile = rowToProfile(updated);
@@ -254,7 +249,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           role: isAdmin ? "admin" : role,
           enabledRoles,
           company: company?.trim() || undefined,
-          sellerVerified: isAdmin,
         };
         const { data: updated, error: updErr } = await sb
           .from("profiles")
@@ -333,34 +327,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser((prev) => {
       if (!prev) return prev;
       if (!prev.enabledRoles.includes(role)) return prev;
-      if (role === "seller" && !prev.sellerVerified) return prev;
       const next = { ...prev, role, updatedAt: new Date().toISOString() };
       localStorage.setItem(SESSION_KEY, JSON.stringify(next));
       const sb = getSupabase();
       if (sb) sb.from("profiles").update(profileToRow({ role })).eq("id", prev.id).then(() => {});
-      return next;
-    });
-  }, []);
-
-  const verifySeller = useCallback<AuthCtx["verifySeller"]>(() => {
-    setUser((prev) => {
-      if (!prev) return prev;
-      const enabledRoles = Array.from(new Set<Role>([...prev.enabledRoles, "seller"]));
-      const next = {
-        ...prev,
-        sellerVerified: true,
-        enabledRoles,
-        role: "seller" as Role,
-        updatedAt: new Date().toISOString(),
-      };
-      localStorage.setItem(SESSION_KEY, JSON.stringify(next));
-      const sb = getSupabase();
-      if (sb) {
-        sb.from("profiles")
-          .update(profileToRow({ sellerVerified: true, enabledRoles, role: "seller" }))
-          .eq("id", prev.id)
-          .then(() => {});
-      }
       return next;
     });
   }, []);
@@ -387,12 +357,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!prev || prev.email.toLowerCase() !== target) return prev;
       ok = true;
       const enabledRoles = Array.from(new Set<Role>([...prev.enabledRoles, "admin"]));
-      const next = { ...prev, role: "admin" as Role, enabledRoles, sellerVerified: true, updatedAt: new Date().toISOString() };
+      const next = { ...prev, role: "admin" as Role, enabledRoles, updatedAt: new Date().toISOString() };
       localStorage.setItem(SESSION_KEY, JSON.stringify(next));
       const sb = getSupabase();
       if (sb) {
         sb.from("profiles")
-          .update(profileToRow({ role: "admin", enabledRoles, sellerVerified: true }))
+          .update(profileToRow({ role: "admin", enabledRoles }))
           .eq("id", prev.id)
           .then(() => {});
       }
@@ -445,7 +415,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signOut,
       updateProfile,
       switchRole,
-      verifySeller,
       rateProfile,
       claimAdmin,
       adminListUsers,
@@ -462,7 +431,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signOut,
       updateProfile,
       switchRole,
-      verifySeller,
       rateProfile,
       claimAdmin,
       adminListUsers,

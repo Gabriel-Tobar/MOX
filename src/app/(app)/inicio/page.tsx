@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, Bot, BookOpen, Check, ChevronLeft, ChevronRight, History, ImagePlus, LifeBuoy, Lock, MessageCircle, Pencil, Plus, ShieldCheck, Trash2, UserCheck, X } from "lucide-react";
+import { Bot, BookOpen, ChevronLeft, ChevronRight, History, ImagePlus, LifeBuoy, Lock, MessageCircle, Pencil, Plus, ShieldCheck, Trash2, X } from "lucide-react";
 import { PageHeader } from "@/components/common";
 import { Card, SectionTitle, Badge, buttonCls, Field, Input, Textarea, ConfirmDialog } from "@/components/ui";
 import { BannerFormModal } from "@/components/shell/banner-modal";
+import { MarketPanel } from "@/components/dashboard/market-panel";
 import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -38,9 +39,6 @@ export default function InicioPage() {
     changelog,
     addChangelogEntry,
     deleteChangelogEntry,
-    sellerApplications,
-    approveSellerApplication,
-    rejectSellerApplication,
     banners,
     addBanner,
     updateBanner,
@@ -160,50 +158,9 @@ export default function InicioPage() {
         isAdmin && <p className="mb-4 text-[0.8rem] text-dim">{t("banner.empty.admin")}</p>
       )}
 
-      {/* Aprovações de vendedor pendentes (só ADM) */}
-      {isAdmin && sellerApplications.filter((a) => a.status === "pendente").length > 0 && (
-        <Card spotlight={false} className="mb-4">
-          <div className="flex items-center gap-2.5">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sky-500/10 text-sky-300">
-              <UserCheck className="h-[18px] w-[18px]" />
-            </span>
-            <h3 className="display text-lg text-text">{t("seller.approvals.title")}</h3>
-          </div>
-          <div className="mt-3 space-y-2.5">
-            {sellerApplications.filter((a) => a.status === "pendente").map((a) => (
-              <div key={a.id} className="rounded-xl border border-line-2 bg-surface-2 p-3.5">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <p className="text-[0.86rem] font-medium text-text">{a.userName} <span className="font-normal text-dim">· {a.userEmail}</span></p>
-                    <p className="text-[0.78rem] text-muted">{a.companyName} · {a.segment}</p>
-                  </div>
-                  <div className="flex shrink-0 gap-1.5">
-                    <button
-                      onClick={() => { approveSellerApplication(a.id); toast(t("seller.approvals.approve"), "success"); }}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-lime/40 bg-lime/10 px-2.5 py-1.5 text-[0.76rem] font-medium text-lime-soft hover:bg-lime/15"
-                    >
-                      <Check className="h-3.5 w-3.5" /> {t("seller.approvals.approve")}
-                    </button>
-                    <button
-                      onClick={() => { rejectSellerApplication(a.id); toast(t("seller.approvals.reject"), "error"); }}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-line-2 bg-surface px-2.5 py-1.5 text-[0.76rem] text-dim hover:text-rose-300"
-                    >
-                      <X className="h-3.5 w-3.5" /> {t("seller.approvals.reject")}
-                    </button>
-                  </div>
-                </div>
-                <div className="mt-2 grid grid-cols-1 gap-1.5 text-[0.76rem] text-muted sm:grid-cols-2">
-                  <p><span className="text-dim">{t("seller.apply.volume")}:</span> {a.volume}</p>
-                  <p><span className="text-dim">{t("seller.apply.experience")}:</span> {a.experience}</p>
-                  <p className="sm:col-span-2"><span className="text-dim">{t("seller.apply.motivation")}:</span> {a.motivation}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
+      {!isAdmin && <MarketPanel />}
 
-      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-3">
+      <div className="mt-3.5 grid grid-cols-1 gap-3.5 lg:grid-cols-3">
         {/* Atualizações / changelog */}
         <Card className="lg:col-span-2">
           <SectionTitle

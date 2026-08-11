@@ -27,7 +27,7 @@ export function SupportWidget() {
   const [message, setMessage] = useState("");
   const [reply, setReply] = useState("");
 
-  // Outras telas (ex.: SellerLockedScreen) pedem pra abrir o suporte via evento global.
+  // Outras telas podem pedir pra abrir o suporte via evento global.
   useEffect(() => {
     function onOpen() { setOpen(true); }
     window.addEventListener("mox:open-support", onOpen);

@@ -24,7 +24,6 @@ export interface UserProfile {
   phone?: string;
   bio?: string;
   visibility: ProfileVisibility;
-  sellerVerified: boolean;
   /**
    * Status de acesso do usuário, controlado pelo ADM no Banco das Empresas.
    * Só "ativo" usa o sistema normalmente — os demais caem numa tela de bloqueio.
@@ -324,23 +323,6 @@ export interface AdminEvent {
   endAt?: string;
   createdAt: string;
   updatedAt: string;
-}
-
-export type SellerApplicationStatus = "pendente" | "aprovado" | "recusado";
-
-/** Pedido de um comprador para virar vendedor — 5 perguntas essenciais, aguarda aprovação do ADM. */
-export interface SellerApplication {
-  id: string;
-  userEmail: string;
-  userName: string;
-  companyName: string;
-  segment: string;
-  volume: string;
-  experience: string;
-  motivation: string;
-  status: SellerApplicationStatus;
-  createdAt: string;
-  reviewedAt?: string;
 }
 
 /**

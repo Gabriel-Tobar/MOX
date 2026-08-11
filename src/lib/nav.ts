@@ -26,8 +26,6 @@ export interface NavItem {
   roles: Role[];
   /** Ignora o gate de plano/permissões (ex.: a própria página de Planos). */
   alwaysVisible?: boolean;
-  /** Página exclusiva de vendedor — comprador enxerga no menu, mas com cadeado (tela de bloqueio). */
-  sellerOnly?: boolean;
 }
 
 /** Páginas que exigem uma ferramenta específica liberada no plano/permissões da conta. */
@@ -36,8 +34,9 @@ const TOOL_PAGES: Partial<Record<ToolKey, string[]>> = {
 };
 
 /**
- * As páginas do sistema. `roles` define quem enxerga cada uma —
- * é o que diferencia o sistema do comprador, do vendedor e do ADM.
+ * As páginas do sistema, na ordem em que aparecem na navegação.
+ * `roles` define quem enxerga cada uma — hoje só separa ADM do resto,
+ * já que comprador e vendedor compartilham a mesma experiência.
  * Início é a entrada de todos os papéis.
  */
 export const navItems: NavItem[] = [
@@ -53,7 +52,7 @@ export const navItems: NavItem[] = [
     labelKey: "nav.dashboard",
     sectionKey: "nav.section.operacao",
     icon: LayoutDashboard,
-    roles: ["buyer", "seller", "admin"],
+    roles: ["admin"],
   },
   {
     href: "/mercado",
@@ -63,19 +62,18 @@ export const navItems: NavItem[] = [
     roles: ["buyer", "seller", "admin"],
   },
   {
+    href: "/oportunidade",
+    labelKey: "nav.opportunity",
+    sectionKey: "nav.section.operacao",
+    icon: PlusCircle,
+    roles: ["buyer", "seller", "admin"],
+  },
+  {
     href: "/favoritos",
     labelKey: "nav.favorites",
     sectionKey: "nav.section.operacao",
     icon: Heart,
     roles: ["buyer", "seller", "admin"],
-  },
-  {
-    href: "/oportunidade",
-    labelKey: "nav.opportunity",
-    sectionKey: "nav.section.operacao",
-    icon: PlusCircle,
-    roles: ["seller", "admin", "buyer"],
-    sellerOnly: true,
   },
   {
     href: "/projetos",
@@ -96,24 +94,21 @@ export const navItems: NavItem[] = [
     labelKey: "nav.pipeline",
     sectionKey: "nav.section.rede",
     icon: GitBranch,
-    roles: ["seller", "admin", "buyer"],
-    sellerOnly: true,
+    roles: ["buyer", "seller", "admin"],
   },
   {
     href: "/eventos",
     labelKey: "nav.events",
     sectionKey: "nav.section.rede",
     icon: CalendarClock,
-    roles: ["seller", "admin", "buyer"],
-    sellerOnly: true,
+    roles: ["buyer", "seller", "admin"],
   },
   {
     href: "/encerramento",
     labelKey: "nav.closure",
     sectionKey: "nav.section.rede",
     icon: Archive,
-    roles: ["seller", "admin", "buyer"],
-    sellerOnly: true,
+    roles: ["buyer", "seller", "admin"],
   },
   {
     href: "/empresas",

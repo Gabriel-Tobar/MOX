@@ -1,8 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Ban, Clock, Lock, LifeBuoy, PauseCircle, Receipt, Tag } from "lucide-react";
+import { Ban, Clock, Lock, LifeBuoy, PauseCircle, Receipt } from "lucide-react";
 import { buttonCls } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -95,54 +94,6 @@ export function PlanLockedScreen() {
       <a href="mailto:suporte@mox.com" className={cn(buttonCls("lime", "md"), "mt-5")}>
         {t("gate.planLocked.cta")}
       </a>
-    </div>
-  );
-}
-
-/**
- * Página de vendedor vista por um comprador — mostrada "de longe" (embaçada, com um
- * cadeado animado por cima), para deixar claro que a área existe e o que ela oferece,
- * sem dar acesso. CTA abre o Suporte MOX (evento global, o widget flutuante escuta)
- * e outro leva ao fluxo já existente de virar vendedor verificado.
- */
-export function SellerLockedScreen() {
-  const { t } = useI18n();
-  const router = useRouter();
-  return (
-    <div className="relative overflow-hidden rounded-2xl border border-line-2">
-      <div aria-hidden className="pointer-events-none select-none p-5 opacity-70 blur-[6px] sm:p-6">
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-28 animate-pulse rounded-2xl border border-line-2 bg-surface-2" />
-          ))}
-        </div>
-      </div>
-
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-bg/55 px-6 py-16 text-center backdrop-blur-sm">
-        <motion.span
-          initial={{ rotate: -6 }}
-          animate={{ rotate: [-6, 6, -6] }}
-          transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
-          className="grid h-14 w-14 place-items-center rounded-2xl border border-line-2 bg-surface text-lime-soft shadow-card"
-        >
-          <Lock className="h-6 w-6" />
-        </motion.span>
-        <div>
-          <h3 className="display text-xl text-text">{t("sellerLock.title")}</h3>
-          <p className="mx-auto mt-1.5 max-w-sm text-[0.86rem] leading-relaxed text-muted">{t("sellerLock.desc")}</p>
-        </div>
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <button onClick={() => router.push("/perfil?verify=seller")} className={cn(buttonCls("lime", "md"))}>
-            <Tag className="h-4 w-4" /> {t("sellerLock.unlock")}
-          </button>
-          <button
-            onClick={() => window.dispatchEvent(new Event("mox:open-support"))}
-            className={cn(buttonCls("ghost", "md"))}
-          >
-            <LifeBuoy className="h-4 w-4" /> {t("sellerLock.support")}
-          </button>
-        </div>
-      </div>
     </div>
   );
 }

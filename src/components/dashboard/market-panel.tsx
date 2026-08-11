@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Sparkle, Handshake, Boxes, Wallet, ChevronRight, ArrowRight, TrendingUp, TrendingDown, PlusCircle, Microscope } from "lucide-react";
-import { PageHeader, StageBadge, PipelineBadge } from "@/components/common";
+import { ArrowRight, Boxes, ChevronRight, FolderKanban, Handshake, Microscope, PlusCircle, Sparkle, TrendingDown, TrendingUp } from "lucide-react";
+import { StageBadge, PipelineBadge } from "@/components/common";
 import { Card, SectionTitle, buttonCls } from "@/components/ui";
-import { Funnel, Donut } from "@/components/charts";
+import { Donut, Funnel } from "@/components/charts";
 import { MiniKpi, MetricsLocked } from "@/components/dashboard/shared";
 import { DataTable, type DataTableColumn } from "@/components/dashboard/data-table";
 import { FamilyIcon } from "@/components/family-icon";
@@ -20,17 +20,25 @@ import type { DictKey } from "@/lib/i18n/dictionaries";
 
 const negotiatingStages = ["interessada", "solicitou", "proposta", "negociacao"];
 
-export function SellerDashboard() {
+/**
+ * Painel de mercado do usuário, exibido em Início — une o que antes ficava
+ * separado em /dashboard por papel (comprador via Mercado, vendedor via seus ativos),
+ * já que qualquer usuário pode explorar oportunidades e cadastrar as suas na mesma sessão.
+ */
+export function MarketPanel() {
   const { user } = useAuth();
   const { t, lang } = useI18n();
-  const { opportunities, deals, companies } = useData();
+  const { opportunities, deals, projects, companies } = useData();
   const account = companies.find((c) => c.id === user?.companyId);
   const hasMetrics = toolsForCompany(account).includes("metrics");
 
+  const available = opportunities.filter((o) => ["qualificado", "conectado", "negociacao"].includes(o.stage));
   const activeOpps = opportunities.filter((o) => !["fechado", "perdido"].includes(o.stage));
-  const inNegotiation = deals.filter((d) => negotiatingStages.includes(d.stage));
+  const negotiating = deals.filter((d) => negotiatingStages.includes(d.stage));
+  const activeProjects = projects.filter((p) => p.status === "ativo").length;
   const totalVolume = activeOpps.reduce((a, o) => a + o.volumeTon, 0);
-  const potentialValue = activeOpps.reduce((a, o) => a + o.estValue, 0);
+
+  const teaser = [...available].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()).slice(0, 4);
 
   const funnel = stageOrder.map((s) => ({
     label: t(`stage.${s}` as DictKey),
@@ -44,7 +52,7 @@ export function SellerDashboard() {
     }, {}),
   ).map(([, value]) => ({ value }));
 
-  const nextActions = [...inNegotiation].sort(
+  const nextActions = [...negotiating].sort(
     (a, b) => new Date(a.nextActionAt).getTime() - new Date(b.nextActionAt).getTime(),
   );
 
@@ -70,16 +78,14 @@ export function SellerDashboard() {
   ];
 
   return (
-    <div>
-      <PageHeader title={t("nav.dashboard")} subtitle="Aqui está a situação dos seus ativos hoje." />
-
+    <div className="mt-3.5">
       {hasMetrics ? (
         <>
           <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-            <MiniKpi icon={<Sparkle className="h-[18px] w-[18px]" />} label="Oportunidades ativas" value={String(activeOpps.length)} accent="sky" />
-            <MiniKpi icon={<Handshake className="h-[18px] w-[18px]" />} label="Em negociação" value={String(inNegotiation.length)} accent="violet" />
+            <MiniKpi icon={<Sparkle className="h-[18px] w-[18px]" />} label="Oportunidades disponíveis" value={String(available.length)} accent="sky" />
+            <MiniKpi icon={<Handshake className="h-[18px] w-[18px]" />} label="Em negociação" value={String(negotiating.length)} accent="violet" />
             <MiniKpi icon={<Boxes className="h-[18px] w-[18px]" />} label="Volume cadastrado" value={`${compact(totalVolume, lang)} t`} accent="lime" />
-            <MiniKpi icon={<Wallet className="h-[18px] w-[18px]" />} label="Valor potencial" value={money(potentialValue, lang)} accent="amber" />
+            <MiniKpi icon={<FolderKanban className="h-[18px] w-[18px]" />} label="Projetos ativos" value={String(activeProjects)} accent="amber" />
           </div>
 
           <div className="mt-3.5 grid grid-cols-1 gap-3.5 lg:grid-cols-3">
@@ -102,6 +108,48 @@ export function SellerDashboard() {
       ) : (
         <MetricsLocked />
       )}
+
+      <Card className="mt-3.5">
+        <SectionTitle
+          title="Oportunidades em destaque"
+          hint="Ativos qualificados prontos para negociação — veja tudo no Mercado."
+          right={
+            <Link href="/mercado" className="inline-flex items-center gap-1 text-[0.8rem] text-lime-soft hover:underline">
+              {t("common.all")} <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          }
+        />
+        {teaser.length === 0 ? (
+          <p className="text-[0.8rem] text-dim">Nenhuma oportunidade disponível no momento.</p>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {teaser.map((o) => {
+              const meta = familyMeta[o.family];
+              return (
+                <Link
+                  key={o.id}
+                  href="/mercado"
+                  className="flex flex-col rounded-xl border border-line-2 bg-surface-2 p-3.5 transition-colors hover:border-lime/30"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg" style={{ background: `${meta.accent}1a`, color: meta.accent }}>
+                      <FamilyIcon family={o.family} className="h-4 w-4" />
+                    </span>
+                    <StageBadge stage={o.stage} />
+                  </div>
+                  <p className="mt-2.5 line-clamp-2 text-[0.86rem] font-medium leading-snug text-text">{o.title}</p>
+                  <p className="mt-1 truncate text-[0.72rem] text-dim">{o.location} · {o.country}</p>
+                  <div className="mt-2.5 flex items-center justify-between border-t border-line pt-2 text-[0.72rem]">
+                    <span className="text-muted">{compact(o.volumeTon, lang)} t</span>
+                    <span className="font-medium text-lime-soft">{money(o.estValue, lang)}</span>
+                  </div>
+                  <span className="mt-1.5 text-[0.68rem] text-dim">{timeAgo(o.updatedAt, lang)}</span>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </Card>
 
       <div className="mt-3.5 grid grid-cols-1 gap-3.5 lg:grid-cols-3">
         <Card className="lg:col-span-2">

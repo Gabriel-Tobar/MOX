@@ -7,10 +7,9 @@ import { Sidebar } from "@/components/shell/sidebar";
 import { Topbar } from "@/components/shell/topbar";
 import { AppFooter } from "@/components/shell/footer";
 import { SupportWidget } from "@/components/shell/support-widget";
-import { AccountGateScreen, InactiveAccountBanner, PlanLockedScreen, SellerLockedScreen, UserStatusGateScreen, type GateReason, type UserGateStatus } from "@/components/shell/account-gate";
+import { AccountGateScreen, InactiveAccountBanner, PlanLockedScreen, UserStatusGateScreen, type GateReason, type UserGateStatus } from "@/components/shell/account-gate";
 import { EventReminderBanner } from "@/components/shell/event-reminder";
 import { UserAlertBanner } from "@/components/shell/user-alert-banner";
-import { SellerWaitingScreen } from "@/components/shell/seller-waiting";
 import { Mark } from "@/components/brand";
 import { useAuth } from "@/lib/auth";
 import { useData } from "@/lib/store";
@@ -18,8 +17,8 @@ import { navForAccount, navItems } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const { user, loading, verifySeller } = useAuth();
-  const { companies, sellerApplications } = useData();
+  const { user, loading } = useAuth();
+  const { companies } = useData();
   const router = useRouter();
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false); // drawer mobile
@@ -32,27 +31,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setCollapsed(localStorage.getItem("elementos.sidebar") !== "open");
   }, []);
-
-  const myApp = useMemo(() => {
-    if (!user) return null;
-    const mine = sellerApplications.filter((a) => a.userEmail === user.email);
-    if (!mine.length) return null;
-    return [...mine].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
-  }, [sellerApplications, user]);
-
-  // Aprovação detectada (nesta aba ou sincronizada de outra) → libera o acesso de vendedor automaticamente.
-  useEffect(() => {
-    if (!user || user.role === "admin") return;
-    if (myApp?.status === "aprovado" && !user.sellerVerified) verifySeller();
-  }, [user, myApp, verifySeller]);
-
-  // Escolheu vendedor (login/signup ou troca de papel) mas ainda não tem pedido em análise → manda preencher o formulário.
-  useEffect(() => {
-    if (!user || user.role === "admin") return;
-    if (user.role === "seller" && !user.sellerVerified && myApp?.status !== "pendente" && pathname !== "/perfil") {
-      router.replace("/perfil?verify=seller");
-    }
-  }, [user, myApp, pathname, router]);
 
   function toggleCollapse() {
     setCollapsed((c) => {
@@ -87,10 +65,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const userGate: UserGateStatus | null =
     !isAdmin && user.status && user.status !== "ativo" ? (user.status as UserGateStatus) : null;
 
-  if (!isAdmin && myApp?.status === "pendente") {
-    return <SellerWaitingScreen />;
-  }
-
   const gateReason: GateReason | null =
     !isAdmin && company
       ? company.accountStatus === "teste"
@@ -103,11 +77,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       : null;
   const inactive = !isAdmin && company?.accountStatus === "inativo";
 
-  const currentNavItem = navItems.find((i) => i.href === pathname);
-  const sellerLocked = !isAdmin && user.role === "buyer" && currentNavItem?.sellerOnly === true;
-
   const planLocked =
-    !isAdmin && !gateReason && !sellerLocked && navItems.some((i) => i.href === pathname) && !visibleHrefs.includes(pathname);
+    !isAdmin && !gateReason && navItems.some((i) => i.href === pathname) && !visibleHrefs.includes(pathname);
 
   return (
     <div className="min-h-screen bg-bg">
@@ -133,8 +104,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <UserStatusGateScreen status={userGate} />
           ) : gateReason ? (
             <AccountGateScreen reason={gateReason} />
-          ) : sellerLocked ? (
-            <SellerLockedScreen />
           ) : planLocked ? (
             <PlanLockedScreen />
           ) : (

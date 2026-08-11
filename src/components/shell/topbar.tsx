@@ -12,15 +12,10 @@ import {
   LogOut,
   User,
   Settings,
-  Check,
-  Lock,
-  ShoppingBag,
-  Tag,
   ShieldCheck,
   Bell,
   PanelLeftClose,
   PanelLeftOpen,
-  Repeat,
   Sparkles,
   FolderKanban,
   Building2,
@@ -34,14 +29,7 @@ import { useData } from "@/lib/store";
 import { navItems } from "@/lib/nav";
 import { planMeta } from "@/lib/meta";
 import type { DictKey } from "@/lib/i18n/dictionaries";
-import type { Role } from "@/lib/types";
 import { cn } from "@/lib/utils";
-
-const roleIcon: Record<Role, React.ReactNode> = {
-  buyer: <ShoppingBag className="h-3.5 w-3.5" />,
-  seller: <Tag className="h-3.5 w-3.5" />,
-  admin: <ShieldCheck className="h-3.5 w-3.5" />,
-};
 
 function useClickOutside(cb: () => void) {
   const ref = useRef<HTMLDivElement>(null);
@@ -285,21 +273,13 @@ function NotifBell() {
   );
 }
 
-/* ---------------- menu de perfil (com troca de papel) ---------------- */
+/* ---------------- menu de perfil ---------------- */
 function ProfileMenu({ onLogout }: { onLogout: () => void }) {
-  const { user, switchRole } = useAuth();
+  const { user } = useAuth();
   const { t } = useI18n();
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const ref = useClickOutside(() => setOpen(false));
   if (!user) return null;
-
-  const roleLabel: Record<Role, string> = {
-    buyer: t("role.buyer"),
-    seller: t("role.seller"),
-    admin: t("role.admin"),
-  };
-  const allRoles: Role[] = user.role === "admin" ? ["admin", "buyer", "seller"] : ["buyer", "seller"];
 
   return (
     <div className="relative" ref={ref}>
@@ -327,46 +307,6 @@ function ProfileMenu({ onLogout }: { onLogout: () => void }) {
                 <p className="truncate text-[0.78rem] text-dim">{user.email}</p>
               </div>
             </div>
-
-            <div className="my-1 h-px bg-line" />
-
-            {/* Troca de papel */}
-            <p className="flex items-center gap-1.5 px-3 py-1.5 text-[0.68rem] uppercase tracking-wider text-dim">
-              <Repeat className="h-3 w-3" /> {t("role.switch")}
-            </p>
-            {allRoles.map((r) => {
-              const enabled = user.enabledRoles.includes(r);
-              const sellerLocked = r === "seller" && !user.sellerVerified;
-              const active = user.role === r;
-              return (
-                <button
-                  key={r}
-                  onClick={() => {
-                    if (sellerLocked || !enabled) {
-                      setOpen(false);
-                      router.push("/perfil?verify=seller");
-                      return;
-                    }
-                    switchRole(r);
-                    setOpen(false);
-                  }}
-                  className={cn(
-                    "flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[0.85rem] transition-colors",
-                    active ? "bg-lime/10 text-text" : "text-muted hover:bg-surface-3 hover:text-text",
-                  )}
-                >
-                  <span className="text-lime-soft">{roleIcon[r]}</span>
-                  <span className="flex-1">{roleLabel[r]}</span>
-                  {active && <Check className="h-4 w-4 text-lime-soft" />}
-                  {sellerLocked && <Lock className="h-3.5 w-3.5 text-dim" />}
-                </button>
-              );
-            })}
-            {!user.sellerVerified && user.role !== "admin" && (
-              <p className="px-3 pb-1 pt-1 text-[0.7rem] leading-snug text-dim">
-                {t("role.sellerLocked")}
-              </p>
-            )}
 
             {user.role === "admin" && (
               <>

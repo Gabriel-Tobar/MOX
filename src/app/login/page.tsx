@@ -12,12 +12,9 @@ import {
   Eye,
   EyeOff,
   ChevronLeft,
-  ShoppingBag,
-  Tag,
   AlertCircle,
   ShieldCheck,
   Zap,
-  Check,
 } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { Button, Field, Input } from "@/components/ui";
@@ -27,9 +24,11 @@ import { useAuth, AuthError } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useData } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import type { Role } from "@/lib/types";
 
 type Mode = "login" | "signup" | "reset";
+
+/** Ninguém mais escolhe papel na entrada — todo cadastro nasce com o mesmo papel de base. */
+const DEFAULT_ROLE = "buyer" as const;
 
 export default function LoginPage() {
   const router = useRouter();
@@ -39,7 +38,6 @@ export default function LoginPage() {
   const { companies, addCompany } = useData();
 
   const [mode, setMode] = useState<Mode>("login");
-  const [role, setRole] = useState<Role>("buyer");
   const [name, setName] = useState("");
   const [company, setCompany] = useState("");
   const [email, setEmail] = useState("");
@@ -90,11 +88,11 @@ export default function LoginPage() {
         return;
       }
       if (mode === "signup") {
-        const created = await signUp({ name, email, password, role, company });
+        const created = await signUp({ name, email, password, role: DEFAULT_ROLE, company });
         if (created.role !== "admin") {
           const acc = addCompany({
             name: company.trim() || `${name} (conta individual)`,
-            type: role === "seller" ? "vendedor" : "comprador",
+            type: "ambos",
             country: "Brasil",
             contactName: name,
             contactEmail: email,
@@ -102,7 +100,7 @@ export default function LoginPage() {
           updateProfile({ companyId: acc.id });
         }
       } else {
-        const signed = await signIn(email, password, role);
+        const signed = await signIn(email, password, DEFAULT_ROLE);
         if (signed.role !== "admin") {
           const existing = companies.find((c) => c.contactEmail === email);
           if (existing) updateProfile({ companyId: existing.id });
@@ -120,7 +118,7 @@ export default function LoginPage() {
     setErrors({});
     setBusy(true);
     try {
-      await signInWithGoogle(role);
+      await signInWithGoogle(DEFAULT_ROLE);
       if (!supabaseEnabled) runEntry();
     } catch {
       setErrors({ top: t("login.err.generic") });
@@ -168,26 +166,6 @@ export default function LoginPage() {
                 )}
               </div>
             </div>
-
-            {/* seletor comprador / vendedor */}
-            {!isReset && (
-              <div className="mb-5 grid grid-cols-2 gap-2.5">
-                <RoleCard
-                  active={role === "buyer"}
-                  onClick={() => setRole("buyer")}
-                  icon={<ShoppingBag className="h-[18px] w-[18px]" />}
-                  title={t("login.buyer")}
-                  desc={t("login.buyer.desc")}
-                />
-                <RoleCard
-                  active={role === "seller"}
-                  onClick={() => setRole("seller")}
-                  icon={<Tag className="h-[18px] w-[18px]" />}
-                  title={t("login.seller")}
-                  desc={t("login.seller.desc")}
-                />
-              </div>
-            )}
 
             {/* banner de erro bonito */}
             <AnimatePresence>
@@ -403,43 +381,6 @@ function BrandPanel() {
         {t("login.sub")}
       </p>
     </div>
-  );
-}
-
-function RoleCard({
-  active,
-  onClick,
-  icon,
-  title,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  title: string;
-  desc?: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all",
-        active
-          ? "border-lime/50 bg-lime/[0.07]"
-          : "border-line-2 bg-surface-2 hover:bg-surface-3",
-      )}
-    >
-      <span
-        className={cn(
-          "grid h-7 w-7 shrink-0 place-items-center rounded-lg transition-colors",
-          active ? "bg-lime text-lime-ink" : "bg-surface-3 text-muted",
-        )}
-      >
-        {icon}
-      </span>
-      <span className="flex-1 text-[0.86rem] font-medium text-text">{title}</span>
-      {active && <Check className="h-4 w-4 shrink-0 text-lime-soft" />}
-    </button>
   );
 }
 

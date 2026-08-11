@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BadgeCheck, Ban, FlaskConical, PauseCircle, Pencil, Receipt, Search, ShieldAlert, Trash2, UserCog, X } from "lucide-react";
-import { Avatar, Badge, ConfirmDialog, Field, Input, Select, Switch, Textarea, buttonCls } from "@/components/ui";
+import { Avatar, Badge, ConfirmDialog, Field, Input, Select, Textarea, buttonCls } from "@/components/ui";
 import { EmptyState } from "@/components/common";
 import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
@@ -80,7 +80,7 @@ export function UsersPanel() {
 
   function changeRole(u: UserProfile, role: Role) {
     const enabledRoles = Array.from(new Set<Role>([...u.enabledRoles, role]));
-    save(u, { role, enabledRoles, sellerVerified: role === "buyer" ? u.sellerVerified : true });
+    save(u, { role, enabledRoles });
   }
 
   async function expel(u: UserProfile) {
@@ -255,7 +255,6 @@ function UserEditModal({
   const [role, setRole] = useState<Role>(user.role);
   const [status, setStatus] = useState<AccountStatus>(user.status ?? "ativo");
   const [visibility, setVisibility] = useState<ProfileVisibility>(user.visibility);
-  const [sellerVerified, setSellerVerified] = useState(user.sellerVerified);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -270,7 +269,6 @@ function UserEditModal({
       enabledRoles: Array.from(new Set<Role>([...user.enabledRoles, role])),
       status,
       visibility,
-      sellerVerified,
     });
   }
 
@@ -343,19 +341,12 @@ function UserEditModal({
           <Field label={t("profile.bio")}>
             <Textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={3} />
           </Field>
-          <div className="grid grid-cols-2 gap-4">
-            <Field label={t("profile.visibility")}>
-              <Select value={visibility} onChange={(e) => setVisibility(e.target.value as ProfileVisibility)}>
-                <option value="public">{t("profile.vis.public")}</option>
-                <option value="private">{t("profile.vis.private")}</option>
-              </Select>
-            </Field>
-            <Field label={t("users.sellerVerified")}>
-              <div className="pt-1.5">
-                <Switch checked={sellerVerified} onChange={setSellerVerified} />
-              </div>
-            </Field>
-          </div>
+          <Field label={t("profile.visibility")}>
+            <Select value={visibility} onChange={(e) => setVisibility(e.target.value as ProfileVisibility)}>
+              <option value="public">{t("profile.vis.public")}</option>
+              <option value="private">{t("profile.vis.private")}</option>
+            </Select>
+          </Field>
 
           <div className="flex justify-end gap-2 pt-1">
             <button type="button" onClick={onClose} className={cn(buttonCls("ghost", "sm"))}>
