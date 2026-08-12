@@ -184,7 +184,9 @@ export function Topbar({
           ? "nav.profile"
           : pathname === "/configuracoes"
             ? "nav.settings"
-            : "nav.dashboard"));
+            : pathname.startsWith("/mercado/")
+              ? "nav.marketplace"
+              : "nav.dashboard"));
 
   if (!user) return null;
 

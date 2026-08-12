@@ -104,6 +104,8 @@ export interface Opportunity {
   projectId?: string;
   notes?: string;
   mediaCount?: number;
+  /** Foto de capa (base64, modo demo) — quando ausente, cai no ícone da família. */
+  imageUrl?: string;
   createdAt: string;
   updatedAt: string;
 }

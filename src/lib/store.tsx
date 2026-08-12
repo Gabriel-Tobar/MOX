@@ -222,6 +222,7 @@ export interface NewOpportunityInput {
   description: string;
   notes?: string;
   mediaCount?: number;
+  imageUrl?: string;
   ownerId: string;
   ownerName: string;
   qualityScore: number;
@@ -411,6 +412,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           projectId: project.id,
           notes: input.notes || input.description,
           mediaCount: input.mediaCount ?? 0,
+          imageUrl: input.imageUrl,
           createdAt: ts,
           updatedAt: ts,
         };

@@ -1,0 +1,229 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { AnimatePresence } from "framer-motion";
+import { ArrowLeft, FlaskConical, Heart, MessageCircle, Pencil, Trash2 } from "lucide-react";
+import { EmptyState, StageBadge } from "@/components/common";
+import { ConfirmDialog, buttonCls } from "@/components/ui";
+import { Donut } from "@/components/charts";
+import { FamilyIcon } from "@/components/family-icon";
+import { AssetEditModal } from "@/components/mercado/asset-edit-modal";
+import { useToast } from "@/components/toast";
+import { useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
+import { useData } from "@/lib/store";
+import { familyMeta } from "@/lib/meta";
+import { compact, money, timeAgo, formatDateTime, localeOf, cn } from "@/lib/utils";
+
+export default function OpportunityDetailPage() {
+  const params = useParams<{ id: string }>();
+  const { t, lang } = useI18n();
+  const { user } = useAuth();
+  const toast = useToast();
+  const {
+    opportunities,
+    companies,
+    characterizations,
+    deleteOpportunity,
+    toggleFavorite,
+    isFavorite,
+    registerOpportunityInterest,
+    restoreTrashItem,
+  } = useData();
+  const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const isAdmin = user?.role === "admin";
+  const myCompany = companies.find((c) => c.id === user?.companyId);
+  const o = opportunities.find((x) => x.id === params.id);
+  const characterization = o?.projectId ? characterizations.find((c) => c.projectId === o.projectId) : undefined;
+
+  if (!o) {
+    return (
+      <div>
+        <EmptyState label={t("market.empty.assets")} />
+        <div className="mt-4 flex justify-center">
+          <Link href="/mercado" className={buttonCls("dark", "sm")}>
+            <ArrowLeft className="h-3.5 w-3.5" /> Voltar ao mercado
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const meta = familyMeta[o.family];
+
+  function handleToggleFavorite() {
+    if (!o) return;
+    const willFavorite = !isFavorite(o.id);
+    toggleFavorite(o.id);
+    if (willFavorite && myCompany) {
+      registerOpportunityInterest({ opportunity: o, companyId: myCompany.id, companyName: myCompany.name, kind: "favorito" });
+    }
+  }
+
+  function handleContact() {
+    if (!o?.contactPhone) return;
+    const digits = o.contactPhone.replace(/\D/g, "");
+    const message = t("market.whatsapp.message")
+      .replace("{title}", o.title)
+      .replace("{name}", user?.name ?? "");
+    window.open(`https://wa.me/${digits}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+    if (myCompany) {
+      registerOpportunityInterest({ opportunity: o, companyId: myCompany.id, companyName: myCompany.name, kind: "contato" });
+    }
+  }
+
+  return (
+    <div>
+      <Link href="/mercado" className="mb-4 inline-flex items-center gap-1.5 text-[0.82rem] text-muted transition-colors hover:text-lime-soft">
+        <ArrowLeft className="h-3.5 w-3.5" /> Voltar ao mercado
+      </Link>
+
+      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-3">
+        <div className="lg:col-span-2 space-y-3.5">
+          <div className="overflow-hidden rounded-2xl border border-line-2">
+            {o.imageUrl ? (
+              <img src={o.imageUrl} alt="" className="h-[260px] w-full object-cover sm:h-[340px]" />
+            ) : (
+              <div className="flex h-[200px] items-center justify-center sm:h-[260px]" style={{ background: `${meta.accent}0d` }}>
+                <span className="grid h-20 w-20 place-items-center rounded-2xl" style={{ background: `${meta.accent}1a`, color: meta.accent }}>
+                  <FamilyIcon family={o.family} className="h-9 w-9" />
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="card-surface p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <StageBadge stage={o.stage} />
+                <h1 className="display mt-2 text-2xl text-text">{o.title}</h1>
+                <p className="mt-1 text-[0.86rem] text-dim">{o.location} · {o.country}</p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  onClick={handleToggleFavorite}
+                  title={isFavorite(o.id) ? t("market.favorite.remove") : t("market.favorite.add")}
+                  className="grid h-9 w-9 place-items-center rounded-lg border border-line-2 bg-surface-2 text-dim transition-colors hover:text-rose-300"
+                >
+                  <Heart className={cn("h-4 w-4", isFavorite(o.id) && "fill-rose-400 text-rose-400")} />
+                </button>
+                {isAdmin && (
+                  <>
+                    <button onClick={() => setEditing(true)} title={t("common.edit")} className="grid h-9 w-9 place-items-center rounded-lg border border-line-2 bg-surface-2 text-dim transition-colors hover:text-lime-soft">
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button onClick={() => setDeleting(true)} title={t("common.delete")} className="grid h-9 w-9 place-items-center rounded-lg border border-line-2 bg-surface-2 text-dim transition-colors hover:text-rose-300">
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <Stat label="Volume" value={`${compact(o.volumeTon, lang)} t`} />
+              <Stat label="Valor estimado" value={money(o.estValue, lang)} accent />
+              <Stat label="Qualidade" value={String(o.qualityScore)} />
+              <Stat label="Mídia anexada" value={String(o.mediaCount ?? 0)} />
+            </div>
+
+            <div className="mt-4 space-y-2.5 text-[0.84rem]">
+              {o.company && <Row label="Empresa" value={o.company} />}
+              {o.contact && <Row label="Contato" value={o.contact} />}
+              <Row label="Responsável" value={o.ownerName} />
+              {o.deadline && <Row label="Prazo" value={new Date(o.deadline).toLocaleDateString(localeOf(lang))} />}
+              <Row label="Atualizado" value={formatDateTime(o.updatedAt, lang)} />
+              {o.projectId && <Row label="Projeto" value={o.projectId} />}
+            </div>
+
+            {o.notes && (
+              <div className="mt-4">
+                <p className="mb-1.5 text-[0.72rem] uppercase tracking-wide text-dim">Notas</p>
+                <p className="rounded-xl border border-line-2 bg-surface-2 p-3 text-[0.84rem] text-muted">{o.notes}</p>
+              </div>
+            )}
+          </div>
+
+          {characterization && (
+            <div className="card-surface p-5 sm:p-6">
+              <div className="flex items-center gap-2.5">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-lime/10 text-lime-soft">
+                  <FlaskConical className="h-[18px] w-[18px]" />
+                </span>
+                <h3 className="display text-lg text-text">Caracterização técnica</h3>
+              </div>
+              <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-[auto_1fr]">
+                <div className="flex justify-center">
+                  <Donut segments={characterization.composition.map((c) => ({ value: c.pct }))} size={112} centerLabel={`${characterization.purityPct}%`} centerSub={t("char.purity")} />
+                </div>
+                <div className="grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
+                  <Row label={t("char.subcomponents")} value={characterization.subcomponents || "—"} />
+                  <Row label={t("char.contamination")} value={characterization.contamination || "—"} />
+                  {characterization.markets.length > 0 && (
+                    <div className="sm:col-span-2"><Row label={t("char.markets")} value={characterization.markets.join(" · ")} /></div>
+                  )}
+                  {characterization.comments && (
+                    <div className="sm:col-span-2"><Row label={t("char.comments")} value={characterization.comments} /></div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-3.5">
+          {!isAdmin && o.contactPhone && (
+            <button onClick={handleContact} className={cn(buttonCls("lime", "md"), "w-full")}>
+              <MessageCircle className="h-4 w-4" /> {t("market.contact")}
+            </button>
+          )}
+          <div className="card-surface p-4 text-[0.78rem] text-dim">
+            <p>{timeAgo(o.updatedAt, lang)}</p>
+          </div>
+        </div>
+      </div>
+
+      <AnimatePresence>
+        {editing && <AssetEditModal opportunity={o} onClose={() => setEditing(false)} />}
+      </AnimatePresence>
+
+      {deleting && (
+        <ConfirmDialog
+          title={t("common.delete")}
+          description={o.title}
+          confirmLabel={t("common.delete")}
+          cancelLabel={t("common.cancel")}
+          danger
+          onConfirm={() => {
+            const trashId = deleteOpportunity(o.id);
+            toast(t("common.delete"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId); toast(t("common.restored"), "success"); } });
+            setDeleting(false);
+          }}
+          onCancel={() => setDeleting(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+  return (
+    <div className="rounded-xl border border-line-2 bg-surface-2 p-3 text-center">
+      <div className={cn("text-[0.95rem] font-medium", accent ? "text-lime-soft" : "text-text")}>{value}</div>
+      <div className="text-[0.66rem] text-dim">{label}</div>
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3 border-b border-line py-1.5">
+      <span className="shrink-0 text-dim">{label}</span>
+      <span className="text-right text-text">{value}</span>
+    </div>
+  );
+}
