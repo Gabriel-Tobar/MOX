@@ -17,7 +17,7 @@ export const events: AdminEvent[] = [
   },
   {
     id: "ev2",
-    title: "Alinhamento comercial — funil de vendedores",
+    title: "Alinhamento comercial: funil de vendedores",
     description: "Revisão do Pipeline Comercial e prioridades da semana.",
     type: "reuniao",
     attendees: ["Gabriel Tobar", "Bruno Lima"],
@@ -28,7 +28,7 @@ export const events: AdminEvent[] = [
   },
   {
     id: "ev3",
-    title: "Webinar MOX — inteligência de mercado de sucata",
+    title: "Webinar MOX: inteligência de mercado de sucata",
     description: "Evento aberto à rede, apresentando os dados de Caracterização do trimestre.",
     type: "evento",
     attendees: ["Gabriel Tobar"],
@@ -38,7 +38,7 @@ export const events: AdminEvent[] = [
   },
   {
     id: "ev4",
-    title: "Retrospectiva do mês — Banco das Empresas",
+    title: "Retrospectiva do mês: Banco das Empresas",
     description: "Revisar contas expulsas, novas aprovações e ajustes de permissões do mês.",
     type: "reuniao",
     attendees: ["Gabriel Tobar", "Ana Costa", "Bruno Lima"],

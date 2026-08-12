@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { motion } from "framer-motion";
-import { Check, Tag, X } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Check, ChevronDown, Tag, X } from "lucide-react";
 import { cn, initials } from "@/lib/utils";
 
 /* ============================ BOTÃO ============================ */
@@ -159,18 +159,98 @@ export const Textarea = React.forwardRef<
 ));
 Textarea.displayName = "Textarea";
 
+/**
+ * Dropdown com a cara da MOX (não é o `<select>` nativo do navegador) — mesma API pública
+ * (`value`/`onChange`/`children` de `<option>`) pra funcionar como troca direta nos 14+
+ * call-sites existentes, sem precisar tocar em cada um deles.
+ */
 export const Select = React.forwardRef<
-  HTMLSelectElement,
+  HTMLButtonElement,
   React.SelectHTMLAttributes<HTMLSelectElement>
->(({ className, children, ...props }, ref) => (
-  <select
-    ref={ref}
-    className={cn(inputCls, "appearance-none cursor-pointer pr-9", className)}
-    {...props}
-  >
-    {children}
-  </select>
-));
+>(({ className, children, value, onChange, disabled, name, id }, ref) => {
+  const [open, setOpen] = React.useState(false);
+  const rootRef = React.useRef<HTMLDivElement>(null);
+
+  const options = React.useMemo(
+    () =>
+      React.Children.toArray(children)
+        .filter((c): c is React.ReactElement<React.OptionHTMLAttributes<HTMLOptionElement>> => React.isValidElement(c))
+        .map((c) => ({
+          value: c.props.value !== undefined ? String(c.props.value) : String(c.props.children ?? ""),
+          label: c.props.children,
+          disabled: c.props.disabled,
+        })),
+    [children],
+  );
+  const current = options.find((o) => o.value === value) ?? options[0];
+
+  React.useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+    }
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("mousedown", handleClick);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, []);
+
+  function pick(v: string) {
+    setOpen(false);
+    onChange?.({ target: { value: v, name } } as unknown as React.ChangeEvent<HTMLSelectElement>);
+  }
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        ref={ref}
+        type="button"
+        id={id}
+        disabled={disabled}
+        onClick={() => setOpen((v) => !v)}
+        className={cn(
+          inputCls,
+          "flex cursor-pointer items-center justify-between gap-2 text-left disabled:cursor-not-allowed disabled:opacity-50",
+          className,
+        )}
+      >
+        <span className="truncate">{current?.label}</span>
+        <ChevronDown className={cn("h-4 w-4 shrink-0 text-dim transition-transform", open && "rotate-180")} />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: -6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.98 }}
+            transition={{ duration: 0.14 }}
+            className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-line-2 bg-surface-2 p-1.5 shadow-card"
+          >
+            {options.map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                disabled={o.disabled}
+                onClick={() => pick(o.value)}
+                className={cn(
+                  "flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[0.86rem] transition-colors disabled:pointer-events-none disabled:opacity-40",
+                  o.value === current?.value ? "bg-lime/10 text-lime-soft" : "text-muted hover:bg-surface-3 hover:text-text",
+                )}
+              >
+                <span className="truncate">{o.label}</span>
+                {o.value === current?.value && <Check className="h-3.5 w-3.5 shrink-0" />}
+              </button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+});
 Select.displayName = "Select";
 
 /* ============================ AVATAR ============================ */

@@ -26,8 +26,13 @@ const statusMeta: Record<AccountStatus, { icon: typeof BadgeCheck; cls: string; 
   inativo: { icon: Receipt, cls: "text-rose-300 bg-rose-500/10 ring-rose-500/30", key: "comp.account.inativo" },
 };
 
-const roleOptions: Role[] = ["buyer", "seller", "admin"];
+/** Só 2 papéis ficam escolhíveis pelo ADM — "buyer" é reaproveitado como o valor interno de "Comum" (mesmo default usado no cadastro desde que a distinção comprador/vendedor saiu da UX). */
+const roleOptions: Role[] = ["buyer", "admin"];
 const statusOptions: AccountStatus[] = ["ativo", "teste", "suspenso", "bloqueado", "inativo"];
+
+function roleLabel(t: (k: DictKey) => string, r: Role) {
+  return r === "buyer" ? t("role.common") : t(`role.${r}` as DictKey);
+}
 
 /**
  * Gestão de usuários dentro do Banco das Empresas (só ADM): lista todas as contas
@@ -153,7 +158,7 @@ export function UsersPanel() {
                   <St.icon className="h-3 w-3" />
                   {t(St.key)}
                 </Badge>
-                <Badge className={roleTone[u.role]}>{t(`role.${u.role}` as DictKey)}</Badge>
+                <Badge className={roleTone[u.role]}>{roleLabel(t, u.role)}</Badge>
                 <p className="hidden w-24 shrink-0 text-[0.72rem] text-dim lg:block">{timeAgo(u.createdAt, lang)}</p>
 
                 <Select
@@ -165,7 +170,7 @@ export function UsersPanel() {
                 >
                   {roleOptions.map((r) => (
                     <option key={r} value={r}>
-                      {t(`role.${r}` as DictKey)}
+                      {roleLabel(t, r)}
                     </option>
                   ))}
                 </Select>

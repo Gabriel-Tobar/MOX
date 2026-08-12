@@ -17,6 +17,7 @@ import type {
   Company,
   CompanyClient,
   Deal,
+  InternalStaffMember,
   Opportunity,
   PipelineStatus,
   Project,
@@ -74,6 +75,19 @@ function nextCharacterizationId(list: Characterization[]) {
   }, 0);
   return `CH-${String(max + 1).padStart(4, "0")}`;
 }
+
+/** Seed inicial da equipe interna — só pra não abrir a aba vazia na primeira vez. */
+const seedInternalStaff: InternalStaffMember[] = [
+  {
+    id: "staff-1",
+    name: "Gabriel Tobar",
+    email: "contato@mox.com",
+    cargo: "Fundador & Desenvolvedor",
+    permissions: { pages: ["/inicio", "/dashboard", "/mercado", "/oportunidade", "/empresas", "/tarefas", "/suporte"] },
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+];
 
 interface StoreCtx {
   opportunities: Opportunity[];
@@ -134,6 +148,12 @@ interface StoreCtx {
   updateTeamMember: (id: string, patch: Partial<TeamMember>) => void;
   deleteTeamMember: (id: string) => string;
 
+  /** Equipe interna da MOX — cadastro organizacional, não empresas clientes. */
+  internalStaff: InternalStaffMember[];
+  addInternalStaff: (input: Omit<InternalStaffMember, "id" | "createdAt" | "updatedAt">) => InternalStaffMember;
+  updateInternalStaff: (id: string, patch: Partial<InternalStaffMember>) => void;
+  deleteInternalStaff: (id: string) => string;
+
   clients: CompanyClient[];
   addClient: (input: Omit<CompanyClient, "id" | "createdAt">) => CompanyClient;
   updateClient: (id: string, patch: Partial<CompanyClient>) => void;
@@ -187,6 +207,7 @@ type TrashKind =
   | "task"
   | "characterization"
   | "teamMember"
+  | "internalStaff"
   | "client"
   | "event"
   | "changelog"
@@ -253,6 +274,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [tasks, setTasks] = useState<AdminTask[]>(seedTasks);
   const [characterizations, setCharacterizations] = useState<Characterization[]>(seedCharacterizations);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>(seedTeamMembers);
+  const [internalStaff, setInternalStaff] = useState<InternalStaffMember[]>(seedInternalStaff);
   const [clients, setClients] = useState<CompanyClient[]>(seedClients);
   const [events, setEvents] = useState<AdminEvent[]>(seedEvents);
   const [alerts, setAlerts] = useState<UserAlert[]>([]);
@@ -283,6 +305,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         if (s.tasks) setTasks(s.tasks);
         if (s.characterizations) setCharacterizations(s.characterizations);
         if (s.teamMembers) setTeamMembers(s.teamMembers);
+        if (s.internalStaff) setInternalStaff(s.internalStaff);
         if (s.clients) setClients(s.clients);
         if (s.events) setEvents(s.events);
         if (s.alerts) setAlerts(s.alerts);
@@ -312,6 +335,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         if (s.tasks) setTasks(s.tasks);
         if (s.characterizations) setCharacterizations(s.characterizations);
         if (s.teamMembers) setTeamMembers(s.teamMembers);
+        if (s.internalStaff) setInternalStaff(s.internalStaff);
         if (s.clients) setClients(s.clients);
         if (s.events) setEvents(s.events);
         if (s.alerts) setAlerts(s.alerts);
@@ -334,12 +358,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.setItem(
         STORE_KEY,
-        JSON.stringify({ opportunities, projects, deals, companies, closures, tasks, characterizations, teamMembers, clients, events, alerts, changelog, favoriteIds, banners, supportTickets, comingSoon }),
+        JSON.stringify({ opportunities, projects, deals, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, supportTickets, comingSoon }),
       );
     } catch {
       /* localStorage cheio (ex.: muitas imagens de banner em base64) — ignora, estado em memória segue válido */
     }
-  }, [hydrated, opportunities, projects, deals, companies, closures, tasks, characterizations, teamMembers, clients, events, alerts, changelog, favoriteIds, banners, supportTickets, comingSoon]);
+  }, [hydrated, opportunities, projects, deals, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, supportTickets, comingSoon]);
 
   const value = useMemo<StoreCtx>(() => {
     const mkTimeline = (label: string): TimelineEvent[] => [
@@ -737,6 +761,25 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         return item ? pushTrash("teamMember", item) : "";
       },
 
+      internalStaff,
+
+      addInternalStaff(input) {
+        const ts = now();
+        const member: InternalStaffMember = { ...input, id: uid(), createdAt: ts, updatedAt: ts };
+        setInternalStaff((l) => [member, ...l]);
+        return member;
+      },
+
+      updateInternalStaff(id, patch) {
+        setInternalStaff((l) => l.map((m) => (m.id === id ? { ...m, ...patch, updatedAt: now() } : m)));
+      },
+
+      deleteInternalStaff(id) {
+        const item = internalStaff.find((m) => m.id === id);
+        setInternalStaff((l) => l.filter((m) => m.id !== id));
+        return item ? pushTrash("internalStaff", item) : "";
+      },
+
       clients,
 
       addClient(input) {
@@ -906,7 +949,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         setComingSoon({ ...patch, updatedAt: now() });
       },
     };
-  }, [opportunities, projects, deals, companies, closures, tasks, characterizations, teamMembers, clients, events, alerts, changelog, favoriteIds, banners, supportTickets, trash, comingSoon]);
+  }, [opportunities, projects, deals, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, supportTickets, trash, comingSoon]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

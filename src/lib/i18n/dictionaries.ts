@@ -10,7 +10,7 @@ export const dict = {
 
     // ---- Login ----
     "login.headline": "Conectamos ativos ao seu destino de maior valor",
-    "login.sub": "A camada de inteligência que qualifica cada lead — do ativo parado à proposta na mesa.",
+    "login.sub": "A camada de inteligência que qualifica cada lead, do ativo parado à proposta na mesa.",
     "login.email": "E-mail corporativo",
     "login.password": "Senha",
     "login.enter": "Entrar na MOX",
@@ -30,7 +30,7 @@ export const dict = {
     "login.verifying": "Verificando credenciais",
     "login.success": "Acesso liberado",
     "login.entering": "Preparando seu ambiente",
-    "login.demoNote": "Modo demonstração — qualquer e-mail/senha entra.",
+    "login.demoNote": "Modo demonstração: qualquer e-mail/senha entra.",
     "login.err.email": "Informe um e-mail válido.",
     "login.err.password": "A senha precisa de ao menos 6 caracteres.",
     "login.err.name": "Informe seu nome.",
@@ -60,7 +60,7 @@ export const dict = {
     "nav.users": "Usuários",
 
     // ---- Footer global ----
-    "footer.tagline": "A camada de inteligência que qualifica cada lead — do ativo parado à proposta na mesa.",
+    "footer.tagline": "A camada de inteligência que qualifica cada lead, do ativo parado à proposta na mesa.",
     "footer.section.platform": "Plataforma",
     "footer.section.account": "Conta",
     "footer.section.support": "Suporte",
@@ -87,7 +87,7 @@ export const dict = {
     "search.group.opportunities": "Ativos",
     "search.group.projects": "Projetos",
     "search.group.companies": "Empresas",
-    "search.aiComingSoon": "Busca com IA chegando em breve — recomendações personalizadas pra você.",
+    "search.aiComingSoon": "Busca com IA chegando em breve: recomendações personalizadas pra você.",
 
     "alert.send": "Enviar alerta",
     "alert.sent": "Alerta enviado",
@@ -119,6 +119,7 @@ export const dict = {
     "role.buyer": "Comprador",
     "role.seller": "Vendedor",
     "role.admin": "Administrador",
+    "role.common": "Comum",
 
     // ---- Estágios do lead ----
     "stage.novo": "Novo",
@@ -141,7 +142,7 @@ export const dict = {
 
     // ---- Início (ADM) ----
     "home.hello": "Olá",
-    "home.subtitle": "O painel institucional do MOX — avisos, novidades e ajuda.",
+    "home.subtitle": "O painel institucional do MOX: avisos, novidades e ajuda.",
     "home.version": "Versão",
     "home.notices": "Avisos do sistema",
     "home.changelog": "Atualizações",
@@ -149,17 +150,17 @@ export const dict = {
     "home.help": "Ajuda do sistema",
     "home.comingSoon": "Em breve",
     "home.comingSoon.edit": "Editar seção \"Em breve\"",
-    "home.mie.desc": "A inteligência artificial do MOX está a caminho — respostas automáticas, sugestões de negociação e leitura de mercado em tempo real.",
+    "home.mie.desc": "A inteligência artificial do MOX está a caminho: respostas automáticas, sugestões de negociação e leitura de mercado em tempo real.",
     "home.footer.rights": "Todos os direitos reservados.",
 
     // ---- Gate de conta (bloqueio/aviso) ----
     "gate.pending.title": "Sua conta está pendente de aprovação",
-    "gate.pending.desc": "Um ADM precisa revisar seu cadastro antes de você acessar o sistema. Isso costuma ser rápido — assim que for aprovado, tudo é liberado automaticamente.",
+    "gate.pending.desc": "Um ADM precisa revisar seu cadastro antes de você acessar o sistema. Isso costuma ser rápido. Assim que for aprovado, tudo é liberado automaticamente.",
     "gate.blocked.title": "Sua conta está bloqueada",
     "gate.blocked.desc": "O acesso a esta conta foi bloqueado pelo administrador. Entre em contato com o suporte para mais informações.",
     "gate.suspended.title": "Sua conta está suspensa",
     "gate.suspended.desc": "Esta conta está temporariamente suspensa. Entre em contato com o suporte para regularizar a situação.",
-    "gate.inactive.desc": "Sua conta está inativa — há um pagamento pendente. Regularize para manter o acesso completo ao sistema.",
+    "gate.inactive.desc": "Sua conta está inativa. Há um pagamento pendente. Regularize para manter o acesso completo ao sistema.",
     "gate.inactive.cta": "Falar com o suporte",
     "gate.user.blocked.title": "Seu acesso está bloqueado",
     "gate.user.blocked.desc": "O administrador bloqueou o acesso do seu usuário ao MOX. Entre em contato com a MOX para entender o motivo e liberar novamente.",
@@ -190,7 +191,7 @@ export const dict = {
     "dash.nextActions": "Próximas ações",
     "dash.howTo.title": "Como criar uma oportunidade",
     "dash.howTo.step1": "Cadastre o ativo em Nova Oportunidade",
-    "dash.howTo.step2": "Caracterize o material — pureza, composição, volume",
+    "dash.howTo.step2": "Caracterize o material: pureza, composição, volume",
     "dash.howTo.step3": "O MOX conecta automaticamente aos compradores certos",
     "dash.howTo.cta": "Criar oportunidade",
     "dash.marketTeaser.title": "Inteligência de mercado",
@@ -226,7 +227,7 @@ export const dict = {
 
     // ---- Caracterização ----
     "char.title": "Caracterização",
-    "char.subtitle": "O conhecimento de mercado produzido pelo MOX — preço, teor recuperável e compradores mapeados por material.",
+    "char.subtitle": "O conhecimento de mercado produzido pelo MOX: preço, teor recuperável e compradores mapeados por material.",
     "char.refPrice": "Preço de referência",
     "char.trend": "Tendência",
     "char.recoverable": "Teor recuperável",
@@ -260,16 +261,16 @@ export const dict = {
     "comp.makeAdmin": "Tornar administrador",
     "comp.removeAdmin": "Remover administrador",
     "comp.expel": "Expulsar",
-    "comp.expel.confirm": "Tem certeza que quer expulsar {name} da plataforma? Isso remove a empresa e todos os negócios do CRM ligados a ela — não dá pra desfazer.",
+    "comp.expel.confirm": "Tem certeza que quer expulsar {name} da plataforma? Isso remove a empresa e todos os negócios do CRM ligados a ela. Não dá pra desfazer.",
     "comp.expelled": "Empresa expulsa da rede",
     "comp.pending": "Pendentes",
     "comp.approve": "Aprovar",
-    "comp.approved": "Conta aprovada — acesso liberado",
+    "comp.approved": "Conta aprovada, acesso liberado",
     "comp.plan": "Plano",
     "comp.permissions": "Permissões",
     "comp.permissions.pages": "Páginas visíveis",
     "comp.permissions.tools": "Ferramentas liberadas",
-    "comp.permissions.hint": "Por padrão segue o plano — ajuste manualmente se precisar de uma exceção.",
+    "comp.permissions.hint": "Por padrão segue o plano. Ajuste manualmente se precisar de uma exceção.",
     "comp.tabs.overview": "Visão geral",
     "comp.tabs.team": "Equipe",
     "comp.tabs.clients": "Clientes",
@@ -291,7 +292,7 @@ export const dict = {
     "comp.client.since": "Cliente desde",
     "comp.client.analyze": "Analisar perfil",
     "comp.client.analysis.title": "Resumo automático",
-    "comp.client.analysis.disclaimer": "Cálculo local a partir dos dados cadastrados — não é IA, apenas um resumo automático.",
+    "comp.client.analysis.disclaimer": "Cálculo local a partir dos dados cadastrados. Não é IA, apenas um resumo automático.",
     "comp.client.back": "Voltar para clientes",
 
     // ---- Planos ----
@@ -316,9 +317,9 @@ export const dict = {
     "market.banner.searchPlaceholder": "Buscar ativos, empresas, materiais...",
     "market.wantToSell": "Quero vender",
     "market.search.aiHint": "Buscar com ajuda de uma IA (em breve)",
-    "market.search.aiComingSoon": "Busca com IA chegando em breve — ela vai recomendar os ativos certos pra você.",
+    "market.search.aiComingSoon": "Busca com IA chegando em breve. Ela vai recomendar os ativos certos pra você.",
     "market.contact": "Conversar no WhatsApp",
-    "market.whatsapp.message": "Olá! Vim pelo MOX e tenho interesse no ativo \"{title}\". Meu nome é {name} — podemos conversar sobre esse material?",
+    "market.whatsapp.message": "Olá! Vim pelo MOX e tenho interesse no ativo \"{title}\". Meu nome é {name}. Podemos conversar sobre esse material?",
     "market.favorite.add": "Favoritar",
     "market.favorite.remove": "Remover dos favoritos",
     "favorites.title": "Favoritos",
@@ -346,7 +347,7 @@ export const dict = {
     // ---- Suporte MOX ----
     "support.tooltip": "Suporte MOX",
     "support.title": "Suporte MOX",
-    "support.intro": "Conte pra gente o que aconteceu — erro, dúvida ou sugestão. Nosso time (e em breve uma IA) responde por aqui.",
+    "support.intro": "Conte pra gente o que aconteceu: erro, dúvida ou sugestão. Nosso time (e em breve uma IA) responde por aqui.",
     "support.field.subject": "Assunto",
     "support.field.message": "Mensagem",
     "support.field.reply": "Escreva uma mensagem...",
@@ -365,20 +366,20 @@ export const dict = {
 
     // ---- Usuários (ADM) ----
     "users.title": "Usuários",
-    "users.subtitle": "Todas as contas cadastradas no sistema — mude o papel de qualquer uma.",
+    "users.subtitle": "Todas as contas cadastradas no sistema. Mude o papel de qualquer uma.",
     "users.you": "você",
     "users.empty": "Nenhum usuário cadastrado ainda.",
     "users.tab": "Usuários",
     "users.role": "Papel",
     "users.status": "Status de acesso",
-    "users.status.hint": "Só \"Ativo\" navega no sistema — os demais veem a tela de bloqueio.",
+    "users.status.hint": "Só \"Ativo\" navega no sistema. Os demais veem a tela de bloqueio.",
     "users.edit.title": "Editar usuário",
     "users.saved": "Usuário atualizado",
     "users.expel": "Expulsar do sistema",
     "users.expel.confirm": "Remover {name} definitivamente? A conta é apagada e a pessoa perde o acesso na hora. Não tem como desfazer.",
     "users.expelled": "Usuário removido do sistema",
     "users.demo.title": "Precisa do backend real ligado",
-    "users.demo.body": "Em modo demo cada navegador tem sua própria conta isolada — não existe uma lista de usuários compartilhada. Configure o Supabase (.env.local) pra essa tela funcionar de verdade.",
+    "users.demo.body": "Em modo demo cada navegador tem sua própria conta isolada. Não existe uma lista de usuários compartilhada. Configure o Supabase (.env.local) pra essa tela funcionar de verdade.",
 
     // ---- Tarefas (ADM) ----
     "task.title": "Tarefas",
@@ -438,7 +439,7 @@ export const dict = {
 
     // ---- Encerramento ----
     "close.title": "Encerramentos",
-    "close.subtitle": "Registro auditável de operações e empresas encerradas — com destino final comprovado.",
+    "close.subtitle": "Registro auditável de operações e empresas encerradas, com destino final comprovado.",
     "close.reason": "Motivo",
     "close.outcome": "Resultado",
     "close.final": "Valor final",
@@ -518,7 +519,7 @@ export const dict = {
 
     // ---- Dashboard (extra / blueprint) ----
     "dash.alerts": "Avisos do sistema",
-    "dash.allClear": "Tudo certo — nenhum alerta ativo.",
+    "dash.allClear": "Tudo certo: nenhum alerta ativo.",
     "dash.systemHealth": "Saúde do sistema",
     "dash.kpi.activeProjects": "Projetos ativos",
     "dash.kpi.newOpps": "Novas oportunidades",
@@ -537,7 +538,7 @@ export const dict = {
     "dash.alert.overdue": "ação(ões) do pipeline em atraso",
     "dash.alert.suspended": "empresa(s) suspensa(s) na rede",
     "dash.alert.validation": "empresa(s) aguardando validação",
-    "dash.alert.demo": "Backend em modo demo — dados salvos só neste navegador.",
+    "dash.alert.demo": "Backend em modo demo: dados salvos só neste navegador.",
     "dash.alert.blocked": "empresa(s) com pagamento em atraso (bloqueadas)",
 
     // ---- Nova Oportunidade (blueprint) ----
@@ -641,10 +642,10 @@ export const dict = {
     "notif.enable": "Notificações ativadas",
     "notif.empty": "Nenhuma notificação por aqui.",
     "notif.unread": "não lidas",
-    "notif.disabled": "Notificações desativadas — novos eventos não serão registrados.",
+    "notif.disabled": "Notificações desativadas: novos eventos não serão registrados.",
 
     // ---- InfoTip (textos de ajuda) ----
-    "tip.dash.activeProjects": "Projetos com status Ativo no momento — o motor de toda a operação.",
+    "tip.dash.activeProjects": "Projetos com status Ativo no momento, o motor de toda a operação.",
     "tip.dash.newOpps": "Oportunidades ainda nos estágios Novo ou Caracterização, aguardando avanço.",
     "tip.dash.negotiating": "Negócios do pipeline em Interessada, Solicitou, Proposta ou Negociação.",
     "tip.dash.tasks": "Negócios ainda abertos no pipeline (não fechados nem perdidos).",
@@ -658,7 +659,7 @@ export const dict = {
     "tip.ind.conversion": "Percentual de negócios fechados sobre o total de negócios no pipeline.",
     "tip.ind.volume": "Toneladas de material em oportunidades conectadas, em negociação ou fechadas.",
     "tip.ind.value": "Soma do valor de negócios fechados e operações encerradas com ganho.",
-    "tip.opp.readiness": "Quão completo está o cadastro — quanto maior, mais rápido o ativo vai a mercado.",
+    "tip.opp.readiness": "Quão completo está o cadastro, quanto maior, mais rápido o ativo vai a mercado.",
     "tip.proj.progress": "Avanço estimado do projeto do início até o fechamento do negócio.",
     "tip.char.total": "Quantidade de famílias de material com inteligência de mercado registrada.",
     "tip.char.recoverable": "Percentual médio do material que pode ser efetivamente recuperado e vendido.",
@@ -671,7 +672,7 @@ export const dict = {
     "tip.pipe.total": "Soma do valor de todos os negócios ainda em aberto no pipeline.",
     "tip.pipe.forecast": "Valor em aberto ponderado pela probabilidade de fechamento de cada estágio.",
     "tip.pipe.won": "Valor total de negócios já fechados com sucesso.",
-    "tip.pipe.conversion": "Fechados dividido por (fechados + perdidos) — quanto do que se decide vira negócio.",
+    "tip.pipe.conversion": "Fechados dividido por (fechados + perdidos), quanto do que se decide vira negócio.",
     "tip.pipe.active": "Negócios que ainda não foram fechados nem marcados como perdidos.",
     "tip.pipe.avgTicket": "Valor médio por negócio, considerando todo o pipeline.",
     "tip.close.total": "Total de operações e empresas com processo de encerramento registrado.",
@@ -693,7 +694,7 @@ export const dict = {
 
     // ---- Passaporte digital (V3) ----
     "passport.title": "Passaporte digital do ativo",
-    "passport.subtitle": "Rastreabilidade ponta a ponta — do material à destinação final.",
+    "passport.subtitle": "Rastreabilidade ponta a ponta, do material à destinação final.",
     "passport.material": "Material",
     "passport.destination": "Destino final",
     "passport.destination.pending": "Em andamento",
@@ -711,10 +712,10 @@ export const dict = {
     "roadmap.subtitle": "O que já está ativo no sistema e o que vem a seguir.",
     "roadmap.active": "Ativo",
     "roadmap.soon": "Em breve",
-    "roadmap.v1": "V1 — Fundação",
-    "roadmap.v2": "V2 — Portal e automação",
-    "roadmap.v3": "V3 — Inteligência",
-    "roadmap.v4": "V4 — Escala",
+    "roadmap.v1": "V1: Fundação",
+    "roadmap.v2": "V2: Portal e automação",
+    "roadmap.v3": "V3: Inteligência",
+    "roadmap.v4": "V4: Escala",
 
     // ---- Perfil: foto ----
     "profile.photo.change": "Alterar foto",
@@ -740,7 +741,7 @@ export const dict = {
     "brand.tagline": "Industrial materials trading desk",
 
     "login.headline": "We connect assets to their highest-value destination",
-    "login.sub": "The intelligence layer that qualifies every lead — from idle asset to offer on the table.",
+    "login.sub": "The intelligence layer that qualifies every lead, from idle asset to offer on the table.",
     "login.email": "Work email",
     "login.password": "Password",
     "login.enter": "Enter MOX",
@@ -760,7 +761,7 @@ export const dict = {
     "login.verifying": "Verifying credentials",
     "login.success": "Access granted",
     "login.entering": "Preparing your workspace",
-    "login.demoNote": "Demo mode — any email/password works.",
+    "login.demoNote": "Demo mode: any email/password works.",
     "login.err.email": "Enter a valid email.",
     "login.err.password": "Password needs at least 6 characters.",
     "login.err.name": "Enter your name.",
@@ -789,7 +790,7 @@ export const dict = {
     "nav.users": "Users",
 
     // ---- Global footer ----
-    "footer.tagline": "The intelligence layer that qualifies every lead — from idle asset to a proposal on the table.",
+    "footer.tagline": "The intelligence layer that qualifies every lead, from idle asset to a proposal on the table.",
     "footer.section.platform": "Platform",
     "footer.section.account": "Account",
     "footer.section.support": "Support",
@@ -815,7 +816,7 @@ export const dict = {
     "search.group.opportunities": "Assets",
     "search.group.projects": "Projects",
     "search.group.companies": "Companies",
-    "search.aiComingSoon": "AI-powered search is coming soon — personalized recommendations for you.",
+    "search.aiComingSoon": "AI-powered search is coming soon: personalized recommendations for you.",
 
     "alert.send": "Send alert",
     "alert.sent": "Alert sent",
@@ -846,6 +847,7 @@ export const dict = {
     "role.buyer": "Buyer",
     "role.seller": "Seller",
     "role.admin": "Administrator",
+    "role.common": "Standard",
 
     "stage.novo": "New",
     "stage.caracterizacao": "Characterization",
@@ -866,7 +868,7 @@ export const dict = {
 
     // ---- Home (ADM) ----
     "home.hello": "Hello",
-    "home.subtitle": "MOX's institutional panel — announcements, updates and help.",
+    "home.subtitle": "MOX's institutional panel: announcements, updates and help.",
     "home.version": "Version",
     "home.notices": "System notices",
     "home.changelog": "Updates",
@@ -874,17 +876,17 @@ export const dict = {
     "home.help": "System help",
     "home.comingSoon": "Coming soon",
     "home.comingSoon.edit": "Edit \"Coming soon\" section",
-    "home.mie.desc": "MOX's artificial intelligence is on its way — automatic answers, negotiation suggestions and real-time market insight.",
+    "home.mie.desc": "MOX's artificial intelligence is on its way: automatic answers, negotiation suggestions and real-time market insight.",
     "home.footer.rights": "All rights reserved.",
 
     // ---- Account gate (block/warning) ----
     "gate.pending.title": "Your account is pending approval",
-    "gate.pending.desc": "An admin needs to review your signup before you can access the system. This is usually quick — everything unlocks automatically once approved.",
+    "gate.pending.desc": "An admin needs to review your signup before you can access the system. This is usually quick. Everything unlocks automatically once approved.",
     "gate.blocked.title": "Your account is blocked",
     "gate.blocked.desc": "Access to this account was blocked by the administrator. Contact support for more information.",
     "gate.suspended.title": "Your account is suspended",
     "gate.suspended.desc": "This account is temporarily suspended. Contact support to resolve the situation.",
-    "gate.inactive.desc": "Your account is inactive — there's a pending payment. Settle it to keep full access to the system.",
+    "gate.inactive.desc": "Your account is inactive. There's a pending payment. Settle it to keep full access to the system.",
     "gate.inactive.cta": "Contact support",
     "gate.user.blocked.title": "Your access is blocked",
     "gate.user.blocked.desc": "The administrator blocked your user's access to MOX. Contact MOX to understand why and get it unlocked.",
@@ -914,7 +916,7 @@ export const dict = {
     "dash.nextActions": "Next actions",
     "dash.howTo.title": "How to create an opportunity",
     "dash.howTo.step1": "Register the asset in New Opportunity",
-    "dash.howTo.step2": "Characterize the material — purity, composition, volume",
+    "dash.howTo.step2": "Characterize the material: purity, composition, volume",
     "dash.howTo.step3": "MOX automatically connects you to the right buyers",
     "dash.howTo.cta": "Create opportunity",
     "dash.marketTeaser.title": "Market intelligence",
@@ -947,7 +949,7 @@ export const dict = {
     "proj.opps": "Opportunities",
 
     "char.title": "Characterization",
-    "char.subtitle": "Market knowledge produced by MOX — price, recoverable content and mapped buyers per material.",
+    "char.subtitle": "Market knowledge produced by MOX: price, recoverable content and mapped buyers per material.",
     "char.refPrice": "Reference price",
     "char.trend": "Trend",
     "char.recoverable": "Recoverable content",
@@ -980,16 +982,16 @@ export const dict = {
     "comp.makeAdmin": "Make administrator",
     "comp.removeAdmin": "Remove administrator",
     "comp.expel": "Expel",
-    "comp.expel.confirm": "Are you sure you want to expel {name} from the platform? This removes the company and every CRM deal linked to it — this can't be undone.",
+    "comp.expel.confirm": "Are you sure you want to expel {name} from the platform? This removes the company and every CRM deal linked to it. This can't be undone.",
     "comp.expelled": "Company expelled from the network",
     "comp.pending": "Pending",
     "comp.approve": "Approve",
-    "comp.approved": "Account approved — access granted",
+    "comp.approved": "Account approved, access granted",
     "comp.plan": "Plan",
     "comp.permissions": "Permissions",
     "comp.permissions.pages": "Visible pages",
     "comp.permissions.tools": "Enabled tools",
-    "comp.permissions.hint": "Defaults to the plan — adjust manually for a one-off exception.",
+    "comp.permissions.hint": "Defaults to the plan. Adjust manually for a one-off exception.",
     "comp.tabs.overview": "Overview",
     "comp.tabs.team": "Team",
     "comp.tabs.clients": "Clients",
@@ -1011,7 +1013,7 @@ export const dict = {
     "comp.client.since": "Client since",
     "comp.client.analyze": "Analyze profile",
     "comp.client.analysis.title": "Automatic summary",
-    "comp.client.analysis.disclaimer": "Computed locally from the registered data — not AI, just an automatic summary.",
+    "comp.client.analysis.disclaimer": "Computed locally from the registered data. Not AI, just an automatic summary.",
     "comp.client.back": "Back to clients",
 
     // ---- Plans ----
@@ -1036,9 +1038,9 @@ export const dict = {
     "market.banner.searchPlaceholder": "Search assets, companies, materials...",
     "market.wantToSell": "I want to sell",
     "market.search.aiHint": "Search with AI assistance (coming soon)",
-    "market.search.aiComingSoon": "AI-powered search is coming soon — it'll recommend the right assets for you.",
+    "market.search.aiComingSoon": "AI-powered search is coming soon. It'll recommend the right assets for you.",
     "market.contact": "Chat on WhatsApp",
-    "market.whatsapp.message": "Hi! I found you through MOX and I'm interested in the asset \"{title}\". My name is {name} — can we talk about this material?",
+    "market.whatsapp.message": "Hi! I found you through MOX and I'm interested in the asset \"{title}\". My name is {name}. Can we talk about this material?",
     "market.favorite.add": "Favorite",
     "market.favorite.remove": "Remove from favorites",
     "favorites.title": "Favorites",
@@ -1066,7 +1068,7 @@ export const dict = {
     // ---- MOX Support ----
     "support.tooltip": "MOX Support",
     "support.title": "MOX Support",
-    "support.intro": "Tell us what happened — a bug, a question or a suggestion. Our team (and soon an AI) replies here.",
+    "support.intro": "Tell us what happened: a bug, a question or a suggestion. Our team (and soon an AI) replies here.",
     "support.field.subject": "Subject",
     "support.field.message": "Message",
     "support.field.reply": "Write a message...",
@@ -1085,20 +1087,20 @@ export const dict = {
 
     // ---- Users (Admin) ----
     "users.title": "Users",
-    "users.subtitle": "Every account registered in the system — change anyone's role.",
+    "users.subtitle": "Every account registered in the system. Change anyone's role.",
     "users.you": "you",
     "users.empty": "No users registered yet.",
     "users.tab": "Users",
     "users.role": "Role",
     "users.status": "Access status",
-    "users.status.hint": "Only \"Active\" can use the system — the others see the lock screen.",
+    "users.status.hint": "Only \"Active\" can use the system. The others see the lock screen.",
     "users.edit.title": "Edit user",
     "users.saved": "User updated",
     "users.expel": "Remove from system",
     "users.expel.confirm": "Permanently remove {name}? The account is deleted and they lose access immediately. This can't be undone.",
     "users.expelled": "User removed from the system",
     "users.demo.title": "Needs the real backend connected",
-    "users.demo.body": "In demo mode each browser has its own isolated account — there's no shared user list. Set up Supabase (.env.local) for this screen to work for real.",
+    "users.demo.body": "In demo mode each browser has its own isolated account. There's no shared user list. Set up Supabase (.env.local) for this screen to work for real.",
 
     // ---- Tasks (Admin) ----
     "task.title": "Tasks",
@@ -1156,7 +1158,7 @@ export const dict = {
     "pipe.total": "Total in pipeline",
 
     "close.title": "Closures",
-    "close.subtitle": "Auditable record of closed operations and companies — with verified final destination.",
+    "close.subtitle": "Auditable record of closed operations and companies, with verified final destination.",
     "close.reason": "Reason",
     "close.outcome": "Outcome",
     "close.final": "Final value",
@@ -1233,7 +1235,7 @@ export const dict = {
 
     // ---- Dashboard (extra / blueprint) ----
     "dash.alerts": "System alerts",
-    "dash.allClear": "All clear — no active alerts.",
+    "dash.allClear": "All clear: no active alerts.",
     "dash.systemHealth": "System health",
     "dash.kpi.activeProjects": "Active projects",
     "dash.kpi.newOpps": "New opportunities",
@@ -1252,7 +1254,7 @@ export const dict = {
     "dash.alert.overdue": "overdue pipeline action(s)",
     "dash.alert.suspended": "suspended company(ies) in the network",
     "dash.alert.validation": "company(ies) awaiting validation",
-    "dash.alert.demo": "Backend in demo mode — data saved only in this browser.",
+    "dash.alert.demo": "Backend in demo mode: data saved only in this browser.",
     "dash.alert.blocked": "company(ies) with overdue payment (blocked)",
 
     // ---- New Opportunity (blueprint) ----
@@ -1356,10 +1358,10 @@ export const dict = {
     "notif.enable": "Notifications enabled",
     "notif.empty": "No notifications here.",
     "notif.unread": "unread",
-    "notif.disabled": "Notifications disabled — new events won't be logged.",
+    "notif.disabled": "Notifications disabled: new events won't be logged.",
 
     // ---- InfoTip (help text) ----
-    "tip.dash.activeProjects": "Projects currently marked Active — the engine of the whole operation.",
+    "tip.dash.activeProjects": "Projects currently marked Active, the engine of the whole operation.",
     "tip.dash.newOpps": "Opportunities still in the New or Characterization stages, awaiting progress.",
     "tip.dash.negotiating": "Pipeline deals in Interested, Requested, Proposal or Negotiation.",
     "tip.dash.tasks": "Deals still open in the pipeline (not closed or lost).",
@@ -1373,7 +1375,7 @@ export const dict = {
     "tip.ind.conversion": "Percentage of closed deals over total deals in the pipeline.",
     "tip.ind.volume": "Tons of material in connected, negotiating or closed opportunities.",
     "tip.ind.value": "Sum of closed deal value plus operations closed as won.",
-    "tip.opp.readiness": "How complete the record is — the higher, the faster the asset reaches market.",
+    "tip.opp.readiness": "How complete the record is, the higher, the faster the asset reaches market.",
     "tip.proj.progress": "Estimated project progress from intake to deal closing.",
     "tip.char.total": "Number of material families with market intelligence on record.",
     "tip.char.recoverable": "Average share of the material that can actually be recovered and sold.",
@@ -1386,7 +1388,7 @@ export const dict = {
     "tip.pipe.total": "Sum of the value of all deals still open in the pipeline.",
     "tip.pipe.forecast": "Open value weighted by each stage's probability of closing.",
     "tip.pipe.won": "Total value of deals already closed successfully.",
-    "tip.pipe.conversion": "Won divided by (won + lost) — how much of what's decided becomes a deal.",
+    "tip.pipe.conversion": "Won divided by (won + lost), how much of what's decided becomes a deal.",
     "tip.pipe.active": "Deals that haven't been closed or marked lost yet.",
     "tip.pipe.avgTicket": "Average value per deal across the whole pipeline.",
     "tip.close.total": "Total operations and companies with a recorded closure process.",
@@ -1408,7 +1410,7 @@ export const dict = {
 
     // ---- Digital passport (V3) ----
     "passport.title": "Digital asset passport",
-    "passport.subtitle": "End-to-end traceability — from material to final destination.",
+    "passport.subtitle": "End-to-end traceability, from material to final destination.",
     "passport.material": "Material",
     "passport.destination": "Final destination",
     "passport.destination.pending": "In progress",
@@ -1426,10 +1428,10 @@ export const dict = {
     "roadmap.subtitle": "What's already active in the system, and what's next.",
     "roadmap.active": "Active",
     "roadmap.soon": "Coming soon",
-    "roadmap.v1": "V1 — Foundation",
-    "roadmap.v2": "V2 — Portal & automation",
-    "roadmap.v3": "V3 — Intelligence",
-    "roadmap.v4": "V4 — Scale",
+    "roadmap.v1": "V1: Foundation",
+    "roadmap.v2": "V2: Portal & automation",
+    "roadmap.v3": "V3: Intelligence",
+    "roadmap.v4": "V4: Scale",
 
     // ---- Profile: photo ----
     "profile.photo.change": "Change photo",
@@ -1456,7 +1458,7 @@ export const dict = {
 
     // ---- Login ----
     "login.headline": "Conectamos activos con su destino de mayor valor",
-    "login.sub": "La capa de inteligencia que califica cada lead — del activo detenido a la propuesta sobre la mesa.",
+    "login.sub": "La capa de inteligencia que califica cada lead, del activo detenido a la propuesta sobre la mesa.",
     "login.email": "Correo corporativo",
     "login.password": "Contraseña",
     "login.enter": "Entrar a MOX",
@@ -1476,7 +1478,7 @@ export const dict = {
     "login.verifying": "Verificando credenciales",
     "login.success": "Acceso concedido",
     "login.entering": "Preparando su entorno",
-    "login.demoNote": "Modo demostración — cualquier correo/contraseña funciona.",
+    "login.demoNote": "Modo demostración: cualquier correo/contraseña funciona.",
     "login.err.email": "Ingrese un correo válido.",
     "login.err.password": "La contraseña necesita al menos 6 caracteres.",
     "login.err.name": "Ingrese su nombre.",
@@ -1506,7 +1508,7 @@ export const dict = {
     "nav.users": "Usuarios",
 
     // ---- Pie de página global ----
-    "footer.tagline": "La capa de inteligencia que califica cada lead — del activo detenido a la propuesta sobre la mesa.",
+    "footer.tagline": "La capa de inteligencia que califica cada lead, del activo detenido a la propuesta sobre la mesa.",
     "footer.section.platform": "Plataforma",
     "footer.section.account": "Cuenta",
     "footer.section.support": "Soporte",
@@ -1533,7 +1535,7 @@ export const dict = {
     "search.group.opportunities": "Activos",
     "search.group.projects": "Proyectos",
     "search.group.companies": "Empresas",
-    "search.aiComingSoon": "La búsqueda con IA llega pronto — recomendaciones personalizadas para usted.",
+    "search.aiComingSoon": "La búsqueda con IA llega pronto: recomendaciones personalizadas para usted.",
 
     "alert.send": "Enviar alerta",
     "alert.sent": "Alerta enviada",
@@ -1565,6 +1567,7 @@ export const dict = {
     "role.buyer": "Comprador",
     "role.seller": "Vendedor",
     "role.admin": "Administrador",
+    "role.common": "Estándar",
 
     // ---- Etapas del lead ----
     "stage.novo": "Nuevo",
@@ -1587,7 +1590,7 @@ export const dict = {
 
     // ---- Inicio (ADM) ----
     "home.hello": "Hola",
-    "home.subtitle": "El panel institucional de MOX — avisos, novedades y ayuda.",
+    "home.subtitle": "El panel institucional de MOX: avisos, novedades y ayuda.",
     "home.version": "Versión",
     "home.notices": "Avisos del sistema",
     "home.changelog": "Actualizaciones",
@@ -1595,17 +1598,17 @@ export const dict = {
     "home.help": "Ayuda del sistema",
     "home.comingSoon": "Próximamente",
     "home.comingSoon.edit": "Editar sección \"Próximamente\"",
-    "home.mie.desc": "La inteligencia artificial de MOX está en camino — respuestas automáticas, sugerencias de negociación y lectura de mercado en tiempo real.",
+    "home.mie.desc": "La inteligencia artificial de MOX está en camino: respuestas automáticas, sugerencias de negociación y lectura de mercado en tiempo real.",
     "home.footer.rights": "Todos los derechos reservados.",
 
     // ---- Bloqueo de cuenta (aviso/bloqueo) ----
     "gate.pending.title": "Su cuenta está pendiente de aprobación",
-    "gate.pending.desc": "Un administrador debe revisar su registro antes de que pueda acceder al sistema. Esto suele ser rápido — en cuanto sea aprobado, todo se libera automáticamente.",
+    "gate.pending.desc": "Un administrador debe revisar su registro antes de que pueda acceder al sistema. Esto suele ser rápido. En cuanto sea aprobado, todo se libera automáticamente.",
     "gate.blocked.title": "Su cuenta está bloqueada",
     "gate.blocked.desc": "El acceso a esta cuenta fue bloqueado por el administrador. Contacte a soporte para más información.",
     "gate.suspended.title": "Su cuenta está suspendida",
     "gate.suspended.desc": "Esta cuenta está temporalmente suspendida. Contacte a soporte para regularizar la situación.",
-    "gate.inactive.desc": "Su cuenta está inactiva — hay un pago pendiente. Regularícelo para mantener el acceso completo al sistema.",
+    "gate.inactive.desc": "Su cuenta está inactiva. Hay un pago pendiente. Regularícelo para mantener el acceso completo al sistema.",
     "gate.inactive.cta": "Hablar con soporte",
     "gate.user.blocked.title": "Su acceso está bloqueado",
     "gate.user.blocked.desc": "El administrador bloqueó el acceso de su usuario a MOX. Contacte a MOX para entender el motivo y liberarlo nuevamente.",
@@ -1636,7 +1639,7 @@ export const dict = {
     "dash.nextActions": "Próximas acciones",
     "dash.howTo.title": "Cómo crear una oportunidad",
     "dash.howTo.step1": "Registre el activo en Nueva Oportunidad",
-    "dash.howTo.step2": "Caracterice el material — pureza, composición, volumen",
+    "dash.howTo.step2": "Caracterice el material: pureza, composición, volumen",
     "dash.howTo.step3": "MOX lo conecta automáticamente con los compradores correctos",
     "dash.howTo.cta": "Crear oportunidad",
     "dash.marketTeaser.title": "Inteligencia de mercado",
@@ -1672,7 +1675,7 @@ export const dict = {
 
     // ---- Caracterización ----
     "char.title": "Caracterización",
-    "char.subtitle": "El conocimiento de mercado producido por MOX — precio, contenido recuperable y compradores mapeados por material.",
+    "char.subtitle": "El conocimiento de mercado producido por MOX: precio, contenido recuperable y compradores mapeados por material.",
     "char.refPrice": "Precio de referencia",
     "char.trend": "Tendencia",
     "char.recoverable": "Contenido recuperable",
@@ -1706,16 +1709,16 @@ export const dict = {
     "comp.makeAdmin": "Convertir en administrador",
     "comp.removeAdmin": "Quitar administrador",
     "comp.expel": "Expulsar",
-    "comp.expel.confirm": "¿Está seguro de que quiere expulsar a {name} de la plataforma? Esto elimina la empresa y todos los negocios del CRM vinculados a ella — no se puede deshacer.",
+    "comp.expel.confirm": "¿Está seguro de que quiere expulsar a {name} de la plataforma? Esto elimina la empresa y todos los negocios del CRM vinculados a ella. No se puede deshacer.",
     "comp.expelled": "Empresa expulsada de la red",
     "comp.pending": "Pendientes",
     "comp.approve": "Aprobar",
-    "comp.approved": "Cuenta aprobada — acceso concedido",
+    "comp.approved": "Cuenta aprobada, acceso concedido",
     "comp.plan": "Plan",
     "comp.permissions": "Permisos",
     "comp.permissions.pages": "Páginas visibles",
     "comp.permissions.tools": "Herramientas habilitadas",
-    "comp.permissions.hint": "Por defecto sigue el plan — ajuste manualmente si necesita una excepción.",
+    "comp.permissions.hint": "Por defecto sigue el plan. Ajuste manualmente si necesita una excepción.",
     "comp.tabs.overview": "Visión general",
     "comp.tabs.team": "Equipo",
     "comp.tabs.clients": "Clientes",
@@ -1737,7 +1740,7 @@ export const dict = {
     "comp.client.since": "Cliente desde",
     "comp.client.analyze": "Analizar perfil",
     "comp.client.analysis.title": "Resumen automático",
-    "comp.client.analysis.disclaimer": "Cálculo local a partir de los datos registrados — no es IA, solo un resumen automático.",
+    "comp.client.analysis.disclaimer": "Cálculo local a partir de los datos registrados. No es IA, solo un resumen automático.",
     "comp.client.back": "Volver a clientes",
 
     // ---- Planes ----
@@ -1762,9 +1765,9 @@ export const dict = {
     "market.banner.searchPlaceholder": "Buscar activos, empresas, materiales...",
     "market.wantToSell": "Quiero vender",
     "market.search.aiHint": "Buscar con ayuda de una IA (próximamente)",
-    "market.search.aiComingSoon": "La búsqueda con IA llega pronto — recomendará los activos correctos para usted.",
+    "market.search.aiComingSoon": "La búsqueda con IA llega pronto. Recomendará los activos correctos para usted.",
     "market.contact": "Conversar por WhatsApp",
-    "market.whatsapp.message": "¡Hola! Le contacto desde MOX y me interesa el activo \"{title}\". Mi nombre es {name} — ¿podemos conversar sobre este material?",
+    "market.whatsapp.message": "¡Hola! Le contacto desde MOX y me interesa el activo \"{title}\". Mi nombre es {name}. ¿Podemos conversar sobre este material?",
     "market.favorite.add": "Marcar como favorito",
     "market.favorite.remove": "Quitar de favoritos",
     "favorites.title": "Favoritos",
@@ -1792,7 +1795,7 @@ export const dict = {
     // ---- Soporte MOX ----
     "support.tooltip": "Soporte MOX",
     "support.title": "Soporte MOX",
-    "support.intro": "Cuéntenos qué pasó — un error, una duda o una sugerencia. Nuestro equipo (y pronto una IA) responde por aquí.",
+    "support.intro": "Cuéntenos qué pasó: un error, una duda o una sugerencia. Nuestro equipo (y pronto una IA) responde por aquí.",
     "support.field.subject": "Asunto",
     "support.field.message": "Mensaje",
     "support.field.reply": "Escriba un mensaje...",
@@ -1811,20 +1814,20 @@ export const dict = {
 
     // ---- Usuarios (ADM) ----
     "users.title": "Usuarios",
-    "users.subtitle": "Todas las cuentas registradas en el sistema — cambie el rol de cualquiera.",
+    "users.subtitle": "Todas las cuentas registradas en el sistema. Cambie el rol de cualquiera.",
     "users.you": "usted",
     "users.empty": "Todavía no hay usuarios registrados.",
     "users.tab": "Usuarios",
     "users.role": "Rol",
     "users.status": "Estado de acceso",
-    "users.status.hint": "Solo \"Activo\" navega por el sistema — los demás ven la pantalla de bloqueo.",
+    "users.status.hint": "Solo \"Activo\" navega por el sistema. Los demás ven la pantalla de bloqueo.",
     "users.edit.title": "Editar usuario",
     "users.saved": "Usuario actualizado",
     "users.expel": "Expulsar del sistema",
     "users.expel.confirm": "¿Eliminar a {name} definitivamente? La cuenta se borra y pierde el acceso al instante. No se puede deshacer.",
     "users.expelled": "Usuario eliminado del sistema",
     "users.demo.title": "Necesita el backend real conectado",
-    "users.demo.body": "En modo demostración cada navegador tiene su propia cuenta aislada — no existe una lista de usuarios compartida. Configure Supabase (.env.local) para que esta pantalla funcione de verdad.",
+    "users.demo.body": "En modo demostración cada navegador tiene su propia cuenta aislada. No existe una lista de usuarios compartida. Configure Supabase (.env.local) para que esta pantalla funcione de verdad.",
 
     // ---- Tareas (ADM) ----
     "task.title": "Tareas",
@@ -1884,7 +1887,7 @@ export const dict = {
 
     // ---- Cierre ----
     "close.title": "Cierres",
-    "close.subtitle": "Registro auditable de operaciones y empresas cerradas — con destino final comprobado.",
+    "close.subtitle": "Registro auditable de operaciones y empresas cerradas, con destino final comprobado.",
     "close.reason": "Motivo",
     "close.outcome": "Resultado",
     "close.final": "Valor final",
@@ -1964,7 +1967,7 @@ export const dict = {
 
     // ---- Panel (extra / blueprint) ----
     "dash.alerts": "Avisos del sistema",
-    "dash.allClear": "Todo en orden — sin alertas activas.",
+    "dash.allClear": "Todo en orden: sin alertas activas.",
     "dash.systemHealth": "Salud del sistema",
     "dash.kpi.activeProjects": "Proyectos activos",
     "dash.kpi.newOpps": "Nuevas oportunidades",
@@ -1983,7 +1986,7 @@ export const dict = {
     "dash.alert.overdue": "acción(es) del pipeline atrasada(s)",
     "dash.alert.suspended": "empresa(s) suspendida(s) en la red",
     "dash.alert.validation": "empresa(s) esperando validación",
-    "dash.alert.demo": "Backend en modo demo — datos guardados solo en este navegador.",
+    "dash.alert.demo": "Backend en modo demo: datos guardados solo en este navegador.",
     "dash.alert.blocked": "empresa(s) con pago atrasado (bloqueadas)",
 
     // ---- Nueva Oportunidad (blueprint) ----
@@ -2087,10 +2090,10 @@ export const dict = {
     "notif.enable": "Notificaciones activadas",
     "notif.empty": "No hay notificaciones aquí.",
     "notif.unread": "no leídas",
-    "notif.disabled": "Notificaciones desactivadas — los nuevos eventos no se registrarán.",
+    "notif.disabled": "Notificaciones desactivadas: los nuevos eventos no se registrarán.",
 
     // ---- InfoTip (textos de ayuda) ----
-    "tip.dash.activeProjects": "Proyectos con estado Activo en este momento — el motor de toda la operación.",
+    "tip.dash.activeProjects": "Proyectos con estado Activo en este momento, el motor de toda la operación.",
     "tip.dash.newOpps": "Oportunidades todavía en las etapas Nuevo o Caracterización, esperando avanzar.",
     "tip.dash.negotiating": "Negocios del pipeline en Interesada, Solicitó, Propuesta o Negociación.",
     "tip.dash.tasks": "Negocios todavía abiertos en el pipeline (ni cerrados ni perdidos).",
@@ -2104,7 +2107,7 @@ export const dict = {
     "tip.ind.conversion": "Porcentaje de negocios cerrados sobre el total de negocios en el pipeline.",
     "tip.ind.volume": "Toneladas de material en oportunidades conectadas, en negociación o cerradas.",
     "tip.ind.value": "Suma del valor de negocios cerrados y operaciones concluidas con éxito.",
-    "tip.opp.readiness": "Qué tan completo está el registro — cuanto mayor, más rápido el activo sale al mercado.",
+    "tip.opp.readiness": "Qué tan completo está el registro, cuanto mayor, más rápido el activo sale al mercado.",
     "tip.proj.progress": "Avance estimado del proyecto desde el inicio hasta el cierre del negocio.",
     "tip.char.total": "Cantidad de familias de material con inteligencia de mercado registrada.",
     "tip.char.recoverable": "Porcentaje promedio del material que puede recuperarse y venderse efectivamente.",
@@ -2117,7 +2120,7 @@ export const dict = {
     "tip.pipe.total": "Suma del valor de todos los negocios todavía abiertos en el pipeline.",
     "tip.pipe.forecast": "Valor abierto ponderado por la probabilidad de cierre de cada etapa.",
     "tip.pipe.won": "Valor total de negocios ya cerrados con éxito.",
-    "tip.pipe.conversion": "Cerrados dividido entre (cerrados + perdidos) — cuánto de lo decidido se convierte en negocio.",
+    "tip.pipe.conversion": "Cerrados dividido entre (cerrados + perdidos), cuánto de lo decidido se convierte en negocio.",
     "tip.pipe.active": "Negocios que todavía no se cerraron ni se marcaron como perdidos.",
     "tip.pipe.avgTicket": "Valor promedio por negocio, considerando todo el pipeline.",
     "tip.close.total": "Total de operaciones y empresas con proceso de cierre registrado.",
@@ -2139,7 +2142,7 @@ export const dict = {
 
     // ---- Pasaporte digital (V3) ----
     "passport.title": "Pasaporte digital del activo",
-    "passport.subtitle": "Trazabilidad de punta a punta — del material al destino final.",
+    "passport.subtitle": "Trazabilidad de punta a punta, del material al destino final.",
     "passport.material": "Material",
     "passport.destination": "Destino final",
     "passport.destination.pending": "En curso",
@@ -2157,10 +2160,10 @@ export const dict = {
     "roadmap.subtitle": "Lo que ya está activo en el sistema y lo que viene a continuación.",
     "roadmap.active": "Activo",
     "roadmap.soon": "Próximamente",
-    "roadmap.v1": "V1 — Fundación",
-    "roadmap.v2": "V2 — Portal y automatización",
-    "roadmap.v3": "V3 — Inteligencia",
-    "roadmap.v4": "V4 — Escala",
+    "roadmap.v1": "V1: Fundación",
+    "roadmap.v2": "V2: Portal y automatización",
+    "roadmap.v3": "V3: Inteligencia",
+    "roadmap.v4": "V4: Escala",
 
     // ---- Perfil: foto ----
     "profile.photo.change": "Cambiar foto",

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { AnimatePresence } from "framer-motion";
-import { ArrowLeft, FlaskConical, Heart, MessageCircle, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Building2, FlaskConical, Heart, MessageCircle, Pencil, Star, Trash2 } from "lucide-react";
 import { EmptyState, StageBadge } from "@/components/common";
 import { ConfirmDialog, buttonCls } from "@/components/ui";
 import { Donut } from "@/components/charts";
@@ -39,6 +39,7 @@ export default function OpportunityDetailPage() {
   const myCompany = companies.find((c) => c.id === user?.companyId);
   const o = opportunities.find((x) => x.id === params.id);
   const characterization = o?.projectId ? characterizations.find((c) => c.projectId === o.projectId) : undefined;
+  const supplier = o?.company ? companies.find((c) => c.name === o.company) : undefined;
 
   if (!o) {
     return (
@@ -78,60 +79,67 @@ export default function OpportunityDetailPage() {
 
   return (
     <div>
-      <Link href="/mercado" className="mb-4 inline-flex items-center gap-1.5 text-[0.82rem] text-muted transition-colors hover:text-lime-soft">
-        <ArrowLeft className="h-3.5 w-3.5" /> Voltar ao mercado
-      </Link>
-
-      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-3">
-        <div className="lg:col-span-2 space-y-3.5">
-          <div className="overflow-hidden rounded-2xl border border-line-2">
-            {o.imageUrl ? (
-              <img src={o.imageUrl} alt="" className="h-[260px] w-full object-cover sm:h-[340px]" />
-            ) : (
-              <div className="flex h-[200px] items-center justify-center sm:h-[260px]" style={{ background: `${meta.accent}0d` }}>
-                <span className="grid h-20 w-20 place-items-center rounded-2xl" style={{ background: `${meta.accent}1a`, color: meta.accent }}>
-                  <FamilyIcon family={o.family} className="h-9 w-9" />
-                </span>
-              </div>
-            )}
+      {/* Hero — foto de capa com título sobreposto, estilo página de anúncio */}
+      <div className="relative overflow-hidden rounded-2xl border border-line-2">
+        {o.imageUrl ? (
+          <img src={o.imageUrl} alt="" className="h-[300px] w-full object-cover sm:h-[400px]" />
+        ) : (
+          <div className="flex h-[260px] items-center justify-center sm:h-[340px]" style={{ background: `linear-gradient(135deg, ${meta.accent}26, ${meta.accent}08)` }}>
+            <span className="grid h-24 w-24 place-items-center rounded-2xl" style={{ background: `${meta.accent}22`, color: meta.accent }}>
+              <FamilyIcon family={o.family} className="h-10 w-10" />
+            </span>
           </div>
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-black/30" />
 
+        <Link
+          href="/mercado"
+          className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-pill bg-black/50 px-3.5 py-2 text-[0.8rem] font-medium text-white backdrop-blur transition-colors hover:bg-black/70"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" /> Voltar ao mercado
+        </Link>
+
+        <div className="absolute right-4 top-4 flex items-center gap-1.5">
+          <button
+            onClick={handleToggleFavorite}
+            title={isFavorite(o.id) ? t("market.favorite.remove") : t("market.favorite.add")}
+            className="grid h-9 w-9 place-items-center rounded-full bg-black/50 text-white/90 backdrop-blur transition-colors hover:bg-black/70"
+          >
+            <Heart className={cn("h-4 w-4", isFavorite(o.id) && "fill-rose-400 text-rose-400")} />
+          </button>
+          {isAdmin && (
+            <>
+              <button onClick={() => setEditing(true)} title={t("common.edit")} className="grid h-9 w-9 place-items-center rounded-full bg-black/50 text-white/90 backdrop-blur transition-colors hover:bg-black/70">
+                <Pencil className="h-4 w-4" />
+              </button>
+              <button onClick={() => setDeleting(true)} title={t("common.delete")} className="grid h-9 w-9 place-items-center rounded-full bg-black/50 text-white/90 backdrop-blur transition-colors hover:bg-rose-500/70">
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </>
+          )}
+        </div>
+
+        <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
+          <StageBadge stage={o.stage} />
+          <h1 className="display mt-2 max-w-2xl text-2xl leading-tight text-white sm:text-3xl">{o.title}</h1>
+          <p className="mt-1.5 text-[0.9rem] text-white/75">{o.location} · {o.country}{o.company ? ` · ${o.company}` : ""}</p>
+        </div>
+      </div>
+
+      {/* Faixa de estatísticas — flutua sobre a borda inferior da foto, efeito de card em camada */}
+      <div className="relative z-10 -mt-6 px-2 sm:px-4">
+        <div className="grid grid-cols-2 gap-2.5 rounded-2xl border border-line-2 bg-surface p-3 shadow-card sm:grid-cols-4 sm:p-4">
+          <Stat label="Volume" value={`${compact(o.volumeTon, lang)} t`} />
+          <Stat label="Valor estimado" value={money(o.estValue, lang)} accent />
+          <Stat label="Qualidade" value={String(o.qualityScore)} />
+          <Stat label="Mídia anexada" value={String(o.mediaCount ?? 0)} />
+        </div>
+      </div>
+
+      <div className="mt-3.5 grid grid-cols-1 gap-3.5 lg:grid-cols-3">
+        <div className="space-y-3.5 lg:col-span-2">
           <div className="card-surface p-5 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <StageBadge stage={o.stage} />
-                <h1 className="display mt-2 text-2xl text-text">{o.title}</h1>
-                <p className="mt-1 text-[0.86rem] text-dim">{o.location} · {o.country}</p>
-              </div>
-              <div className="flex shrink-0 items-center gap-1.5">
-                <button
-                  onClick={handleToggleFavorite}
-                  title={isFavorite(o.id) ? t("market.favorite.remove") : t("market.favorite.add")}
-                  className="grid h-9 w-9 place-items-center rounded-lg border border-line-2 bg-surface-2 text-dim transition-colors hover:text-rose-300"
-                >
-                  <Heart className={cn("h-4 w-4", isFavorite(o.id) && "fill-rose-400 text-rose-400")} />
-                </button>
-                {isAdmin && (
-                  <>
-                    <button onClick={() => setEditing(true)} title={t("common.edit")} className="grid h-9 w-9 place-items-center rounded-lg border border-line-2 bg-surface-2 text-dim transition-colors hover:text-lime-soft">
-                      <Pencil className="h-4 w-4" />
-                    </button>
-                    <button onClick={() => setDeleting(true)} title={t("common.delete")} className="grid h-9 w-9 place-items-center rounded-lg border border-line-2 bg-surface-2 text-dim transition-colors hover:text-rose-300">
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              <Stat label="Volume" value={`${compact(o.volumeTon, lang)} t`} />
-              <Stat label="Valor estimado" value={money(o.estValue, lang)} accent />
-              <Stat label="Qualidade" value={String(o.qualityScore)} />
-              <Stat label="Mídia anexada" value={String(o.mediaCount ?? 0)} />
-            </div>
-
-            <div className="mt-4 space-y-2.5 text-[0.84rem]">
+            <div className="grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
               {o.company && <Row label="Empresa" value={o.company} />}
               {o.contact && <Row label="Contato" value={o.contact} />}
               <Row label="Responsável" value={o.ownerName} />
@@ -175,14 +183,40 @@ export default function OpportunityDetailPage() {
           )}
         </div>
 
+        {/* Sidebar de ação */}
         <div className="space-y-3.5">
-          {!isAdmin && o.contactPhone && (
-            <button onClick={handleContact} className={cn(buttonCls("lime", "md"), "w-full")}>
-              <MessageCircle className="h-4 w-4" /> {t("market.contact")}
-            </button>
+          {o.company && (
+            <div className="card-surface p-5">
+              <p className="mb-3 text-[0.68rem] font-medium uppercase tracking-[0.14em] text-dim">Fornecedor</p>
+              <div className="flex items-center gap-3">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-surface-3 font-display text-sm text-lime-soft">
+                  {o.company.slice(0, 2).toUpperCase()}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium text-text">{o.company}</p>
+                  {supplier ? (
+                    <p className="flex items-center gap-1 text-[0.76rem] text-dim">
+                      <Star className="h-3 w-3 fill-amber-300 text-amber-300" /> {supplier.rating.toFixed(1)} · {supplier.dealsCount} negócios
+                    </p>
+                  ) : (
+                    <p className="flex items-center gap-1 text-[0.76rem] text-dim"><Building2 className="h-3 w-3" /> {o.country}</p>
+                  )}
+                </div>
+              </div>
+            </div>
           )}
-          <div className="card-surface p-4 text-[0.78rem] text-dim">
-            <p>{timeAgo(o.updatedAt, lang)}</p>
+
+          <div className="card-surface space-y-2.5 p-5">
+            <button onClick={handleToggleFavorite} className={cn(buttonCls(isFavorite(o.id) ? "dark" : "lime", "md"), "w-full")}>
+              <Heart className={cn("h-4 w-4", isFavorite(o.id) && "fill-rose-400 text-rose-400")} />
+              {isFavorite(o.id) ? t("market.favorite.remove") : t("market.favorite.add")}
+            </button>
+            {!isAdmin && o.contactPhone && (
+              <button onClick={handleContact} className={cn(buttonCls("dark", "md"), "w-full")}>
+                <MessageCircle className="h-4 w-4" /> {t("market.contact")}
+              </button>
+            )}
+            <p className="pt-1 text-center text-[0.72rem] text-dim">Atualizado {timeAgo(o.updatedAt, lang)}</p>
           </div>
         </div>
       </div>
@@ -212,8 +246,8 @@ export default function OpportunityDetailPage() {
 
 function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
-    <div className="rounded-xl border border-line-2 bg-surface-2 p-3 text-center">
-      <div className={cn("text-[0.95rem] font-medium", accent ? "text-lime-soft" : "text-text")}>{value}</div>
+    <div className="text-center">
+      <div className={cn("text-[1.05rem] font-medium", accent ? "text-lime-soft" : "text-text")}>{value}</div>
       <div className="text-[0.66rem] text-dim">{label}</div>
     </div>
   );

@@ -5,7 +5,7 @@ import { ArrowRight, Boxes, ChevronRight, FolderKanban, Handshake, Microscope, P
 import { StageBadge, PipelineBadge } from "@/components/common";
 import { Card, SectionTitle, buttonCls } from "@/components/ui";
 import { Donut, Funnel } from "@/components/charts";
-import { MiniKpi, MetricsLocked } from "@/components/dashboard/shared";
+import { MetricsLocked } from "@/components/dashboard/shared";
 import { DataTable, type DataTableColumn } from "@/components/dashboard/data-table";
 import { FamilyIcon } from "@/components/family-icon";
 import { useAuth } from "@/lib/auth";
@@ -81,20 +81,20 @@ export function MarketPanel() {
     <div className="mt-3.5">
       {hasMetrics ? (
         <>
-          <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-            <MiniKpi icon={<Sparkle className="h-[18px] w-[18px]" />} label="Oportunidades disponíveis" value={String(available.length)} accent="sky" />
-            <MiniKpi icon={<Handshake className="h-[18px] w-[18px]" />} label="Em negociação" value={String(negotiating.length)} accent="violet" />
-            <MiniKpi icon={<Boxes className="h-[18px] w-[18px]" />} label="Volume cadastrado" value={`${compact(totalVolume, lang)} t`} accent="lime" />
-            <MiniKpi icon={<FolderKanban className="h-[18px] w-[18px]" />} label="Projetos ativos" value={String(activeProjects)} accent="amber" />
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+            <FriendlyKpi icon={<Sparkle className="h-5 w-5" />} value={String(available.length)} label="Oportunidades disponíveis" caption="Ativos prontos pra negociar agora" accent="sky" />
+            <FriendlyKpi icon={<Handshake className="h-5 w-5" />} value={String(negotiating.length)} label="Em negociação" caption="Negócios andando com compradores" accent="violet" />
+            <FriendlyKpi icon={<Boxes className="h-5 w-5" />} value={`${compact(totalVolume, lang)} t`} label="Volume cadastrado" caption="Total de material já publicado" accent="lime" />
+            <FriendlyKpi icon={<FolderKanban className="h-5 w-5" />} value={String(activeProjects)} label="Projetos ativos" caption="Iniciativas em andamento" accent="amber" />
           </div>
 
           <div className="mt-3.5 grid grid-cols-1 gap-3.5 lg:grid-cols-3">
             <Card className="lg:col-span-2">
-              <SectionTitle title={t("dash.funnel")} hint={t("opp.subtitle")} />
+              <SectionTitle title="Como suas oportunidades estão avançando" hint="Cada barra mostra quantos ativos já passaram por aquele estágio." />
               <Funnel steps={funnel} />
             </Card>
             <Card>
-              <SectionTitle title="Negócios por status" />
+              <SectionTitle title="Negócios por status" hint="Distribuição de todos os negócios em andamento." />
               {dealsByStatus.length > 0 ? (
                 <div className="flex items-center justify-center py-2">
                   <Donut segments={dealsByStatus} centerLabel={String(deals.length)} centerSub="negócios" />
@@ -228,6 +228,39 @@ export function MarketPanel() {
           {nextActions.length === 0 && <p className="text-[0.8rem] text-dim">{t("common.empty")}</p>}
         </ul>
       </Card>
+    </div>
+  );
+}
+
+const friendlyKpiAccent = {
+  lime: "bg-lime/10 text-lime-soft",
+  sky: "bg-sky-500/10 text-sky-300",
+  violet: "bg-violet-500/10 text-violet-300",
+  amber: "bg-amber-500/10 text-amber-300",
+} as const;
+
+/** KPI com legenda em linguagem simples embaixo do número — pra leigo entender de cara o que aquilo significa. */
+function FriendlyKpi({
+  icon,
+  value,
+  label,
+  caption,
+  accent,
+}: {
+  icon: React.ReactNode;
+  value: string;
+  label: string;
+  caption: string;
+  accent: keyof typeof friendlyKpiAccent;
+}) {
+  return (
+    <div className="card-surface spot flex items-start gap-3.5 p-4">
+      <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-full", friendlyKpiAccent[accent])}>{icon}</span>
+      <div className="min-w-0">
+        <div className="display text-2xl leading-none text-text">{value}</div>
+        <p className="mt-1.5 text-[0.82rem] font-medium text-text">{label}</p>
+        <p className="mt-0.5 text-[0.72rem] leading-snug text-dim">{caption}</p>
+      </div>
     </div>
   );
 }

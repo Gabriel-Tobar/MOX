@@ -119,16 +119,19 @@ export default function MercadoPage() {
       <PageHeader title={t("market.title")} subtitle={t("market.subtitle")} />
 
       {/* Banner do Mercado — conteúdo gerenciado pelo ADM (imagem quando houver) + marca em destaque + CTA */}
-      <div className="relative mb-5 overflow-hidden rounded-2xl border border-line-2 bg-surface-2 p-5 sm:p-7">
+      <div className="relative mb-5 overflow-hidden rounded-2xl border border-line-2 bg-gradient-to-br from-surface-2 via-surface-2 to-lime/[0.06] p-5 sm:p-7">
         {heroBanner?.imageUrl ? (
           <>
             <img src={heroBanner.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/10" />
           </>
         ) : (
-          <div className="pointer-events-none absolute -right-10 -top-10 opacity-[0.07]">
-            <Mark className="h-56 w-56" />
-          </div>
+          <>
+            <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-lime/10 blur-3xl" aria-hidden />
+            <div className="pointer-events-none absolute -right-10 -top-10 opacity-[0.07]">
+              <Mark className="h-56 w-56" />
+            </div>
+          </>
         )}
         {isAdmin && (
           <div className="relative mb-3 flex justify-end gap-1.5">
@@ -207,6 +210,23 @@ export default function MercadoPage() {
         <MiniKpi icon={<Building2 className="h-[18px] w-[18px]" />} label="Empresas em rede" value={String(kpis.companiesInNetwork)} accent="amber" />
       </div>
 
+      {/* Chips de família — filtro rápido, visual de vitrine de mercado */}
+      {tab === "ativos" && (
+        <div className="mb-3.5 flex flex-wrap gap-1.5">
+          <FamilyChip active={family === "all"} onClick={() => setFamily("all")} label={t("common.all")} />
+          {familyList.map((f) => (
+            <FamilyChip
+              key={f}
+              active={family === f}
+              onClick={() => setFamily(family === f ? "all" : f)}
+              label={t(familyMeta[f].key as DictKey)}
+              icon={<FamilyIcon family={f} className="h-3.5 w-3.5" />}
+              accent={familyMeta[f].accent}
+            />
+          ))}
+        </div>
+      )}
+
       <AnimatePresence>
         {bannerModal && (
           <BannerFormModal
@@ -282,7 +302,7 @@ export default function MercadoPage() {
             {filteredOpps.map((o) => {
               const meta = familyMeta[o.family];
               return (
-                <div key={o.id} className="card-surface spot flex flex-col overflow-hidden p-0">
+                <div key={o.id} className="card-surface spot flex flex-col overflow-hidden p-0 transition-all duration-200 hover:-translate-y-1 hover:shadow-card">
                   <Link href={`/mercado/${o.id}`} className="block">
                     {o.imageUrl ? (
                       <div className="relative h-[130px] w-full">
@@ -433,6 +453,34 @@ export default function MercadoPage() {
         />
       )}
     </div>
+  );
+}
+
+function FamilyChip({
+  active,
+  onClick,
+  label,
+  icon,
+  accent,
+}: {
+  active: boolean;
+  onClick: () => void;
+  label: string;
+  icon?: React.ReactNode;
+  accent?: string;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      style={active && accent ? { background: `${accent}1a`, color: accent, borderColor: `${accent}40` } : undefined}
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1.5 rounded-pill border px-3 py-1.5 text-[0.78rem] font-medium transition-colors",
+        active ? "border-lime/40 bg-lime/10 text-lime-soft" : "border-line-2 bg-surface-2 text-muted hover:border-line hover:text-text",
+      )}
+    >
+      {icon}
+      {label}
+    </button>
   );
 }
 

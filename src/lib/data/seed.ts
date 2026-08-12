@@ -24,7 +24,7 @@ const tl = (events: [number, TimelineEvent["kind"], string][]): TimelineEvent[] 
 export const opportunities: Opportunity[] = [
   {
     id: "OPP-4823",
-    title: "Lote de 2.400 módulos FV — repotenciação",
+    title: "Lote de 2.400 módulos FV, repotenciação",
     family: "solar",
     volumeTon: 62,
     location: "Petrolina, PE",
@@ -67,7 +67,7 @@ export const opportunities: Opportunity[] = [
   },
   {
     id: "OPP-4805",
-    title: "Pás eólicas em compósito — parque em repowering",
+    title: "Pás eólicas em compósito, parque em repowering",
     family: "eolica",
     volumeTon: 140,
     location: "Osório, RS",
@@ -141,7 +141,7 @@ export const opportunities: Opportunity[] = [
   },
   {
     id: "OPP-4770",
-    title: "Cabos de cobre — desmontagem de subestação",
+    title: "Cabos de cobre, desmontagem de subestação",
     family: "cabos",
     volumeTon: 19,
     location: "Lima",
@@ -181,7 +181,7 @@ export const projects: Project[] = [
       [60 * 40, "criou", "Projeto criado"],
       [60 * 33, "arquivo", "Fotos recebidas (24)"],
       [60 * 28, "caracterizou", "Caracterização concluída"],
-      [60 * 6, "conectou", "Primeiro comprador contatado — SolarBR"],
+      [60 * 6, "conectou", "Primeiro comprador contatado: SolarBR"],
       [120, "atualizou", "Visita técnica agendada"],
     ]),
     createdAt: ago(60 * 40),
@@ -190,7 +190,7 @@ export const projects: Project[] = [
   {
     id: "MOX-2026-0002",
     seq: 2,
-    name: "Energia — Ativos de Alta Tensão",
+    name: "Energia: Ativos de Alta Tensão",
     family: "transformadores",
     description:
       "Transformadores e baterias de grande porte de operações de energia.",
@@ -209,7 +209,7 @@ export const projects: Project[] = [
       [60 * 70, "criou", "Projeto criado"],
       [60 * 60, "caracterizou", "Caracterização de transformadores"],
       [60 * 30, "conectou", "Aurubis contatada"],
-      [60 * 5, "proposta", "Proposta enviada — Aurubis"],
+      [60 * 5, "proposta", "Proposta enviada: Aurubis"],
       [35, "atualizou", "Negociação em andamento"],
     ]),
     createdAt: ago(60 * 70),
@@ -218,7 +218,7 @@ export const projects: Project[] = [
   {
     id: "MOX-2026-0003",
     seq: 3,
-    name: "Terras Raras — Amazônia",
+    name: "Terras Raras: Amazônia",
     family: "terrasraras",
     description: "Recuperação de ímãs permanentes e terras raras de e-waste.",
     status: "pausado",
@@ -234,7 +234,7 @@ export const projects: Project[] = [
     timeline: tl([
       [60 * 120, "criou", "Projeto criado"],
       [60 * 100, "caracterizou", "Caracterização inicial"],
-      [60 * 12, "atualizou", "Pausado — aguardando licença de exportação"],
+      [60 * 12, "atualizou", "Pausado, aguardando licença de exportação"],
     ]),
     createdAt: ago(60 * 120),
     updatedAt: ago(60 * 12),
@@ -261,7 +261,7 @@ export const deals: Deal[] = [
   { id: "d5", companyId: "c3", companyName: "Andes Metals", stage: "nao_contatada", value: 71000, owner: "Ana Costa", nextAction: "Primeiro contato", nextActionAt: ago(-60 * 2), createdAt: ago(90), updatedAt: ago(90) },
   { id: "d6", companyId: "c7", companyName: "Umicore Rare Earth", opportunityId: "OPP-4781", opportunityTitle: "Ímãs NdFeB", projectId: "MOX-2026-0003", stage: "solicitou", value: 132000, owner: "Bruno Lima", nextAction: "Enviar laudo de composição", nextActionAt: ago(-60 * 30), createdAt: ago(60 * 40), updatedAt: ago(60 * 10) },
   { id: "d7", companyId: "c5", companyName: "Ventos do Sul Energia", opportunityId: "OPP-4805", opportunityTitle: "Pás eólicas", stage: "contato", value: 96000, owner: "Ana Costa", nextAction: "Levantar rota logística", nextActionAt: ago(-60 * 6), createdAt: ago(60 * 12), updatedAt: ago(200) },
-  { id: "d8", companyId: "c8", companyName: "Ferrari Sucatas", stage: "perdido", value: 40000, owner: "Ana Costa", nextAction: "Arquivar — reprovada em compliance", nextActionAt: ago(60 * 120), createdAt: ago(60 * 260), updatedAt: ago(60 * 60) },
+  { id: "d8", companyId: "c8", companyName: "Ferrari Sucatas", stage: "perdido", value: 40000, owner: "Ana Costa", nextAction: "Arquivar, reprovada em compliance", nextActionAt: ago(60 * 120), createdAt: ago(60 * 260), updatedAt: ago(60 * 60) },
 ];
 
 export const closures: Closure[] = [
@@ -289,7 +289,7 @@ export const characterizations: Characterization[] = [
     weightTon: 62,
     estValue: 148000,
     markets: ["Recuperação de prata", "Vidro plano", "Alumínio secundário"],
-    comments: "Alto teor recuperável de vidro. Prata concentrada nas trilhas — rota SolarBR viável.",
+    comments: "Alto teor recuperável de vidro. Prata concentrada nas trilhas, rota SolarBR viável.",
     composition: [{ label: "Vidro", pct: 70 }, { label: "Alumínio", pct: 12 }, { label: "Silício", pct: 8 }, { label: "Prata + outros", pct: 10 }],
     createdAt: ago(60 * 28),
     updatedAt: ago(120),
@@ -321,7 +321,7 @@ export const characterizations: Characterization[] = [
     weightTon: 6,
     estValue: 132000,
     markets: ["Reprocessamento de terras raras", "Umicore", "Li-Cycle"],
-    comments: "Disprósio eleva valor. Poucos processadores no mundo — mapeamento crítico.",
+    comments: "Disprósio eleva valor. Poucos processadores no mundo, mapeamento crítico.",
     composition: [{ label: "Neodímio", pct: 30 }, { label: "Praseodímio", pct: 18 }, { label: "Disprósio", pct: 6 }, { label: "Ferro + outros", pct: 46 }],
     createdAt: ago(60 * 100),
     updatedAt: ago(60 * 12),
@@ -332,7 +332,7 @@ export const activity: ActivityItem[] = [
   { id: "a1", kind: "conectou", actor: "Bruno Lima", target: "OPP-4799 → Li-Cycle Nordics", at: ago(15) },
   { id: "a2", kind: "atualizou", actor: "Ana Costa", target: "Negociação OPP-4818", at: ago(35) },
   { id: "a3", kind: "criou", actor: "Manufatura Kraft", target: "OPP-4790", at: ago(90) },
-  { id: "a4", kind: "atualizou", actor: "MOX", target: "Preço de referência — Solar", at: ago(120) },
+  { id: "a4", kind: "atualizou", actor: "MOX", target: "Preço de referência: Solar", at: ago(120) },
   { id: "a5", kind: "encerrou", actor: "Ana Costa", target: "Andes Metals (ganha)", at: ago(60 * 20) },
-  { id: "a6", kind: "acessou", actor: "ADM", target: "Concedeu acesso — Gulf Metals", at: ago(60 * 8) },
+  { id: "a6", kind: "acessou", actor: "ADM", target: "Concedeu acesso: Gulf Metals", at: ago(60 * 8) },
 ];

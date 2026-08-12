@@ -184,6 +184,23 @@ export interface TeamMember {
   createdAt: string;
 }
 
+/**
+ * Pessoa da equipe interna da MOX — não é ligada a nenhuma empresa cliente (sem `companyId`,
+ * diferente de `TeamMember`). Tem um cargo livre e um checklist de páginas que pode acessar
+ * (mesmo padrão de `Company.permissions.pages`) — é um cadastro/roster organizacional, não
+ * um login de verdade (o app não tem backend de auth pra essas pessoas).
+ */
+export interface InternalStaffMember {
+  id: string;
+  name: string;
+  email: string;
+  avatarUrl?: string;
+  cargo: string;
+  permissions: { pages: string[] };
+  createdAt: string;
+  updatedAt: string;
+}
+
 /** Cliente da empresa (não é conta MOX — é quem a empresa atende/negocia). */
 export interface CompanyClient {
   id: string;

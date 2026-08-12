@@ -131,8 +131,7 @@ export default function LoginPage() {
 
   return (
     <main className="relative min-h-screen w-full overflow-hidden bg-bg">
-      <div className="glow-page" aria-hidden />
-      <div className="pointer-events-none absolute inset-0 dotgrid opacity-60" aria-hidden />
+      <div className="login-waves" aria-hidden />
 
       <AnimatePresence>{entry && <EntrySequence phase={entry} />}</AnimatePresence>
 

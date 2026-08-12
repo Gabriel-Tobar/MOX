@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { PageHeader, KpiCard, Timestamps, RatingBadge } from "@/components/common";
 import { UsersPanel } from "@/components/admin/users-panel";
+import { InternalStaffPanel } from "@/components/admin/internal-staff-panel";
 import { Input, Badge, Field, Select, Switch, ConfirmDialog, Textarea, Avatar, buttonCls } from "@/components/ui";
 import { FamilyIcon } from "@/components/family-icon";
 import { useToast } from "@/components/toast";
@@ -72,7 +73,7 @@ export default function CompaniesPage() {
   const isAdmin = user?.role === "admin";
 
   const { companies: list, toggleCompanyAccess, updateCompany, deleteCompany } = useData();
-  const [view, setView] = useState<"companies" | "users">("companies");
+  const [view, setView] = useState<"companies" | "users" | "staff">("companies");
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<"all" | CompanyStatus | "pendentes">("all");
   const [editing, setEditing] = useState<Company | null>(null);
@@ -131,24 +132,25 @@ export default function CompaniesPage() {
       <PageHeader title={t("comp.title")} subtitle={t("comp.subtitle")} />
 
       {isAdmin && (
-        <div className="mb-5 flex gap-1.5">
-          {(["companies", "users"] as const).map((v) => (
+        <div className="mb-5 inline-flex flex-wrap items-center gap-0.5 rounded-xl border border-line-2 bg-surface-2 p-1">
+          {(["companies", "users", "staff"] as const).map((v) => (
             <button
               key={v}
               onClick={() => setView(v)}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-pill px-3.5 py-1.5 text-[0.82rem] transition-colors",
-                view === v ? "bg-text font-medium text-bg" : "border border-line-2 bg-surface-2 text-muted hover:text-text",
+                "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[0.82rem] font-medium transition-colors",
+                view === v ? "bg-lime text-lime-ink" : "text-muted hover:text-text",
               )}
             >
-              {v === "companies" ? <Building2 className="h-3.5 w-3.5" /> : <Users className="h-3.5 w-3.5" />}
-              {v === "companies" ? t("comp.title") : t("users.tab")}
+              {v === "companies" ? <Building2 className="h-3.5 w-3.5" /> : v === "users" ? <Users className="h-3.5 w-3.5" /> : <Briefcase className="h-3.5 w-3.5" />}
+              {v === "companies" ? t("comp.title") : v === "users" ? t("users.tab") : "Equipe interna"}
             </button>
           ))}
         </div>
       )}
 
       {isAdmin && view === "users" && <UsersPanel />}
+      {isAdmin && view === "staff" && <InternalStaffPanel />}
 
       {view === "companies" && (
         <>

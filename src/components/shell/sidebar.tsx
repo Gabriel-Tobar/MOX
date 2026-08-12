@@ -54,9 +54,9 @@ export function Sidebar({
         )}
       >
         {/* topo */}
-        <div className="flex items-center justify-between px-5 py-5">
+        <div className="flex items-center justify-between px-5 py-6">
           <Link href="/inicio" onClick={onClose}>
-            <Brand size="md" />
+            <Brand size="lg" />
           </Link>
           <button
             onClick={onClose}
@@ -71,7 +71,8 @@ export function Sidebar({
         <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-2">
           {sections.map((section) => (
             <div key={section}>
-              <p className="px-3 pb-2 text-[0.66rem] font-semibold uppercase tracking-[0.14em] text-dim">
+              <p className="flex items-center gap-2 px-3 pb-2 text-[0.66rem] font-semibold uppercase tracking-[0.14em] text-dim">
+                <span className="h-[3px] w-[3px] rounded-full bg-dim" />
                 {t(section as DictKey)}
               </p>
               <div className="space-y-0.5">
@@ -80,16 +81,17 @@ export function Sidebar({
                   .map((item) => {
                     const active = pathname === item.href;
                     const Icon = item.icon;
+                    const adminOnly = item.roles.length === 1 && item.roles[0] === "admin";
                     return (
                       <Link
                         key={item.href}
                         href={item.href}
                         onClick={onClose}
                         className={cn(
-                          "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[0.9rem] transition-colors",
+                          "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[0.9rem] transition-all",
                           active
                             ? "bg-lime/10 text-text"
-                            : "text-muted hover:bg-surface-2 hover:text-text",
+                            : "text-muted hover:translate-x-0.5 hover:bg-surface-2 hover:text-text",
                         )}
                       >
                         {active && (
@@ -104,6 +106,12 @@ export function Sidebar({
                           )}
                         />
                         <span className="flex-1">{t(item.labelKey)}</span>
+                        {adminOnly && (
+                          <span className="relative flex h-2 w-2 shrink-0" title="Só administradores veem esta página">
+                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lime opacity-75" />
+                            <span className="relative inline-flex h-2 w-2 rounded-full bg-lime" />
+                          </span>
+                        )}
                       </Link>
                     );
                   })}

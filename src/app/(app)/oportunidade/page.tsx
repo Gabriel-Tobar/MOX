@@ -218,7 +218,8 @@ export default function OpportunityPage() {
   }
 
   return (
-    <div>
+    <div className="relative">
+      <div className="pointer-events-none absolute -top-8 left-1/2 -z-10 h-[420px] w-[min(1000px,120vw)] -translate-x-1/2 rounded-full bg-lime/[0.05] blur-3xl" aria-hidden />
       <PageHeader title={t("opp.title")} subtitle={t("opp.subtitle")} />
 
       {/* Sucesso — nasce um projeto */}

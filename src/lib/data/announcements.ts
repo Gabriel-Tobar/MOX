@@ -31,7 +31,7 @@ export const systemNotices: SystemNotice[] = [
   {
     id: "sn1",
     level: "warning",
-    message: "Ambiente em modo demonstração — os dados exibidos são fictícios e reiniciam a qualquer momento.",
+    message: "Ambiente em modo demonstração: os dados exibidos são fictícios e reiniciam a qualquer momento.",
   },
   {
     id: "sn2",

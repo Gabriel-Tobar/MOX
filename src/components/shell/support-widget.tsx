@@ -61,13 +61,26 @@ export function SupportWidget() {
 
   return (
     <>
-      <button
-        onClick={() => setOpen((v) => !v)}
-        title={t("support.tooltip")}
-        className="fixed bottom-5 right-5 z-[140] grid h-[52px] w-[52px] place-items-center rounded-full border border-line-2 bg-surface shadow-card transition-transform hover:scale-105"
-      >
-        <Mark className="h-6 w-6" />
-      </button>
+      <div className="fixed bottom-5 right-5 z-[140]">
+        {!open && (
+          <motion.span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 rounded-full bg-lime/25"
+            animate={{ scale: [1, 1.4, 1], opacity: [0.45, 0, 0.45] }}
+            transition={{ duration: 2.4, repeat: Infinity, ease: "easeOut" }}
+          />
+        )}
+        <button
+          onClick={() => setOpen((v) => !v)}
+          title={t("support.tooltip")}
+          className="group relative flex h-[52px] items-center overflow-hidden rounded-full border border-line-2 bg-surface px-[14px] shadow-card transition-all duration-300 hover:pr-5 hover:shadow-glow"
+        >
+          <Mark className="h-6 w-6 shrink-0" />
+          <span className="max-w-0 overflow-hidden whitespace-nowrap text-[0.82rem] font-medium text-text opacity-0 transition-all duration-300 group-hover:ml-2.5 group-hover:max-w-[160px] group-hover:opacity-100">
+            {t("support.tooltip")}
+          </span>
+        </button>
+      </div>
 
       <AnimatePresence>
         {open && (
