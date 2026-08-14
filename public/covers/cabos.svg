@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="800" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#070A12"/><stop offset="60%" stop-color="#0B0F1A"/><stop offset="100%" stop-color="#0E1420"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(640 60) rotate(115) scale(360 520)">
+      <stop offset="0%" stop-color="#E8A76B" stop-opacity="0.22"/><stop offset="100%" stop-color="#E8A76B" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#FFFFFF" stroke-opacity="0.04"/>
+    </pattern>
+    <linearGradient id="veil" x1="0" y1="400" x2="0" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#070A12" stop-opacity="0.72"/><stop offset="70%" stop-color="#070A12" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="400" fill="url(#bg)"/>
+  <rect width="800" height="400" fill="url(#grid)"/>
+  <rect width="800" height="400" fill="url(#glow)"/>
+  
+      <g opacity="0.92" fill="none" stroke-linecap="round">
+        <path d="M110 180 C 240 120, 330 300, 470 210 S 620 150, 700 240" stroke="#E8A76B" stroke-opacity="0.65" stroke-width="12"/><path d="M110 210 C 240 150, 330 322, 470 236 S 620 180, 700 260" stroke="#E8A76B" stroke-opacity="0.56" stroke-width="11"/><path d="M110 240 C 240 180, 330 344, 470 262 S 620 210, 700 280" stroke="#E8A76B" stroke-opacity="0.47000000000000003" stroke-width="10"/><path d="M110 270 C 240 210, 330 366, 470 288 S 620 240, 700 300" stroke="#E8A76B" stroke-opacity="0.38" stroke-width="9"/><path d="M110 300 C 240 240, 330 388, 470 314 S 620 270, 700 320" stroke="#E8A76B" stroke-opacity="0.29000000000000004" stroke-width="8"/>
+        <circle cx="700" cy="240" r="10" fill="#E8A76B" stroke="none" fill-opacity="0.8"/>
+      </g>
+  <rect width="800" height="400" fill="url(#veil)"/>
+  <rect y="392" width="800" height="8" fill="#E8A76B" fill-opacity="0.55"/>
+  <g transform="translate(710,306) scale(1.6875)" opacity="0.85">
+    <path d="M26.62 5.68 26.13 10.39 8.13 26.39 9.36 21.01 3.87 21.61 21.87 5.61Z" fill="#37E0B4"/>
+    <path d="M26.62 26.33 21.87 26.39 3.87 10.39 9.36 10.99 8.13 5.61 26.13 21.61Z" fill="#EDF1F7"/>
+  </g>
+</svg>

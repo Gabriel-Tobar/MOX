@@ -53,6 +53,22 @@ export const familyMeta: Record<
   cabos: { key: "fam.cabos", icon: "Cable", accent: "#E8A76B" },
 };
 
+/**
+ * Capa ilustrada por família (arte própria da MOX, em `public/covers`) — é o que aparece
+ * quando o ativo não tem foto. Ninguém fica olhando pra um retângulo vazio no Mercado.
+ */
+export function familyCover(family: MaterialFamily) {
+  return `/covers/${family}.svg`;
+}
+
+/** A partir de quantos favoritos um ativo passa a ser destacado como "Ativo bom". */
+export const GOOD_ASSET_FAVORITES = 3;
+
+/** Ativo que o mercado já validou: gente suficiente favoritou pra ele virar recomendação. */
+export function isGoodAsset(favoritesCount?: number) {
+  return (favoritesCount ?? 0) >= GOOD_ASSET_FAVORITES;
+}
+
 /* Os estágios do pipeline comercial (Módulo 6 do blueprint) não moram mais aqui:
    viraram dado configurável (`pipelineStages` no store), cada um com rótulo, cor e peso próprios. */
 

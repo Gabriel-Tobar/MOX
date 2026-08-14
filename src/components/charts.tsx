@@ -78,9 +78,11 @@ export function Bars({
 }) {
   const max = Math.max(...data.map((d) => d.value)) || 1;
   return (
-    <div className={cn("flex items-stretch gap-2", className)} style={{ height: 150 }}>
+    <div className={cn("flex items-stretch gap-1.5 sm:gap-2", className)} style={{ height: 150 }}>
       {data.map((d) => (
-        <div key={d.label} className="flex flex-1 flex-col items-center gap-2">
+        // min-w-0: com muitas barras (ex.: 8 estágios de pipeline) a coluna precisa poder encolher,
+        // senão o gráfico estoura a largura da tela no celular.
+        <div key={d.label} className="flex min-w-0 flex-1 flex-col items-center gap-2">
           <div className="flex w-full flex-1 items-end">
             <div
               className="w-full rounded-t-md bg-gradient-to-t from-lime/30 to-lime transition-all"

@@ -17,6 +17,7 @@ export const banners: SystemBanner[] = [
     id: "bn3",
     title: "O mercado de ativos industriais em fim de vida",
     description: "Busque, filtre e conecte-se aos materiais e empresas certos, tudo num só lugar.",
+    imageUrl: "/banners/mox-reciclagem.svg",
     accent: "lime",
     placement: "mercado",
     createdAt: ago(60 * 24 * 1),

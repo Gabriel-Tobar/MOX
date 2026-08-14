@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="800" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#070A12"/><stop offset="60%" stop-color="#0B0F1A"/><stop offset="100%" stop-color="#0E1420"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(640 60) rotate(115) scale(360 520)">
+      <stop offset="0%" stop-color="#F58AC0" stop-opacity="0.22"/><stop offset="100%" stop-color="#F58AC0" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#FFFFFF" stroke-opacity="0.04"/>
+    </pattern>
+    <linearGradient id="veil" x1="0" y1="400" x2="0" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#070A12" stop-opacity="0.72"/><stop offset="70%" stop-color="#070A12" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="400" fill="url(#bg)"/>
+  <rect width="800" height="400" fill="url(#grid)"/>
+  <rect width="800" height="400" fill="url(#glow)"/>
+  
+      <g opacity="0.9">
+        <path d="M300 130 L392 196 L356 320 L244 320 L208 196 Z" fill="#F58AC0" fill-opacity="0.16" stroke="#F58AC0" stroke-opacity="0.6" stroke-width="2"/>
+        <path d="M300 130 L300 320 M208 196 L392 196 M244 320 L300 130 L356 320" stroke="#F58AC0" stroke-opacity="0.35"/>
+        <path d="M470 200 L520 236 L500 300 L440 300 L420 236 Z" fill="#F58AC0" fill-opacity="0.3"/>
+        <path d="M560 250 L596 276 L582 320 L538 320 L524 276 Z" fill="#F58AC0" fill-opacity="0.45"/>
+      </g>
+  <rect width="800" height="400" fill="url(#veil)"/>
+  <rect y="392" width="800" height="8" fill="#F58AC0" fill-opacity="0.55"/>
+  <g transform="translate(710,306) scale(1.6875)" opacity="0.85">
+    <path d="M26.62 5.68 26.13 10.39 8.13 26.39 9.36 21.01 3.87 21.61 21.87 5.61Z" fill="#37E0B4"/>
+    <path d="M26.62 26.33 21.87 26.39 3.87 10.39 9.36 10.99 8.13 5.61 26.13 21.61Z" fill="#EDF1F7"/>
+  </g>
+</svg>

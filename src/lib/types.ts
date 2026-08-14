@@ -110,8 +110,13 @@ export interface Opportunity {
   projectId?: string;
   notes?: string;
   mediaCount?: number;
-  /** Foto de capa (base64, modo demo) — quando ausente, cai no ícone da família. */
+  /** Foto de capa (base64, modo demo) — quando ausente, cai na capa ilustrada da família. */
   imageUrl?: string;
+  /**
+   * Quantas contas favoritaram o ativo. É o termômetro do Mercado: passando de
+   * `GOOD_ASSET_FAVORITES`, ele vira "Ativo bom" e entra na vitrine do Início.
+   */
+  favoritesCount?: number;
   createdAt: string;
   updatedAt: string;
 }

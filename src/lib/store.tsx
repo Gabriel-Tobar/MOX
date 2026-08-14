@@ -101,6 +101,18 @@ const seedPipelineStages: PipelineStage[] = [
   { id: "perdido", label: "Perdido", color: "#FB7185", kind: "perdido", prob: 0, order: 7 },
 ];
 
+/**
+ * Estado salvo antes do contador de favoritos existir não tinha `favoritesCount`.
+ * Nesses casos o valor do seed entra no lugar, pra o Mercado não abrir com tudo zerado.
+ */
+function withSeededFavorites(list: Opportunity[]): Opportunity[] {
+  return list.map((o) =>
+    o.favoritesCount === undefined
+      ? { ...o, favoritesCount: seedOpps.find((s) => s.id === o.id)?.favoritesCount ?? 0 }
+      : o,
+  );
+}
+
 interface StoreCtx {
   opportunities: Opportunity[];
   projects: Project[];
@@ -318,7 +330,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       const raw = localStorage.getItem(STORE_KEY);
       if (raw) {
         const s = JSON.parse(raw);
-        if (s.opportunities) setOpportunities(s.opportunities);
+        if (s.opportunities) setOpportunities(withSeededFavorites(s.opportunities));
         if (s.projects) setProjects(s.projects);
         if (s.deals) setDeals(s.deals);
         if (s.pipelineStages) setPipelineStages(s.pipelineStages);
@@ -349,7 +361,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       if (e.key !== STORE_KEY || !e.newValue) return;
       try {
         const s = JSON.parse(e.newValue);
-        if (s.opportunities) setOpportunities(s.opportunities);
+        if (s.opportunities) setOpportunities(withSeededFavorites(s.opportunities));
         if (s.projects) setProjects(s.projects);
         if (s.deals) setDeals(s.deals);
         if (s.pipelineStages) setPipelineStages(s.pipelineStages);
@@ -902,8 +914,15 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       favoriteIds,
 
       toggleFavorite(opportunityId) {
-        setFavoriteIds((ids) =>
-          ids.includes(opportunityId) ? ids.filter((id) => id !== opportunityId) : [...ids, opportunityId],
+        const removing = favoriteIds.includes(opportunityId);
+        setFavoriteIds((ids) => (removing ? ids.filter((id) => id !== opportunityId) : [...ids, opportunityId]));
+        // O contador é do ativo (não do navegador): é ele que define quem vira "Ativo bom".
+        setOpportunities((l) =>
+          l.map((o) =>
+            o.id === opportunityId
+              ? { ...o, favoritesCount: Math.max(0, (o.favoritesCount ?? 0) + (removing ? -1 : 1)) }
+              : o,
+          ),
         );
       },
 

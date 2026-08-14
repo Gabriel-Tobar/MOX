@@ -24,6 +24,7 @@ const tl = (events: [number, TimelineEvent["kind"], string][]): TimelineEvent[] 
 export const opportunities: Opportunity[] = [
   {
     id: "OPP-4823",
+    favoritesCount: 7,
     title: "Lote de 2.400 módulos FV, repotenciação",
     family: "solar",
     volumeTon: 62,
@@ -46,6 +47,7 @@ export const opportunities: Opportunity[] = [
   },
   {
     id: "OPP-4818",
+    favoritesCount: 5,
     title: "12 transformadores 34,5kV desativados",
     family: "transformadores",
     volumeTon: 38,
@@ -67,6 +69,7 @@ export const opportunities: Opportunity[] = [
   },
   {
     id: "OPP-4805",
+    favoritesCount: 1,
     title: "Pás eólicas em compósito, parque em repowering",
     family: "eolica",
     volumeTon: 140,
@@ -86,6 +89,7 @@ export const opportunities: Opportunity[] = [
   },
   {
     id: "OPP-4799",
+    favoritesCount: 4,
     title: "Baterias BESS de lítio fim de vida",
     family: "baterias",
     volumeTon: 27,
@@ -106,6 +110,7 @@ export const opportunities: Opportunity[] = [
   },
   {
     id: "OPP-4790",
+    favoritesCount: 0,
     title: "Motores WEG de grande porte (frota trocada)",
     family: "motores",
     volumeTon: 44,
@@ -123,6 +128,7 @@ export const opportunities: Opportunity[] = [
   },
   {
     id: "OPP-4781",
+    favoritesCount: 3,
     title: "Ímãs NdFeB de HDs e motores",
     family: "terrasraras",
     volumeTon: 6,
@@ -141,6 +147,7 @@ export const opportunities: Opportunity[] = [
   },
   {
     id: "OPP-4770",
+    favoritesCount: 2,
     title: "Cabos de cobre, desmontagem de subestação",
     family: "cabos",
     volumeTon: 19,

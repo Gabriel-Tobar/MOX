@@ -9,6 +9,7 @@ import { Card, SectionTitle, Badge, buttonCls, Field, Input, Textarea, ConfirmDi
 import { BannerFormModal } from "@/components/shell/banner-modal";
 import { MarketPanel } from "@/components/dashboard/market-panel";
 import { AdminDashboard } from "@/components/dashboard/admin-dashboard";
+import { MarketHighlights } from "@/components/dashboard/market-highlights";
 import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -152,6 +153,9 @@ export default function InicioPage() {
       ) : (
         isAdmin && <p className="mb-4 text-[0.8rem] text-dim">{t("banner.empty.admin")}</p>
       )}
+
+      {/* Vitrine primeiro: quem entra quer ver ativo, não gráfico. */}
+      <MarketHighlights />
 
       {/* O painel de números mora aqui pra todo mundo — o ADM vê a visão da operação, o resto vê a do mercado. */}
       {isAdmin ? <AdminDashboard embedded /> : <MarketPanel />}

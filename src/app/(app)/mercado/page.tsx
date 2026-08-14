@@ -2,9 +2,9 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence } from "framer-motion";
-import { Building2, Eye, Handshake, Heart, MessageCircle, Pencil, Plus, Search, Sparkle, Sparkles, Trash2 } from "lucide-react";
+import { Building2, Eye, Flame, Handshake, Heart, MessageCircle, Pencil, Plus, Search, Sparkle, Sparkles, Trash2 } from "lucide-react";
 import { PageHeader, StageBadge, EmptyState, RatingBadge } from "@/components/common";
 import { Select, ConfirmDialog, buttonCls } from "@/components/ui";
 import { FamilyIcon } from "@/components/family-icon";
@@ -16,13 +16,13 @@ import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useData } from "@/lib/store";
-import { familyList, familyMeta } from "@/lib/meta";
+import { familyCover, familyList, familyMeta, isGoodAsset } from "@/lib/meta";
 import { compact, money, timeAgo, cn } from "@/lib/utils";
 import type { DictKey } from "@/lib/i18n/dictionaries";
 import type { MaterialFamily, Opportunity, SystemBanner } from "@/lib/types";
 
 type Tab = "ativos" | "empresas";
-type SortKey = "recentes" | "valor" | "volume";
+type SortKey = "recomendados" | "recentes" | "valor" | "volume";
 const closedStages = ["fechado", "perdido"];
 const negotiatingStages = ["interessada", "solicitou", "proposta", "negociacao"];
 
@@ -54,13 +54,15 @@ export default function MercadoPage() {
       registerOpportunityInterest({ opportunity: o, companyId: myCompany.id, companyName: myCompany.name, kind: "contato" });
     }
   }
+  // Chegando pela vitrine do Início ("Empresas em destaque"), a busca já vem preenchida.
+  const empresaParam = useSearchParams().get("empresa") ?? "";
   const [tab, setTab] = useState<Tab>("ativos");
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(empresaParam);
   const [aiSearch, setAiSearch] = useState(false);
   const [family, setFamily] = useState<MaterialFamily | "all">("all");
   const [country, setCountry] = useState("all");
   const [showClosed, setShowClosed] = useState(false);
-  const [sort, setSort] = useState<SortKey>("recentes");
+  const [sort, setSort] = useState<SortKey>("recomendados");
   const [editing, setEditing] = useState<Opportunity | null>(null);
   const [deleting, setDeleting] = useState<Opportunity | null>(null);
   const [bannerModal, setBannerModal] = useState<"new" | SystemBanner | null>(null);
@@ -88,7 +90,14 @@ export default function MercadoPage() {
     const sorted = [...list];
     if (sort === "valor") sorted.sort((a, b) => b.estValue - a.estValue);
     else if (sort === "volume") sorted.sort((a, b) => b.volumeTon - a.volumeTon);
-    else sorted.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+    else if (sort === "recentes") sorted.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+    // Padrão: o que a rede mais favoritou aparece primeiro, e o resto segue por atualização.
+    else
+      sorted.sort(
+        (a, b) =>
+          (b.favoritesCount ?? 0) - (a.favoritesCount ?? 0) ||
+          new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+      );
     return sorted;
   }, [opportunities, q, family, country, showClosed, sort]);
 
@@ -210,23 +219,6 @@ export default function MercadoPage() {
         <MiniKpi icon={<Building2 className="h-[18px] w-[18px]" />} label="Empresas em rede" value={String(kpis.companiesInNetwork)} accent="amber" />
       </div>
 
-      {/* Chips de família — filtro rápido, visual de vitrine de mercado */}
-      {tab === "ativos" && (
-        <div className="mb-3.5 flex flex-wrap gap-1.5">
-          <FamilyChip active={family === "all"} onClick={() => setFamily("all")} label={t("common.all")} />
-          {familyList.map((f) => (
-            <FamilyChip
-              key={f}
-              active={family === f}
-              onClick={() => setFamily(family === f ? "all" : f)}
-              label={t(familyMeta[f].key as DictKey)}
-              icon={<FamilyIcon family={f} className="h-3.5 w-3.5" />}
-              accent={familyMeta[f].accent}
-            />
-          ))}
-        </div>
-      )}
-
       <AnimatePresence>
         {bannerModal && (
           <BannerFormModal
@@ -280,6 +272,7 @@ export default function MercadoPage() {
 
         {tab === "ativos" && (
           <Select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className="w-44 shrink-0">
+            <option value="recomendados">Ordenar: Recomendados</option>
             <option value="recentes">Ordenar: Mais recentes</option>
             <option value="valor">Ordenar: Maior valor</option>
             <option value="volume">Ordenar: Maior volume</option>
@@ -304,20 +297,25 @@ export default function MercadoPage() {
               return (
                 <div key={o.id} className="card-surface spot flex flex-col overflow-hidden p-0 transition-all duration-200 hover:-translate-y-1 hover:shadow-card">
                   <Link href={`/mercado/${o.id}`} className="block">
-                    {o.imageUrl ? (
-                      <div className="relative h-[130px] w-full">
-                        <img src={o.imageUrl} alt="" className="h-full w-full object-cover" />
-                        <span className="absolute left-2.5 top-2.5 grid h-8 w-8 place-items-center rounded-lg bg-black/50 backdrop-blur" style={{ color: meta.accent }}>
-                          <FamilyIcon family={o.family} className="h-4 w-4" />
+                    {/* Sem foto, entra a capa ilustrada da família — o Mercado nunca fica sem imagem. */}
+                    <div className="relative h-[130px] w-full overflow-hidden">
+                      <img
+                        src={o.imageUrl ?? familyCover(o.family)}
+                        alt=""
+                        className="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.04]"
+                      />
+                      <span className="absolute left-2.5 top-2.5 grid h-8 w-8 place-items-center rounded-lg bg-black/50 backdrop-blur" style={{ color: meta.accent }}>
+                        <FamilyIcon family={o.family} className="h-4 w-4" />
+                      </span>
+                      {isGoodAsset(o.favoritesCount) && (
+                        <span
+                          className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-pill bg-lime px-2 py-1 text-[0.66rem] font-semibold text-lime-ink shadow-card"
+                          title={`${o.favoritesCount} contas favoritaram este ativo`}
+                        >
+                          <Flame className="h-3 w-3" /> Ativo bom
                         </span>
-                      </div>
-                    ) : (
-                      <div className="flex h-[90px] items-center px-4" style={{ background: `${meta.accent}0d` }}>
-                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ background: `${meta.accent}1a`, color: meta.accent }}>
-                          <FamilyIcon family={o.family} className="h-5 w-5" />
-                        </span>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </Link>
                   <div className="flex flex-1 flex-col p-4">
                   <div className="flex items-start justify-between gap-2">
@@ -325,9 +323,10 @@ export default function MercadoPage() {
                     <button
                       onClick={() => handleToggleFavorite(o)}
                       title={isFavorite(o.id) ? t("market.favorite.remove") : t("market.favorite.add")}
-                      className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-dim transition-colors hover:text-rose-300"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg px-1.5 py-1 text-[0.72rem] text-dim transition-colors hover:text-rose-300"
                     >
                       <Heart className={cn("h-4 w-4", isFavorite(o.id) && "fill-rose-400 text-rose-400")} />
+                      {(o.favoritesCount ?? 0) > 0 && <span>{o.favoritesCount}</span>}
                     </button>
                   </div>
                   <Link href={`/mercado/${o.id}`}>
@@ -453,34 +452,6 @@ export default function MercadoPage() {
         />
       )}
     </div>
-  );
-}
-
-function FamilyChip({
-  active,
-  onClick,
-  label,
-  icon,
-  accent,
-}: {
-  active: boolean;
-  onClick: () => void;
-  label: string;
-  icon?: React.ReactNode;
-  accent?: string;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      style={active && accent ? { background: `${accent}1a`, color: accent, borderColor: `${accent}40` } : undefined}
-      className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-pill border px-3 py-1.5 text-[0.78rem] font-medium transition-colors",
-        active ? "border-lime/40 bg-lime/10 text-lime-soft" : "border-line-2 bg-surface-2 text-muted hover:border-line hover:text-text",
-      )}
-    >
-      {icon}
-      {label}
-    </button>
   );
 }
 

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { AnimatePresence } from "framer-motion";
-import { ArrowLeft, Building2, FlaskConical, Heart, MessageCircle, Pencil, Star, Trash2 } from "lucide-react";
+import { ArrowLeft, Building2, Flame, FlaskConical, Heart, MessageCircle, Pencil, Star, Trash2 } from "lucide-react";
 import { EmptyState, StageBadge } from "@/components/common";
 import { ConfirmDialog, buttonCls } from "@/components/ui";
 import { Donut } from "@/components/charts";
@@ -14,7 +14,7 @@ import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useData } from "@/lib/store";
-import { familyMeta } from "@/lib/meta";
+import { familyCover, familyMeta, isGoodAsset } from "@/lib/meta";
 import { compact, money, timeAgo, formatDateTime, localeOf, cn } from "@/lib/utils";
 
 export default function OpportunityDetailPage() {
@@ -81,15 +81,13 @@ export default function OpportunityDetailPage() {
     <div>
       {/* Hero — foto de capa com título sobreposto, estilo página de anúncio */}
       <div className="relative overflow-hidden rounded-2xl border border-line-2">
-        {o.imageUrl ? (
-          <img src={o.imageUrl} alt="" className="h-[300px] w-full object-cover sm:h-[400px]" />
-        ) : (
-          <div className="flex h-[260px] items-center justify-center sm:h-[340px]" style={{ background: `linear-gradient(135deg, ${meta.accent}26, ${meta.accent}08)` }}>
-            <span className="grid h-24 w-24 place-items-center rounded-2xl" style={{ background: `${meta.accent}22`, color: meta.accent }}>
-              <FamilyIcon family={o.family} className="h-10 w-10" />
-            </span>
-          </div>
-        )}
+        {/* Sem foto do vendedor, entra a capa ilustrada da família (arte da própria MOX).
+            A ilustração é 2:1, então usa uma faixa mais baixa pra não cortar a composição. */}
+        <img
+          src={o.imageUrl ?? familyCover(o.family)}
+          alt=""
+          className={cn("w-full object-cover", o.imageUrl ? "h-[300px] sm:h-[400px]" : "h-[220px] sm:h-[300px]")}
+        />
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-black/30" />
 
         <Link
@@ -120,7 +118,19 @@ export default function OpportunityDetailPage() {
         </div>
 
         <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
-          <StageBadge stage={o.stage} />
+          <div className="flex flex-wrap items-center gap-2">
+            <StageBadge stage={o.stage} />
+            {isGoodAsset(o.favoritesCount) && (
+              <span className="inline-flex items-center gap-1 rounded-pill bg-lime px-2.5 py-1 text-[0.7rem] font-semibold text-lime-ink">
+                <Flame className="h-3 w-3" /> Ativo bom
+              </span>
+            )}
+            {(o.favoritesCount ?? 0) > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-pill bg-black/50 px-2.5 py-1 text-[0.7rem] text-white/85 backdrop-blur">
+                <Heart className="h-3 w-3 fill-rose-400 text-rose-400" /> {o.favoritesCount} favoritaram
+              </span>
+            )}
+          </div>
           <h1 className="display mt-2 max-w-2xl text-2xl leading-tight text-white sm:text-3xl">{o.title}</h1>
           <p className="mt-1.5 text-[0.9rem] text-white/75">{o.location} · {o.country}{o.company ? ` · ${o.company}` : ""}</p>
         </div>

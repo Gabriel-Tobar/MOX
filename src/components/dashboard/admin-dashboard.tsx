@@ -57,11 +57,9 @@ export function AdminDashboard({ embedded }: { embedded?: boolean } = {}) {
   const volTraded = opportunities.filter((o) => ["conectado", "negociacao", "fechado"].includes(o.stage)).reduce((a, o) => a + o.volumeTon, 0);
   const valueMoved = closedDeals.reduce((a, d) => a + d.value, 0) + closures.filter((c) => c.outcome === "ganha").reduce((a, c) => a + (c.finalValue ?? 0), 0);
 
+  // Só indicador calculado em cima do dado real. Os tempos médios do funil (dias até
+  // caracterizar/propor/fechar) saíram daqui: eram números fixos escritos no código.
   const indicators = [
-    { icon: <Timer className="h-4 w-4" />, label: t("dash.ind.toChar"), value: "1,8 d", tip: t("tip.ind.toChar") },
-    { icon: <Timer className="h-4 w-4" />, label: t("dash.ind.toBuyer"), value: "3,2 d", tip: t("tip.ind.toBuyer") },
-    { icon: <Timer className="h-4 w-4" />, label: t("dash.ind.toProposal"), value: "6,5 d", tip: t("tip.ind.toProposal") },
-    { icon: <Timer className="h-4 w-4" />, label: t("dash.ind.toClose"), value: "18 d", tip: t("tip.ind.toClose") },
     { icon: <Users className="h-4 w-4" />, label: t("dash.ind.buyersConsulted"), value: String(buyersConsulted), tip: t("tip.ind.buyersConsulted") },
     { icon: <GitBranch className="h-4 w-4" />, label: t("dash.kpi.conversion"), value: `${conv}%`, tip: t("tip.ind.conversion") },
     { icon: <Boxes className="h-4 w-4" />, label: t("dash.ind.volume"), value: `${compact(volTraded, lang)} t`, tip: t("tip.ind.volume") },
