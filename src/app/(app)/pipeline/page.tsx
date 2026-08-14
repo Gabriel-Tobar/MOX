@@ -11,6 +11,7 @@ import {
   Clock,
   DollarSign,
   ChevronRight,
+  ChevronLeft,
   GripVertical,
   TrendingUp,
   Wallet,
@@ -22,48 +23,75 @@ import {
   LayoutGrid,
   Rows3,
   Tag,
+  Columns3,
 } from "lucide-react";
 import { PageHeader } from "@/components/common";
-import { Field, Input, Select, TagInput, buttonCls } from "@/components/ui";
+import { ConfirmDialog, Field, Input, Select, TagInput, buttonCls } from "@/components/ui";
 import { InfoTip } from "@/components/info-tip";
 import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useData } from "@/lib/store";
 import { useNotifications } from "@/lib/notifications";
-import { pipelineOrder, pipelineStyle } from "@/lib/meta";
 import { money, timeAgo, cn } from "@/lib/utils";
-import type { DictKey } from "@/lib/i18n/dictionaries";
-import type { Deal, PipelineStatus } from "@/lib/types";
+import type { Deal, PipelineStage } from "@/lib/types";
 
 type View = "kanban" | "list";
+
+/** Paleta das colunas do funil — cor é dado (hex), não classe Tailwind, porque o estágio é criado por quem usa. */
+const stageColors = ["#8B93A7", "#38BDF8", "#22D3EE", "#A78BFA", "#F472B6", "#FBBF24", "#F97316", "#84CC16", "#34D399", "#FB7185"];
 
 export default function PipelinePage() {
   const { t, lang } = useI18n();
   const toast = useToast();
   const { user } = useAuth();
-  const { deals, companies, addDeal, updateDeal, moveDeal, deleteDeal, restoreTrashItem } = useData();
+  const {
+    deals,
+    companies,
+    pipelineStages,
+    addDeal,
+    updateDeal,
+    moveDeal,
+    deleteDeal,
+    addPipelineStage,
+    updatePipelineStage,
+    deletePipelineStage,
+    reorderPipelineStage,
+    restoreTrashItem,
+  } = useData();
   const { push, hasRef } = useNotifications();
+
+  /** O funil é de quem usa: qualquer conta monta as próprias colunas (não é privilégio de ADM). */
+  const canManage = !!user;
 
   const [view, setView] = useState<View>("kanban");
   const [dragId, setDragId] = useState<string | null>(null);
-  const [overStage, setOverStage] = useState<PipelineStatus | null>(null);
-  const [modal, setModal] = useState<Deal | "new" | null>(null);
+  const [overStage, setOverStage] = useState<string | null>(null);
+  const [modal, setModal] = useState<{ deal: Deal | null; stage?: string } | null>(null);
+  const [stageModal, setStageModal] = useState<PipelineStage | "new" | null>(null);
+  const [deletingStage, setDeletingStage] = useState<PipelineStage | null>(null);
+
+  const stages = useMemo(() => [...pipelineStages].sort((a, b) => a.order - b.order), [pipelineStages]);
+  const stageById = useMemo(() => new Map(stages.map((s) => [s.id, s])), [stages]);
+  /** Estágio some da lista (config antiga no navegador) → trata como aberto, pra o negócio não sumir das contas. */
+  const kindOf = (stageId: string) => stageById.get(stageId)?.kind ?? "aberto";
+  const labelOf = (stageId: string) => stageById.get(stageId)?.label ?? stageId;
 
   /* ---------- estatísticas ---------- */
-  const active = deals.filter((d) => !["fechado", "perdido"].includes(d.stage));
+  const active = deals.filter((d) => kindOf(d.stage) === "aberto");
   const totalOpen = active.reduce((a, d) => a + d.value, 0);
-  const forecast = active.reduce((a, d) => a + d.value * pipelineStyle[d.stage].prob, 0);
-  const won = deals.filter((d) => d.stage === "fechado").reduce((a, d) => a + d.value, 0);
-  const wonCount = deals.filter((d) => d.stage === "fechado").length;
-  const lostCount = deals.filter((d) => d.stage === "perdido").length;
+  const forecast = active.reduce((a, d) => a + d.value * (stageById.get(d.stage)?.prob ?? 0), 0);
+  const wonDeals = deals.filter((d) => kindOf(d.stage) === "ganho");
+  const won = wonDeals.reduce((a, d) => a + d.value, 0);
+  const wonCount = wonDeals.length;
+  const lostCount = deals.filter((d) => kindOf(d.stage) === "perdido").length;
   const conv = wonCount + lostCount ? Math.round((wonCount / (wonCount + lostCount)) * 100) : 0;
   const avgTicket = deals.length ? deals.reduce((a, d) => a + d.value, 0) / deals.length : 0;
   const overdueDeals = active.filter((d) => new Date(d.nextActionAt).getTime() < Date.now());
 
   const byStage = useMemo(
-    () => Object.fromEntries(pipelineOrder.map((s) => [s, deals.filter((d) => d.stage === s)])) as Record<PipelineStatus, Deal[]>,
-    [deals],
+    () => Object.fromEntries(stages.map((s) => [s.id, deals.filter((d) => d.stage === s.id)])) as Record<string, Deal[]>,
+    [deals, stages],
   );
 
   // Automação (V2): avisa uma vez por negócio quando a ação vence — sem duplicar a cada re-render.
@@ -76,12 +104,12 @@ export default function PipelinePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deals]);
 
-  function onDrop(stage: PipelineStatus) {
+  function onDrop(stageId: string) {
     if (dragId) {
       const d = deals.find((x) => x.id === dragId);
-      if (d && d.stage !== stage) {
-        moveDeal(dragId, stage, user?.name);
-        const msg = `${d.companyName} → ${t(`pipe.status.${stage}` as DictKey)}`;
+      if (d && d.stage !== stageId) {
+        moveDeal(dragId, stageId, user?.name);
+        const msg = `${d.companyName} → ${labelOf(stageId)}`;
         toast(msg, "success");
         push(msg, "move", d.id);
       }
@@ -90,19 +118,25 @@ export default function PipelinePage() {
     setOverStage(null);
   }
 
-  function changeStage(id: string, stage: PipelineStatus) {
+  function changeStage(id: string, stageId: string) {
     const d = deals.find((x) => x.id === id);
-    if (!d || d.stage === stage) return;
-    moveDeal(id, stage, user?.name);
-    const msg = `${d.companyName} → ${t(`pipe.status.${stage}` as DictKey)}`;
+    if (!d || d.stage === stageId) return;
+    moveDeal(id, stageId, user?.name);
+    const msg = `${d.companyName} → ${labelOf(stageId)}`;
     toast(msg, "success");
     push(msg, "move", id);
   }
 
   function removeDeal(d: Deal) {
     const trashId = deleteDeal(d.id);
-    toast(`${d.companyName} — ${t("common.delete")}`, "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId); toast(t("common.restored"), "success"); } });
+    toast(`${d.companyName}: ${t("common.delete")}`, "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId); toast(t("common.restored"), "success"); } });
     push(`${t("common.delete")}: ${d.companyName}`, "delete", d.id);
+  }
+
+  function removeStage(s: PipelineStage) {
+    setDeletingStage(null);
+    if (deletePipelineStage(s.id)) toast(`Coluna "${s.label}" excluída`, "success");
+    else toast("Mova os negócios dessa coluna antes de excluir", "error");
   }
 
   return (
@@ -116,7 +150,7 @@ export default function PipelinePage() {
               <ViewBtn active={view === "kanban"} onClick={() => setView("kanban")} icon={<LayoutGrid className="h-4 w-4" />} label={t("pipe.view.kanban")} />
               <ViewBtn active={view === "list"} onClick={() => setView("list")} icon={<Rows3 className="h-4 w-4" />} label={t("pipe.view.list")} />
             </div>
-            <button onClick={() => setModal("new")} className={buttonCls("lime", "md")}>
+            <button onClick={() => setModal({ deal: null })} className={buttonCls("lime", "md")}>
               <Plus className="h-4 w-4" /> {t("pipe.add")}
             </button>
           </div>
@@ -142,34 +176,50 @@ export default function PipelinePage() {
       {/* ---------- Visualização ---------- */}
       <div className="mt-4">
         {view === "kanban" ? (
-          <div className="flex gap-3 overflow-x-auto pb-2">
-            {pipelineOrder.map((stage) => {
-              const col = byStage[stage];
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {stages.map((s, i) => {
+              const col = byStage[s.id] ?? [];
               const sum = col.reduce((a, d) => a + d.value, 0);
-              const s = pipelineStyle[stage];
-              const isOver = overStage === stage;
+              const isOver = overStage === s.id;
               return (
-                <div
-                  key={stage}
-                  onDragOver={(e) => { e.preventDefault(); setOverStage(stage); }}
-                  onDragLeave={() => setOverStage((cur) => (cur === stage ? null : cur))}
-                  onDrop={() => onDrop(stage)}
+                <motion.div
+                  layout
+                  key={s.id}
+                  onDragOver={(e) => { e.preventDefault(); setOverStage(s.id); }}
+                  onDragLeave={() => setOverStage((cur) => (cur === s.id ? null : cur))}
+                  onDrop={() => onDrop(s.id)}
                   className={cn(
-                    "flex w-[300px] shrink-0 flex-col rounded-2xl border bg-surface/60 p-3 transition-colors",
+                    "group/col flex flex-col rounded-2xl border bg-surface/60 p-3 transition-colors",
                     isOver ? "border-lime/50 bg-lime/[0.05]" : "border-line-2",
                   )}
                 >
                   <div className="mb-3 px-1">
                     <div className="flex items-center gap-2">
-                      <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", s.dot)} />
-                      <span className="truncate text-[0.9rem] font-medium text-text">{t(`pipe.status.${stage}` as DictKey)}</span>
+                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
+                      <span className="truncate text-[0.9rem] font-medium text-text">{s.label}</span>
                       <span className="shrink-0 rounded-pill bg-surface-3 px-2 py-0.5 text-[0.7rem] text-dim">{col.length}</span>
                     </div>
-                    <div className="mt-1.5 flex items-center justify-between">
-                      <span className="text-[0.78rem] font-medium text-muted">{money(sum, lang)}</span>
-                      <button onClick={() => setModal("new")} className="grid h-7 w-7 place-items-center rounded-lg border border-line-2 bg-surface-2 text-dim transition-colors hover:text-lime-soft hover:border-lime/40" title={t("pipe.add")}>
-                        <Plus className="h-4 w-4" />
-                      </button>
+
+                    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-1 gap-y-1.5">
+                      <span className="truncate text-[0.78rem] font-medium text-muted">{money(sum, lang)}</span>
+                      <div className="flex shrink-0 items-center gap-0.5">
+                        {/* No touch não existe hover: nessas telas os controles ficam sempre à mostra. */}
+                        {canManage && (
+                          <div className="flex items-center gap-0.5 transition-opacity focus-within:opacity-100 lg:opacity-0 lg:group-hover/col:opacity-100">
+                            <ColBtn onClick={() => reorderPipelineStage(s.id, -1)} disabled={i === 0} title="Mover pra esquerda"><ChevronLeft className="h-3.5 w-3.5" /></ColBtn>
+                            <ColBtn onClick={() => reorderPipelineStage(s.id, 1)} disabled={i === stages.length - 1} title="Mover pra direita"><ChevronRight className="h-3.5 w-3.5" /></ColBtn>
+                            <ColBtn onClick={() => setStageModal(s)} title="Editar coluna"><Pencil className="h-3 w-3" /></ColBtn>
+                            <ColBtn onClick={() => setDeletingStage(s)} title="Excluir coluna" danger><Trash2 className="h-3 w-3" /></ColBtn>
+                          </div>
+                        )}
+                        <button
+                          onClick={() => setModal({ deal: null, stage: s.id })}
+                          className="grid h-7 w-7 place-items-center rounded-lg border border-line-2 bg-surface-2 text-dim transition-colors hover:border-lime/40 hover:text-lime-soft"
+                          title={t("pipe.add")}
+                        >
+                          <Plus className="h-4 w-4" />
+                        </button>
+                      </div>
                     </div>
                   </div>
 
@@ -184,44 +234,93 @@ export default function PipelinePage() {
                           <DealCard
                             key={d.id}
                             deal={d}
+                            open={s.kind === "aberto"}
                             onDragStart={() => setDragId(d.id)}
                             onDragEnd={() => { setDragId(null); setOverStage(null); }}
                             dragging={dragId === d.id}
-                            onEdit={() => setModal(d)}
+                            onEdit={() => setModal({ deal: d })}
                             onDelete={() => removeDeal(d)}
                           />
                         ))}
                       </AnimatePresence>
                     )}
                   </div>
-                </div>
+                </motion.div>
               );
             })}
+
+            {canManage && (
+              <motion.button
+                layout
+                onClick={() => setStageModal("new")}
+                className="grid min-h-[140px] place-items-center rounded-2xl border border-dashed border-line-2 bg-surface/30 p-3 text-[0.82rem] text-dim transition-colors hover:border-lime/40 hover:text-lime-soft"
+              >
+                <span className="inline-flex flex-col items-center gap-1.5">
+                  <Columns3 className="h-5 w-5" />
+                  Nova coluna
+                </span>
+              </motion.button>
+            )}
           </div>
         ) : (
-          <ListView deals={deals} onEdit={(d) => setModal(d)} onDelete={removeDeal} onStageChange={changeStage} />
+          <ListView deals={deals} stages={stages} onEdit={(d) => setModal({ deal: d })} onDelete={removeDeal} onStageChange={changeStage} />
         )}
       </div>
 
       <AnimatePresence>
         {modal && (
           <DealModal
-            deal={modal === "new" ? null : modal}
+            deal={modal.deal}
+            initialStage={modal.stage}
+            stages={stages}
             companies={companies}
             onClose={() => setModal(null)}
             onSave={(data) => {
-              if (modal === "new") {
+              if (!modal.deal) {
                 const d = addDeal(data);
                 toast(`${t("pipe.newDeal")} ✓`, "success");
                 push(`${t("pipe.newDeal")}: ${d.companyName}`, "create", d.id);
               } else {
-                const prevStage = modal.stage;
-                updateDeal(modal.id, { ...data, updatedBy: user?.name });
+                const prevStage = modal.deal.stage;
+                updateDeal(modal.deal.id, { ...data, updatedBy: user?.name });
                 toast(`${t("common.edit")} ✓`, "success");
-                if (data.stage !== prevStage) push(`${data.companyName} → ${t(`pipe.status.${data.stage}` as DictKey)}`, "move", modal.id);
+                if (data.stage !== prevStage) push(`${data.companyName} → ${labelOf(data.stage)}`, "move", modal.deal.id);
               }
               setModal(null);
             }}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {stageModal && (
+          <StageModal
+            stage={stageModal === "new" ? null : stageModal}
+            onClose={() => setStageModal(null)}
+            onSave={(data) => {
+              if (stageModal === "new") {
+                addPipelineStage(data);
+                toast(`Coluna "${data.label}" criada`, "success");
+              } else {
+                updatePipelineStage(stageModal.id, data);
+                toast(`${t("common.edit")} ✓`, "success");
+              }
+              setStageModal(null);
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {deletingStage && (
+          <ConfirmDialog
+            title="Excluir coluna"
+            description={`${deletingStage.label} — os negócios precisam ser movidos antes.`}
+            confirmLabel={t("common.delete")}
+            cancelLabel={t("common.cancel")}
+            danger
+            onConfirm={() => removeStage(deletingStage)}
+            onCancel={() => setDeletingStage(null)}
           />
         )}
       </AnimatePresence>
@@ -245,12 +344,29 @@ function ViewBtn({ active, onClick, icon, label }: { active: boolean; onClick: (
   );
 }
 
+/* ---------------- Botãozinho de gestão da coluna ---------------- */
+function ColBtn({ children, onClick, title, disabled, danger }: { children: React.ReactNode; onClick: () => void; title: string; disabled?: boolean; danger?: boolean }) {
+  return (
+    <button
+      onClick={onClick}
+      title={title}
+      disabled={disabled}
+      className={cn(
+        "grid h-7 w-7 place-items-center rounded-lg border border-line-2 bg-surface-2 text-dim transition-colors",
+        disabled ? "cursor-not-allowed opacity-30" : danger ? "hover:border-rose-500/40 hover:text-rose-300" : "hover:border-lime/40 hover:text-lime-soft",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
 /* ---------------- Card (Kanban) ---------------- */
-function DealCard({ deal: d, onDragStart, onDragEnd, dragging, onEdit, onDelete }: {
-  deal: Deal; onDragStart: () => void; onDragEnd: () => void; dragging: boolean; onEdit: () => void; onDelete: () => void;
+function DealCard({ deal: d, open, onDragStart, onDragEnd, dragging, onEdit, onDelete }: {
+  deal: Deal; open: boolean; onDragStart: () => void; onDragEnd: () => void; dragging: boolean; onEdit: () => void; onDelete: () => void;
 }) {
   const { t, lang } = useI18n();
-  const late = !["fechado", "perdido"].includes(d.stage) && new Date(d.nextActionAt).getTime() < Date.now();
+  const late = open && new Date(d.nextActionAt).getTime() < Date.now();
   return (
     <motion.div
       layout
@@ -307,16 +423,18 @@ function DealCard({ deal: d, onDragStart, onDragEnd, dragging, onEdit, onDelete 
 /* ---------------- Visualização em Lista (CRM profissional) ---------------- */
 function ListView({
   deals,
+  stages,
   onEdit,
   onDelete,
   onStageChange,
 }: {
   deals: Deal[];
+  stages: PipelineStage[];
   onEdit: (d: Deal) => void;
   onDelete: (d: Deal) => void;
-  onStageChange: (id: string, stage: PipelineStatus) => void;
+  onStageChange: (id: string, stage: string) => void;
 }) {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const [sortKey, setSortKey] = useState<"value" | "updated">("updated");
 
   const sorted = useMemo(
@@ -340,7 +458,7 @@ function ListView({
       </div>
       <div className="divide-y divide-line-2 bg-surface">
         {sorted.map((d) => (
-          <ListRow key={d.id} deal={d} onEdit={() => onEdit(d)} onDelete={() => onDelete(d)} onStageChange={onStageChange} />
+          <ListRow key={d.id} deal={d} stages={stages} onEdit={() => onEdit(d)} onDelete={() => onDelete(d)} onStageChange={onStageChange} />
         ))}
         {sorted.length === 0 && <div className="p-8 text-center text-[0.82rem] text-dim">{t("common.empty")}</div>}
       </div>
@@ -350,17 +468,19 @@ function ListView({
 
 function ListRow({
   deal: d,
+  stages,
   onEdit,
   onDelete,
   onStageChange,
 }: {
   deal: Deal;
+  stages: PipelineStage[];
   onEdit: () => void;
   onDelete: () => void;
-  onStageChange: (id: string, stage: PipelineStatus) => void;
+  onStageChange: (id: string, stage: string) => void;
 }) {
   const { t, lang } = useI18n();
-  const late = !["fechado", "perdido"].includes(d.stage) && new Date(d.nextActionAt).getTime() < Date.now();
+  const late = (stages.find((s) => s.id === d.stage)?.kind ?? "aberto") === "aberto" && new Date(d.nextActionAt).getTime() < Date.now();
   return (
     <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 px-4 py-3.5 text-[0.82rem] md:grid-cols-[1.7fr_0.9fr_1.3fr_0.9fr_1.6fr_0.8fr_auto] md:items-center md:gap-3">
       <div className="col-span-2 min-w-0 md:col-span-1">
@@ -379,11 +499,11 @@ function ListRow({
       <div className="font-medium text-lime-soft md:font-normal">{money(d.value, lang)}</div>
       <select
         value={d.stage}
-        onChange={(e) => onStageChange(d.id, e.target.value as PipelineStatus)}
+        onChange={(e) => onStageChange(d.id, e.target.value)}
         className="w-full rounded-lg border border-line-2 bg-surface-2 px-2 py-1.5 text-[0.76rem] text-text outline-none transition-colors focus:border-lime"
       >
-        {pipelineOrder.map((s) => (
-          <option key={s} value={s}>{t(`pipe.status.${s}` as DictKey)}</option>
+        {stages.map((s) => (
+          <option key={s.id} value={s.id}>{s.label}</option>
         ))}
       </select>
       <div className="truncate text-muted">{d.owner}</div>
@@ -400,20 +520,21 @@ function ListRow({
   );
 }
 
-/* ---------------- Notificações ---------------- */
-/* ---------------- Modal criar/editar ---------------- */
-function DealModal({ deal, companies, onClose, onSave }: {
+/* ---------------- Modal criar/editar negócio ---------------- */
+function DealModal({ deal, initialStage, stages, companies, onClose, onSave }: {
   deal: Deal | null;
+  initialStage?: string;
+  stages: PipelineStage[];
   companies: { id: string; name: string }[];
   onClose: () => void;
-  onSave: (d: { companyId: string; companyName: string; value: number; owner: string; nextAction: string; stage: PipelineStatus; opportunityTitle?: string; tags?: string[] }) => void;
+  onSave: (d: { companyId: string; companyName: string; value: number; owner: string; nextAction: string; stage: string; opportunityTitle?: string; tags?: string[] }) => void;
 }) {
   const { t } = useI18n();
   const [companyId, setCompanyId] = useState(deal?.companyId ?? companies[0]?.id ?? "");
   const [value, setValue] = useState(String(deal?.value ?? ""));
   const [owner, setOwner] = useState(deal?.owner ?? "Ana Costa");
   const [nextAction, setNextAction] = useState(deal?.nextAction ?? "");
-  const [stage, setStage] = useState<PipelineStatus>(deal?.stage ?? "nao_contatada");
+  const [stage, setStage] = useState(deal?.stage ?? initialStage ?? stages[0]?.id ?? "");
   const [oppTitle, setOppTitle] = useState(deal?.opportunityTitle ?? "");
   const [tags, setTags] = useState<string[]>(deal?.tags ?? []);
 
@@ -441,8 +562,8 @@ function DealModal({ deal, companies, onClose, onSave }: {
           <div className="grid grid-cols-2 gap-4">
             <Field label={t("pipe.value")}><Input type="number" min={0} value={value} onChange={(e) => setValue(e.target.value)} placeholder="0" /></Field>
             <Field label={t("common.status")}>
-              <Select value={stage} onChange={(e) => setStage(e.target.value as PipelineStatus)}>
-                {pipelineOrder.map((s) => <option key={s} value={s}>{t(`pipe.status.${s}` as DictKey)}</option>)}
+              <Select value={stage} onChange={(e) => setStage(e.target.value)}>
+                {stages.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
               </Select>
             </Field>
           </div>
@@ -453,6 +574,78 @@ function DealModal({ deal, companies, onClose, onSave }: {
           </Field>
           <div className="flex gap-2">
             <button type="submit" className={buttonCls("lime", "md")}><Plus className="h-4 w-4" /> {t("common.save")}</button>
+            <button type="button" onClick={onClose} className={buttonCls("ghost", "md")}>{t("common.cancel")}</button>
+          </div>
+        </form>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+/* ---------------- Modal criar/editar coluna do funil ---------------- */
+function StageModal({ stage, onClose, onSave }: {
+  stage: PipelineStage | null;
+  onClose: () => void;
+  onSave: (data: Omit<PipelineStage, "id" | "order">) => void;
+}) {
+  const { t } = useI18n();
+  const toast = useToast();
+  const [label, setLabel] = useState(stage?.label ?? "");
+  const [color, setColor] = useState(stage?.color ?? stageColors[1]);
+  const [kind, setKind] = useState<PipelineStage["kind"]>(stage?.kind ?? "aberto");
+  const [prob, setProb] = useState(String(Math.round((stage?.prob ?? 0.3) * 100)));
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!label.trim()) return toast("Dê um nome pra coluna", "error");
+    // Ganho/perdido têm probabilidade fixa — só o estágio aberto entra no forecast com peso próprio.
+    const p = kind === "ganho" ? 1 : kind === "perdido" ? 0 : Math.min(100, Math.max(0, Number(prob) || 0)) / 100;
+    onSave({ label: label.trim(), color, kind, prob: p });
+  }
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} className="fixed inset-0 z-[150] grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
+      <motion.div initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96 }} onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl border border-line-2 bg-surface p-6 shadow-card">
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="display text-xl text-text">{stage ? "Editar coluna" : "Nova coluna"}</h3>
+          <button onClick={onClose} className="text-dim hover:text-text"><X className="h-5 w-5" /></button>
+        </div>
+        <form onSubmit={submit} className="space-y-4">
+          <Field label="Nome da coluna">
+            <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Ex: Visita técnica agendada" autoFocus />
+          </Field>
+
+          <Field label="Cor">
+            <div className="flex flex-wrap gap-2">
+              {stageColors.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setColor(c)}
+                  className={cn("h-8 w-8 rounded-lg transition-transform", color === c ? "scale-110 ring-2 ring-offset-2 ring-offset-surface" : "hover:scale-105")}
+                  style={{ background: c, ...(color === c ? { boxShadow: `0 0 0 2px ${c}` } : {}) }}
+                  title={c}
+                />
+              ))}
+            </div>
+          </Field>
+
+          <Field label="Tipo de estágio" hint="Define como a coluna entra nas estatísticas do funil.">
+            <Select value={kind} onChange={(e) => setKind(e.target.value as PipelineStage["kind"])}>
+              <option value="aberto">Em aberto (negócio ainda rolando)</option>
+              <option value="ganho">Ganho (negócio fechado)</option>
+              <option value="perdido">Perdido</option>
+            </Select>
+          </Field>
+
+          {kind === "aberto" && (
+            <Field label="Chance de fechar (%)" hint="Peso desse estágio no forecast — quanto mais adiantado no funil, maior.">
+              <Input type="number" min={0} max={100} value={prob} onChange={(e) => setProb(e.target.value)} />
+            </Field>
+          )}
+
+          <div className="flex gap-2">
+            <button type="submit" className={buttonCls("lime", "md")}>{t("common.save")}</button>
             <button type="button" onClick={onClose} className={buttonCls("ghost", "md")}>{t("common.cancel")}</button>
           </div>
         </form>

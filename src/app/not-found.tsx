@@ -12,7 +12,7 @@ export default function NotFound() {
           Este ativo não está no mapa. A página que você procura não existe ou foi movida.
         </p>
         <Link
-          href="/dashboard"
+          href="/inicio"
           className="mt-7 inline-flex items-center justify-center rounded-pill bg-lime px-5 py-2.5 text-[0.92rem] font-semibold text-lime-ink transition-transform hover:-translate-y-0.5"
         >
           Voltar ao sistema

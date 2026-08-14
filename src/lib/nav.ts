@@ -1,6 +1,5 @@
 import {
   Home,
-  LayoutDashboard,
   PlusCircle,
   FolderKanban,
   Microscope,
@@ -47,13 +46,8 @@ export const navItems: NavItem[] = [
     icon: Home,
     roles: ["buyer", "seller", "admin"],
   },
-  {
-    href: "/dashboard",
-    labelKey: "nav.dashboard",
-    sectionKey: "nav.section.operacao",
-    icon: LayoutDashboard,
-    roles: ["admin"],
-  },
+  /* Não existe mais página de Dashboard separada: o painel do ADM vive dentro do Início,
+     igual ao painel de mercado que o resto dos usuários já via lá. */
   {
     href: "/mercado",
     labelKey: "nav.marketplace",

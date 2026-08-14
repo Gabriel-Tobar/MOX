@@ -12,7 +12,9 @@ import { useData } from "@/lib/store";
 import { timeAgo, cn } from "@/lib/utils";
 
 /**
- * Botão flutuante de Suporte MOX — canto inferior direito, visível pra buyer/seller.
+ * Botão flutuante de Suporte MOX — canto inferior direito, visível pra qualquer conta logada,
+ * inclusive ADM (a equipe interna usa a própria conta pra registrar problema do sistema; esses
+ * chamados aparecem marcados como "Interno" em /suporte).
  * Abre a thread mais recente do usuário (ou um formulário novo). ADM responde em /suporte.
  * `SupportMessage.from` já suporta "ai" — quando a IA de suporte entrar, ela só precisa
  * chamar `replySupportTicket(ticketId, body, "MIE", "ai")`, sem mudar nada aqui.
@@ -41,7 +43,7 @@ export function SupportWidget() {
     return [...mine].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())[0];
   }, [supportTickets, user]);
 
-  if (!user || user.role === "admin") return null;
+  if (!user) return null;
 
   function startTicket(e: React.FormEvent) {
     e.preventDefault();

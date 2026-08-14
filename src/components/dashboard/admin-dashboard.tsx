@@ -29,10 +29,11 @@ import { stageOrder } from "@/lib/meta";
 import { compact, money, timeAgo, cn } from "@/lib/utils";
 import type { DictKey } from "@/lib/i18n/dictionaries";
 
-export function AdminDashboard() {
+/** `embedded`: renderizado dentro do Início (que já tem o próprio cabeçalho), sem PageHeader próprio. */
+export function AdminDashboard({ embedded }: { embedded?: boolean } = {}) {
   const { user } = useAuth();
   const { t, lang } = useI18n();
-  const { opportunities, projects, deals, closures } = useData();
+  const { opportunities, projects, deals, pipelineStages, closures } = useData();
   const canCreate = user?.role === "admin";
 
   /* ---------- KPIs (blueprint) ---------- */
@@ -83,24 +84,26 @@ export function AdminDashboard() {
       acc[d.stage] = (acc[d.stage] ?? 0) + 1;
       return acc;
     }, {}),
-  ).map(([label, value]) => ({ label: t(`pipe.status.${label}` as DictKey).split(" ")[0], value }));
+  ).map(([id, value]) => ({ label: (pipelineStages.find((s) => s.id === id)?.label ?? id).split(" ")[0], value }));
 
   const lastUpdate = [...opportunities, ...deals].map((x) => x.updatedAt).sort().reverse()[0] ?? new Date().toISOString();
   const nextActions = [...activeDeals].sort((a, b) => new Date(a.nextActionAt).getTime() - new Date(b.nextActionAt).getTime());
 
   return (
     <div>
-      <PageHeader
-        title={t("nav.dashboard")}
-        subtitle={t("dash.subtitle")}
-        actions={
-          canCreate && (
-            <Link href="/oportunidade" className={buttonCls("lime", "md")}>
-              <PlusCircle className="h-4 w-4" /> {t("nav.opportunity")}
-            </Link>
-          )
-        }
-      />
+      {!embedded && (
+        <PageHeader
+          title={t("nav.dashboard")}
+          subtitle={t("dash.subtitle")}
+          actions={
+            canCreate && (
+              <Link href="/oportunidade" className={buttonCls("lime", "md")}>
+                <PlusCircle className="h-4 w-4" /> {t("nav.opportunity")}
+              </Link>
+            )
+          }
+        />
+      )}
 
       <div className="mb-4">
         <Timestamps createdAt={lastUpdate} updatedAt={lastUpdate} compact />

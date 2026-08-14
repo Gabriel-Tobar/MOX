@@ -46,16 +46,22 @@ export type LeadStage =
   | "fechado"
   | "perdido";
 
-/** Status de uma EMPRESA dentro do pipeline (Módulo 6 do blueprint). */
-export type PipelineStatus =
-  | "nao_contatada"
-  | "contato"
-  | "interessada"
-  | "solicitou"
-  | "proposta"
-  | "negociacao"
-  | "fechado"
-  | "perdido";
+/**
+ * Estágio do pipeline comercial (Módulo 6 do blueprint) — configurável por quem usa
+ * (cada empresa organiza o funil do jeito que faz sentido pra ela). `kind` é o que
+ * o app usa pra saber se o estágio conta como aberto/ganho/perdido nas estatísticas,
+ * independente do `id` ou do rótulo escolhido.
+ */
+export interface PipelineStage {
+  id: string;
+  label: string;
+  /** Cor em hex — desenhada via `style` (opacidade calculada), não classe Tailwind, pra suportar cor dinâmica. */
+  color: string;
+  kind: "aberto" | "ganho" | "perdido";
+  /** Probabilidade de fechamento (0-1) usada no forecast do funil. */
+  prob: number;
+  order: number;
+}
 
 export type MaterialFamily =
   | "solar"
@@ -221,7 +227,8 @@ export interface Deal {
   opportunityId?: string;
   opportunityTitle?: string;
   projectId?: string;
-  stage: PipelineStatus;
+  /** Aponta pro `id` de um `PipelineStage` (lista configurável, ver `pipelineStages` no store). */
+  stage: string;
   value: number;
   owner: string;
   nextAction: string;
@@ -323,6 +330,11 @@ export interface AdminTask {
   title: string;
   description?: string;
   assignee: string;
+  /**
+   * Nomes de gente da Equipe interna citada com "@" no texto da tarefa.
+   * Quem é citado passa a ver a tarefa no próprio quadro, junto com o responsável.
+   */
+  mentions?: string[];
   status: TaskStatus;
   dueAt?: string;
   createdAt: string;

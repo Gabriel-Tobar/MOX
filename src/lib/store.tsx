@@ -19,7 +19,7 @@ import type {
   Deal,
   InternalStaffMember,
   Opportunity,
-  PipelineStatus,
+  PipelineStage,
   Project,
   ProjectFile,
   SupportMessage,
@@ -83,10 +83,22 @@ const seedInternalStaff: InternalStaffMember[] = [
     name: "Gabriel Tobar",
     email: "contato@mox.com",
     cargo: "Fundador & Desenvolvedor",
-    permissions: { pages: ["/inicio", "/dashboard", "/mercado", "/oportunidade", "/empresas", "/tarefas", "/suporte"] },
+    permissions: { pages: ["/inicio", "/mercado", "/oportunidade", "/empresas", "/tarefas", "/suporte"] },
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   },
+];
+
+/** Seed dos estágios do Pipeline — a partir daqui é 100% editável por quem usa (renomear, recolorir, criar, excluir, reordenar). */
+const seedPipelineStages: PipelineStage[] = [
+  { id: "nao_contatada", label: "Não contatada", color: "#8B93A7", kind: "aberto", prob: 0.05, order: 0 },
+  { id: "contato", label: "Contato realizado", color: "#38BDF8", kind: "aberto", prob: 0.15, order: 1 },
+  { id: "interessada", label: "Interessada", color: "#22D3EE", kind: "aberto", prob: 0.3, order: 2 },
+  { id: "solicitou", label: "Solicitou informações", color: "#A78BFA", kind: "aberto", prob: 0.45, order: 3 },
+  { id: "proposta", label: "Proposta enviada", color: "#FBBF24", kind: "aberto", prob: 0.65, order: 4 },
+  { id: "negociacao", label: "Negociação", color: "#84CC16", kind: "aberto", prob: 0.8, order: 5 },
+  { id: "fechado", label: "Fechado", color: "#34D399", kind: "ganho", prob: 1, order: 6 },
+  { id: "perdido", label: "Perdido", color: "#FB7185", kind: "perdido", prob: 0, order: 7 },
 ];
 
 interface StoreCtx {
@@ -94,6 +106,8 @@ interface StoreCtx {
   projects: Project[];
   deals: Deal[];
   companies: Company[];
+  /** Estágios do Pipeline/CRM — lista configurável (ver `addPipelineStage`/`updatePipelineStage`/`deletePipelineStage`/`reorderPipelineStage`). */
+  pipelineStages: PipelineStage[];
 
   addOpportunityWithProject: (input: NewOpportunityInput) => {
     opportunity: Opportunity;
@@ -111,8 +125,14 @@ interface StoreCtx {
 
   addDeal: (input: NewDealInput) => Deal;
   updateDeal: (id: string, patch: Partial<Deal>) => void;
-  moveDeal: (id: string, stage: PipelineStatus, updatedBy?: string) => void;
+  moveDeal: (id: string, stage: string, updatedBy?: string) => void;
   deleteDeal: (id: string) => string;
+  addPipelineStage: (input: Omit<PipelineStage, "id" | "order">) => PipelineStage;
+  updatePipelineStage: (id: string, patch: Partial<Omit<PipelineStage, "id">>) => void;
+  /** Bloqueia (retorna `false`) se algum negócio ainda estiver nesse estágio — evita perder o histórico do card silenciosamente. */
+  deletePipelineStage: (id: string) => boolean;
+  /** Move um estágio uma posição pra frente (`dir: 1`) ou pra trás (`dir: -1`) na ordem das colunas. */
+  reorderPipelineStage: (id: string, dir: 1 | -1) => void;
   /** Favoritar ou entrar em contato com um ativo qualifica o comprador direto no Pipeline do vendedor — cria o Deal se não existir, ou só marca a tag se já existir. */
   registerOpportunityInterest: (input: {
     opportunity: Opportunity;
@@ -256,7 +276,7 @@ export interface NewDealInput {
   value: number;
   owner: string;
   nextAction: string;
-  stage: PipelineStatus;
+  stage: string;
   opportunityId?: string;
   opportunityTitle?: string;
   projectId?: string;
@@ -269,6 +289,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [opportunities, setOpportunities] = useState<Opportunity[]>(seedOpps);
   const [projects, setProjects] = useState<Project[]>(seedProjects);
   const [deals, setDeals] = useState<Deal[]>(seedDeals);
+  const [pipelineStages, setPipelineStages] = useState<PipelineStage[]>(seedPipelineStages);
   const [companies, setCompanies] = useState<Company[]>(seedCompanies);
   const [closures, setClosures] = useState<Closure[]>(seedClosures);
   const [tasks, setTasks] = useState<AdminTask[]>(seedTasks);
@@ -300,6 +321,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         if (s.opportunities) setOpportunities(s.opportunities);
         if (s.projects) setProjects(s.projects);
         if (s.deals) setDeals(s.deals);
+        if (s.pipelineStages) setPipelineStages(s.pipelineStages);
         if (s.companies) setCompanies(s.companies);
         if (s.closures) setClosures(s.closures);
         if (s.tasks) setTasks(s.tasks);
@@ -330,6 +352,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         if (s.opportunities) setOpportunities(s.opportunities);
         if (s.projects) setProjects(s.projects);
         if (s.deals) setDeals(s.deals);
+        if (s.pipelineStages) setPipelineStages(s.pipelineStages);
         if (s.companies) setCompanies(s.companies);
         if (s.closures) setClosures(s.closures);
         if (s.tasks) setTasks(s.tasks);
@@ -358,12 +381,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.setItem(
         STORE_KEY,
-        JSON.stringify({ opportunities, projects, deals, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, supportTickets, comingSoon }),
+        JSON.stringify({ opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, supportTickets, comingSoon }),
       );
     } catch {
       /* localStorage cheio (ex.: muitas imagens de banner em base64) — ignora, estado em memória segue válido */
     }
-  }, [hydrated, opportunities, projects, deals, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, supportTickets, comingSoon]);
+  }, [hydrated, opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, supportTickets, comingSoon]);
 
   const value = useMemo<StoreCtx>(() => {
     const mkTimeline = (label: string): TimelineEvent[] => [
@@ -381,6 +404,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       opportunities,
       projects,
       deals,
+      pipelineStages,
       companies,
 
       addOpportunityWithProject(input) {
@@ -603,7 +627,35 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         return item ? pushTrash("deal", item) : "";
       },
 
+      addPipelineStage(input) {
+        const stage: PipelineStage = { ...input, id: uid(), order: pipelineStages.length };
+        setPipelineStages((l) => [...l, stage]);
+        return stage;
+      },
+
+      updatePipelineStage(id, patch) {
+        setPipelineStages((l) => l.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+      },
+
+      deletePipelineStage(id) {
+        if (deals.some((d) => d.stage === id)) return false;
+        setPipelineStages((l) => l.filter((s) => s.id !== id).map((s, i) => ({ ...s, order: i })));
+        return true;
+      },
+
+      reorderPipelineStage(id, dir) {
+        setPipelineStages((l) => {
+          const ordered = [...l].sort((a, b) => a.order - b.order);
+          const i = ordered.findIndex((s) => s.id === id);
+          const j = i + dir;
+          if (i < 0 || j < 0 || j >= ordered.length) return l;
+          [ordered[i], ordered[j]] = [ordered[j], ordered[i]];
+          return ordered.map((s, idx) => ({ ...s, order: idx }));
+        });
+      },
+
       registerOpportunityInterest({ opportunity, companyId, companyName, kind }) {
+        const defaultStage = pipelineStages.find((s) => s.kind === "aberto")?.id ?? pipelineStages[0]?.id ?? "";
         setDeals((l) => {
           const existing = l.find((d) => d.companyId === companyId && d.opportunityId === opportunity.id);
           const ts = now();
@@ -620,10 +672,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             companyName,
             opportunityId: opportunity.id,
             opportunityTitle: opportunity.title,
-            stage: "contato",
+            stage: defaultStage,
             value: opportunity.estValue,
             owner: opportunity.ownerName,
-            nextAction: kind === "contato" ? "Retornar contato — comprador chamou no WhatsApp" : "Avaliar comprador que favoritou o ativo",
+            nextAction: kind === "contato" ? "Retornar contato: comprador chamou no WhatsApp" : "Avaliar comprador que favoritou o ativo",
             nextActionAt: ts,
             tags: [kind],
             updatedBy: opportunity.ownerName,
@@ -949,7 +1001,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         setComingSoon({ ...patch, updatedAt: now() });
       },
     };
-  }, [opportunities, projects, deals, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, supportTickets, trash, comingSoon]);
+  }, [opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, supportTickets, trash, comingSoon]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -228,30 +228,34 @@ body {
   background-size: 22px 22px;
 }
 
-/* ---------- Fundo ondulado da tela de login (estilo LP institucional) ---------- */
-.login-waves {
+/* ---------- Fundo da tela de login: sóbrio, estático, sem enfeite ---------- */
+.login-bg {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   background-color: rgb(var(--bg));
   background-image:
-    radial-gradient(ellipse 70% 60% at 15% 8%, rgb(var(--accent) / 0.16), transparent 60%),
-    radial-gradient(ellipse 60% 55% at 88% 92%, rgb(var(--accent-soft) / 0.12), transparent 65%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 150'%3E%3Cpath d='M0 30 C37.5 5 112.5 5 150 30 C187.5 55 262.5 55 300 30' fill='none' stroke='rgba(45,212,168,0.35)' stroke-width='1.5'/%3E%3Cpath d='M0 75 C37.5 100 112.5 100 150 75 C187.5 50 262.5 50 300 75' fill='none' stroke='rgba(45,212,168,0.2)' stroke-width='1.5'/%3E%3Cpath d='M0 120 C37.5 95 112.5 95 150 120 C187.5 145 262.5 145 300 120' fill='none' stroke='rgba(45,212,168,0.28)' stroke-width='1.5'/%3E%3C/svg%3E");
-  background-repeat: no-repeat, no-repeat, repeat;
-  background-size: auto, auto, 300px 150px;
-  animation: login-waves-drift 42s linear infinite;
+    radial-gradient(ellipse 90% 70% at 78% -10%, rgb(var(--accent) / 0.1), transparent 62%),
+    radial-gradient(ellipse 70% 60% at 8% 108%, rgb(var(--accent-soft) / 0.07), transparent 62%),
+    linear-gradient(rgb(var(--grid-line) / 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--grid-line) / 0.055) 1px, transparent 1px);
+  background-repeat: no-repeat, no-repeat, repeat, repeat;
+  background-size: auto, auto, 68px 68px, 68px 68px;
 }
-.light .login-waves {
+/* véu que apaga a grade nas bordas, pra ela não terminar cortada na tela */
+.login-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 78% 68% at 50% 45%, transparent 25%, rgb(var(--bg) / 0.92) 100%);
+}
+.light .login-bg {
   background-image:
-    radial-gradient(ellipse 70% 60% at 15% 8%, rgb(var(--accent-soft) / 0.12), transparent 60%),
-    radial-gradient(ellipse 60% 55% at 88% 92%, rgb(var(--accent) / 0.1), transparent 65%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 150'%3E%3Cpath d='M0 30 C37.5 5 112.5 5 150 30 C187.5 55 262.5 55 300 30' fill='none' stroke='rgba(13,148,120,0.22)' stroke-width='1.5'/%3E%3Cpath d='M0 75 C37.5 100 112.5 100 150 75 C187.5 50 262.5 50 300 75' fill='none' stroke='rgba(13,148,120,0.13)' stroke-width='1.5'/%3E%3Cpath d='M0 120 C37.5 95 112.5 95 150 120 C187.5 145 262.5 145 300 120' fill='none' stroke='rgba(13,148,120,0.18)' stroke-width='1.5'/%3E%3C/svg%3E");
-}
-@keyframes login-waves-drift {
-  from { background-position: 0 0, 0 0, 0 0; }
-  to { background-position: 0 0, 0 0, -300px 0; }
+    radial-gradient(ellipse 90% 70% at 78% -10%, rgb(var(--accent) / 0.07), transparent 62%),
+    radial-gradient(ellipse 70% 60% at 8% 108%, rgb(var(--accent-soft) / 0.05), transparent 62%),
+    linear-gradient(rgb(var(--grid-line) / 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--grid-line) / 0.09) 1px, transparent 1px);
 }
 
 @media (prefers-reduced-motion: reduce) {

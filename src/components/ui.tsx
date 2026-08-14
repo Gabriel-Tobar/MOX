@@ -92,10 +92,15 @@ export function Badge({
   children,
   className,
   dot,
+  style,
+  dotStyle,
 }: {
   children: React.ReactNode;
   className?: string;
   dot?: string;
+  /** Pra cor dinâmica (hex vindo de dado, não de classe Tailwind) — ex.: estágios de pipeline configuráveis. */
+  style?: React.CSSProperties;
+  dotStyle?: React.CSSProperties;
 }) {
   return (
     <span
@@ -103,8 +108,9 @@ export function Badge({
         "inline-flex items-center gap-1.5 rounded-pill px-2.5 py-1 text-[0.72rem] font-medium ring-1 ring-inset",
         className,
       )}
+      style={style}
     >
-      {dot && <i className={cn("h-1.5 w-1.5 rounded-full", dot)} />}
+      {(dot || dotStyle) && <i className={cn("h-1.5 w-1.5 rounded-full", dot)} style={dotStyle} />}
       {children}
     </span>
   );

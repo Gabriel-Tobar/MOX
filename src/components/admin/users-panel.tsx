@@ -2,15 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { BadgeCheck, Ban, FlaskConical, PauseCircle, Pencil, Receipt, Search, ShieldAlert, Trash2, UserCog, X } from "lucide-react";
+import { BadgeCheck, Ban, FlaskConical, PauseCircle, Pencil, Receipt, Search, ShieldAlert, Trash2, UserCog, UserPlus, Users2, X } from "lucide-react";
 import { Avatar, Badge, ConfirmDialog, Field, Input, Select, Textarea, buttonCls } from "@/components/ui";
 import { EmptyState } from "@/components/common";
+import { InternalStaffModal } from "@/components/admin/internal-staff-panel";
 import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
+import { useData } from "@/lib/store";
 import { cn, timeAgo } from "@/lib/utils";
 import type { DictKey } from "@/lib/i18n/dictionaries";
-import type { AccountStatus, ProfileVisibility, Role, UserProfile } from "@/lib/types";
+import type { AccountStatus, InternalStaffMember, ProfileVisibility, Role, UserProfile } from "@/lib/types";
 
 const roleTone: Record<Role, string> = {
   admin: "bg-lime/10 text-lime-soft ring-lime/25",
@@ -49,6 +51,24 @@ export function UsersPanel() {
   const [savingId, setSavingId] = useState<string | null>(null);
   const [editing, setEditing] = useState<UserProfile | null>(null);
   const [expelling, setExpelling] = useState<UserProfile | null>(null);
+  /** Promover conta pra Equipe interna (ou editar o cargo/páginas de quem já está). */
+  const { internalStaff, deleteInternalStaff, teamMembers } = useData();
+  const [staffModal, setStaffModal] = useState<
+    { member: InternalStaffMember | null; prefill?: { name: string; email: string; avatarUrl?: string } } | null
+  >(null);
+  const staffByEmail = useMemo(
+    () => new Map(internalStaff.map((m) => [m.email.toLowerCase(), m])),
+    [internalStaff],
+  );
+
+  /** Modo demo: as "contas" disponíveis são o próprio ADM logado + as pessoas cadastradas nas empresas. */
+  const demoPeople = useMemo(() => {
+    const list = teamMembers.map((m) => ({ name: m.name, email: m.email, cargo: m.role }));
+    if (user && !list.some((x) => x.email.toLowerCase() === user.email.toLowerCase())) {
+      list.unshift({ name: user.name, email: user.email, cargo: "Administrador" });
+    }
+    return list;
+  }, [teamMembers, user]);
 
   useEffect(() => {
     if (!supabaseEnabled) {
@@ -102,14 +122,80 @@ export function UsersPanel() {
     }
   }
 
+  // Sem backend real não existe lista de contas de verdade — mas dá pra montar a Equipe interna
+  // a partir das pessoas cadastradas nas empresas, que é o que essa tela precisa oferecer.
   if (!supabaseEnabled) {
     return (
-      <div className="card-surface mt-4 flex items-start gap-3 p-5">
-        <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
-        <div>
-          <p className="text-[0.88rem] font-medium text-text">{t("users.demo.title")}</p>
-          <p className="mt-1 text-[0.82rem] text-dim">{t("users.demo.body")}</p>
+      <div className="mt-5">
+        <div className="card-surface flex items-start gap-3 p-4">
+          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+          <div>
+            <p className="text-[0.88rem] font-medium text-text">{t("users.demo.title")}</p>
+            <p className="mt-1 text-[0.82rem] text-dim">
+              {t("users.demo.body")} Enquanto isso, dá pra montar a Equipe interna com as pessoas já cadastradas nas empresas.
+            </p>
+          </div>
         </div>
+
+        <div className="mt-3.5 space-y-2.5">
+          {demoPeople.map((u) => {
+            const staff = staffByEmail.get(u.email.toLowerCase());
+            return (
+              <div key={u.email} className="card-surface flex flex-wrap items-center gap-3 p-3.5">
+                <Avatar name={u.name} size={38} />
+                <div className="min-w-[170px] flex-1">
+                  <p className="text-[0.86rem] font-medium text-text">{u.name}</p>
+                  <p className="truncate text-[0.76rem] text-dim">{u.email}</p>
+                </div>
+                <Badge className="bg-surface-3 text-muted ring-line-2">{u.cargo}</Badge>
+                {staff && (
+                  <Badge className="bg-lime/10 text-lime-soft ring-lime/25" dot="bg-lime">
+                    {staff.cargo || "Equipe interna"}
+                  </Badge>
+                )}
+                {staff ? (
+                  <>
+                    <button
+                      onClick={() => setStaffModal({ member: staff })}
+                      title="Editar cargo e páginas na Equipe interna"
+                      className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-lime/30 bg-lime/[0.07] text-lime-soft transition-colors hover:border-lime/50"
+                    >
+                      <Users2 className="h-4 w-4" />
+                    </button>
+                    <button
+                      onClick={() => {
+                        deleteInternalStaff(staff.id);
+                        toast(`${u.name} saiu da Equipe interna`, "error");
+                      }}
+                      title="Tirar da Equipe interna"
+                      className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line-2 bg-surface-2 text-muted transition-colors hover:border-rose-500/40 hover:text-rose-300"
+                    >
+                      <UserPlus className="h-4 w-4 rotate-45" />
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    onClick={() => setStaffModal({ member: null, prefill: { name: u.name, email: u.email } })}
+                    title="Colocar na Equipe interna"
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line-2 bg-surface-2 text-muted transition-colors hover:border-lime/40 hover:text-lime-soft"
+                  >
+                    <UserPlus className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <AnimatePresence>
+          {staffModal && (
+            <InternalStaffModal
+              member={staffModal.member}
+              prefill={staffModal.prefill}
+              onClose={() => setStaffModal(null)}
+            />
+          )}
+        </AnimatePresence>
       </div>
     );
   }
@@ -137,6 +223,7 @@ export function UsersPanel() {
           {filtered.map((u) => {
             const St = statusMeta[u.status ?? "ativo"];
             const isSelf = u.id === user?.id;
+            const staff = staffByEmail.get(u.email.toLowerCase());
             return (
               <motion.div
                 key={u.id}
@@ -159,6 +246,11 @@ export function UsersPanel() {
                   {t(St.key)}
                 </Badge>
                 <Badge className={roleTone[u.role]}>{roleLabel(t, u.role)}</Badge>
+                {staff && (
+                  <Badge className="bg-lime/10 text-lime-soft ring-lime/25" dot="bg-lime">
+                    {staff.cargo || "Equipe interna"}
+                  </Badge>
+                )}
                 <p className="hidden w-24 shrink-0 text-[0.72rem] text-dim lg:block">{timeAgo(u.createdAt, lang)}</p>
 
                 <Select
@@ -189,6 +281,35 @@ export function UsersPanel() {
                   ))}
                 </Select>
 
+                {staff ? (
+                  <>
+                    <button
+                      onClick={() => setStaffModal({ member: staff })}
+                      title="Editar cargo e páginas na Equipe interna"
+                      className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-lime/30 bg-lime/[0.07] text-lime-soft transition-colors hover:border-lime/50"
+                    >
+                      <Users2 className="h-4 w-4" />
+                    </button>
+                    <button
+                      onClick={() => {
+                        deleteInternalStaff(staff.id);
+                        toast(`${u.name} saiu da Equipe interna`, "error");
+                      }}
+                      title="Tirar da Equipe interna"
+                      className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line-2 bg-surface-2 text-muted transition-colors hover:border-rose-500/40 hover:text-rose-300"
+                    >
+                      <UserPlus className="h-4 w-4 rotate-45" />
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    onClick={() => setStaffModal({ member: null, prefill: { name: u.name, email: u.email, avatarUrl: u.avatarUrl } })}
+                    title="Colocar na Equipe interna"
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line-2 bg-surface-2 text-muted transition-colors hover:border-lime/40 hover:text-lime-soft"
+                  >
+                    <UserPlus className="h-4 w-4" />
+                  </button>
+                )}
                 <button
                   onClick={() => setEditing(u)}
                   title={t("common.edit")}
@@ -220,6 +341,16 @@ export function UsersPanel() {
             danger
             onConfirm={() => expel(expelling)}
             onCancel={() => setExpelling(null)}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {staffModal && (
+          <InternalStaffModal
+            member={staffModal.member}
+            prefill={staffModal.prefill}
+            onClose={() => setStaffModal(null)}
           />
         )}
       </AnimatePresence>

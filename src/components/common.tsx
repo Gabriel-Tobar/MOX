@@ -2,13 +2,13 @@
 
 import { Clock, History, Star } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import { stageStyle, pipelineStyle } from "@/lib/meta";
+import { stageStyle } from "@/lib/meta";
 import { formatDateTime, timeAgo, ratingTone, ratingToneCls, cn } from "@/lib/utils";
-import type { LeadStage, PipelineStatus } from "@/lib/types";
+import type { LeadStage } from "@/lib/types";
 import type { DictKey } from "@/lib/i18n/dictionaries";
 import { Badge } from "@/components/ui";
+import { useData } from "@/lib/store";
 import { InfoTip } from "@/components/info-tip";
-import { Mark } from "@/components/brand";
 
 /* Cabeçalho de página padrão */
 export function PageHeader({
@@ -22,20 +22,15 @@ export function PageHeader({
 }) {
   return (
     <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div className="flex items-start gap-3">
-        <span className="mt-1 hidden h-8 w-8 shrink-0 place-items-center rounded-lg bg-surface-2 ring-1 ring-inset ring-line-2 sm:grid">
-          <Mark className="h-4 w-4" />
-        </span>
-        <div>
-          <h2 className="display text-[1.7rem] leading-tight text-text sm:text-[2rem]">
-            {title}
-          </h2>
-          {subtitle && (
-            <p className="mt-1.5 max-w-[62ch] text-[0.92rem] text-muted">
-              {subtitle}
-            </p>
-          )}
-        </div>
+      <div>
+        <h2 className="display text-[1.7rem] leading-tight text-text sm:text-[2rem]">
+          {title}
+        </h2>
+        {subtitle && (
+          <p className="mt-1.5 max-w-[62ch] text-[0.92rem] text-muted">
+            {subtitle}
+          </p>
+        )}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2.5">{actions}</div>}
     </div>
@@ -65,13 +60,18 @@ export function StageBadge({ stage }: { stage: LeadStage }) {
   );
 }
 
-/* Badge de status do pipeline comercial */
-export function PipelineBadge({ status }: { status: PipelineStatus }) {
-  const { t } = useI18n();
-  const s = pipelineStyle[status];
+/* Badge de estágio do pipeline comercial — estágios são configuráveis (cor em hex, não classe Tailwind) */
+export function PipelineBadge({ status }: { status: string }) {
+  const { pipelineStages } = useData();
+  const s = pipelineStages.find((p) => p.id === status);
+  if (!s) return null;
   return (
-    <Badge className={cn(s.text, s.bg, s.ring)} dot={s.dot}>
-      {t(`pipe.status.${status}` as DictKey)}
+    <Badge
+      className="ring-0"
+      style={{ background: `${s.color}1a`, color: s.color, boxShadow: `inset 0 0 0 1px ${s.color}4d` }}
+      dotStyle={{ background: s.color }}
+    >
+      {s.label}
     </Badge>
   );
 }

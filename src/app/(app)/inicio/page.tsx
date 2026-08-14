@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/common";
 import { Card, SectionTitle, Badge, buttonCls, Field, Input, Textarea, ConfirmDialog } from "@/components/ui";
 import { BannerFormModal } from "@/components/shell/banner-modal";
 import { MarketPanel } from "@/components/dashboard/market-panel";
+import { AdminDashboard } from "@/components/dashboard/admin-dashboard";
 import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -152,7 +153,8 @@ export default function InicioPage() {
         isAdmin && <p className="mb-4 text-[0.8rem] text-dim">{t("banner.empty.admin")}</p>
       )}
 
-      {!isAdmin && <MarketPanel />}
+      {/* O painel de números mora aqui pra todo mundo — o ADM vê a visão da operação, o resto vê a do mercado. */}
+      {isAdmin ? <AdminDashboard embedded /> : <MarketPanel />}
 
       {/* Atualizações / changelog */}
       <Card className="mt-3.5">

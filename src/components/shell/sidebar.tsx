@@ -81,7 +81,6 @@ export function Sidebar({
                   .map((item) => {
                     const active = pathname === item.href;
                     const Icon = item.icon;
-                    const adminOnly = item.roles.length === 1 && item.roles[0] === "admin";
                     return (
                       <Link
                         key={item.href}
@@ -106,12 +105,6 @@ export function Sidebar({
                           )}
                         />
                         <span className="flex-1">{t(item.labelKey)}</span>
-                        {adminOnly && (
-                          <span className="relative flex h-2 w-2 shrink-0" title="Só administradores veem esta página">
-                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lime opacity-75" />
-                            <span className="relative inline-flex h-2 w-2 rounded-full bg-lime" />
-                          </span>
-                        )}
                       </Link>
                     );
                   })}

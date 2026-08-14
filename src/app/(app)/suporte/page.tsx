@@ -31,12 +31,18 @@ export default function SupportPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [reply, setReply] = useState("");
   const [deletingTicket, setDeletingTicket] = useState<SupportTicket | null>(null);
+  /** Chamado aberto por uma conta ADM é da própria equipe MOX reclamando do sistema, não de cliente. */
+  const [origin, setOrigin] = useState<"todos" | "interno" | "externo">("todos");
 
   const sorted = useMemo(
-    () => [...supportTickets].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()),
-    [supportTickets],
+    () =>
+      [...supportTickets]
+        .filter((tk) => origin === "todos" || (origin === "interno" ? tk.userRole === "admin" : tk.userRole !== "admin"))
+        .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()),
+    [supportTickets, origin],
   );
   const selected = sorted.find((tk) => tk.id === selectedId) ?? sorted[0] ?? null;
+  const internalCount = supportTickets.filter((tk) => tk.userRole === "admin").length;
 
   function sendReply(e: React.FormEvent) {
     e.preventDefault();
@@ -49,6 +55,28 @@ export default function SupportPage() {
   return (
     <div>
       <PageHeader title={t("support.admin.title")} subtitle={t("support.admin.subtitle")} />
+
+      {supportTickets.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-1.5">
+          {([
+            { key: "todos", label: t("common.all"), count: supportTickets.length },
+            { key: "interno", label: "Interno", count: internalCount },
+            { key: "externo", label: "Externo", count: supportTickets.length - internalCount },
+          ] as const).map((f) => (
+            <button
+              key={f.key}
+              onClick={() => setOrigin(f.key)}
+              className={cn(
+                "rounded-pill px-3 py-1.5 text-[0.78rem] transition-colors",
+                origin === f.key ? "bg-text font-medium text-bg" : "border border-line-2 bg-surface-2 text-muted hover:text-text",
+              )}
+            >
+              {f.label} <span className="opacity-60">{f.count}</span>
+            </button>
+          ))}
+          <p className="ml-1 text-[0.72rem] text-dim">Interno = chamado aberto pela própria equipe MOX.</p>
+        </div>
+      )}
 
       {sorted.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-2xl border border-line-2 bg-surface-2 py-16 text-center">
@@ -71,6 +99,9 @@ export default function SupportPage() {
                   <p className="truncate text-[0.84rem] font-medium text-text">{tk.subject}</p>
                   <Badge className={statusTone[tk.status]}>{t(`support.status.${tk.status}` as DictKey)}</Badge>
                 </div>
+                {tk.userRole === "admin" && (
+                  <Badge className="mt-1.5 bg-violet-500/10 text-violet-300 ring-violet-500/25" dot="bg-violet-400">Interno</Badge>
+                )}
                 <p className="mt-1 truncate text-[0.76rem] text-dim">{tk.userName} · {tk.userEmail}</p>
                 <p className="mt-1 text-[0.7rem] text-dim">{timeAgo(tk.updatedAt, lang)}</p>
               </button>
@@ -81,7 +112,12 @@ export default function SupportPage() {
             <div className="flex flex-col rounded-2xl border border-line-2 bg-surface">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-2 px-4 py-3.5">
                 <div>
-                  <p className="text-[0.9rem] font-medium text-text">{selected.subject}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-[0.9rem] font-medium text-text">{selected.subject}</p>
+                    {selected.userRole === "admin" && (
+                      <Badge className="bg-violet-500/10 text-violet-300 ring-violet-500/25" dot="bg-violet-400">Interno</Badge>
+                    )}
+                  </div>
                   <p className="text-[0.76rem] text-dim">{selected.userName} · {selected.userEmail} · {t(`role.${selected.userRole}` as DictKey)}</p>
                 </div>
                 <div className="flex items-center gap-2">

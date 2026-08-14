@@ -18,7 +18,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "MOX — Material Opportunity Exchange",
+  title: "MOX",
   description:
     "Sistema MOX: qualifica cada lead do ativo parado até a proposta na mesa. Comprador, vendedor e administração.",
 };

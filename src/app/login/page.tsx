@@ -14,6 +14,8 @@ import {
   ChevronLeft,
   AlertCircle,
   ShieldCheck,
+  Boxes,
+  GitBranch,
   Zap,
 } from "lucide-react";
 import { Brand } from "@/components/brand";
@@ -131,7 +133,7 @@ export default function LoginPage() {
 
   return (
     <main className="relative min-h-screen w-full overflow-hidden bg-bg">
-      <div className="login-waves" aria-hidden />
+      <div className="login-bg" aria-hidden />
 
       <AnimatePresence>{entry && <EntrySequence phase={entry} />}</AnimatePresence>
 
@@ -367,18 +369,37 @@ export default function LoginPage() {
 
 function BrandPanel() {
   const { t } = useI18n();
+  const points = [
+    { icon: <Boxes className="h-[18px] w-[18px]" />, title: "Ativos organizados", body: "Cada material com ficha, foto e histórico no mesmo lugar." },
+    { icon: <GitBranch className="h-[18px] w-[18px]" />, title: "Funil comercial", body: "Do primeiro contato ao fechamento, sem planilha paralela." },
+    { icon: <ShieldCheck className="h-[18px] w-[18px]" />, title: "Rede verificada", body: "Compradores e vendedores aprovados um a um pela MOX." },
+  ];
   return (
     <div className="relative hidden flex-col justify-center lg:flex">
       <Brand size="lg" subtitle />
-      <h1 className="display mt-7 max-w-[15ch] text-[clamp(2rem,3.4vw,3rem)] leading-[1.06] text-text">
+      <h1 className="display mt-8 max-w-[16ch] text-[clamp(2rem,3.2vw,2.9rem)] leading-[1.08] text-text">
         {t("login.headline").split(" ").slice(0, -3).join(" ")}{" "}
         <span className="acc">
           {t("login.headline").split(" ").slice(-3).join(" ")}
         </span>
       </h1>
-      <p className="mt-5 max-w-[46ch] text-[0.98rem] leading-relaxed text-muted">
+      <p className="mt-5 max-w-[44ch] text-[0.98rem] leading-relaxed text-muted">
         {t("login.sub")}
       </p>
+
+      <ul className="mt-9 max-w-[42ch] space-y-3 border-t border-line-2 pt-7">
+        {points.map((p) => (
+          <li key={p.title} className="flex items-start gap-3">
+            <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line-2 bg-surface-2 text-lime-soft">
+              {p.icon}
+            </span>
+            <div>
+              <p className="text-[0.88rem] font-medium text-text">{p.title}</p>
+              <p className="mt-0.5 text-[0.8rem] leading-snug text-dim">{p.body}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

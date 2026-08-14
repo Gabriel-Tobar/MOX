@@ -90,14 +90,28 @@ export function InternalStaffPanel() {
   );
 }
 
-function InternalStaffModal({ member: m, onClose }: { member: InternalStaffMember | null; onClose: () => void }) {
+/**
+ * Modal de cadastro/edição de alguém da equipe interna.
+ * `prefill` vem da lista de usuários do Banco das Empresas (promover uma conta existente
+ * pra equipe) — nesses casos nome e e-mail já chegam preenchidos e travados.
+ */
+export function InternalStaffModal({
+  member: m,
+  prefill,
+  onClose,
+}: {
+  member: InternalStaffMember | null;
+  prefill?: { name: string; email: string; avatarUrl?: string };
+  onClose: () => void;
+}) {
   const { t } = useI18n();
   const toast = useToast();
   const { addInternalStaff, updateInternalStaff } = useData();
-  const [name, setName] = useState(m?.name ?? "");
-  const [email, setEmail] = useState(m?.email ?? "");
+  const [name, setName] = useState(m?.name ?? prefill?.name ?? "");
+  const [email, setEmail] = useState(m?.email ?? prefill?.email ?? "");
   const [cargo, setCargo] = useState(m?.cargo ?? "");
   const [pages, setPages] = useState<string[]>(m?.permissions.pages ?? []);
+  const locked = !!prefill && !m;
 
   function togglePage(href: string) {
     setPages((prev) => (prev.includes(href) ? prev.filter((x) => x !== href) : [...prev, href]));
@@ -106,7 +120,13 @@ function InternalStaffModal({ member: m, onClose }: { member: InternalStaffMembe
   function save(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !cargo.trim()) return toast("Preencha nome, e-mail e cargo", "error");
-    const input = { name: name.trim(), email: email.trim(), cargo: cargo.trim(), permissions: { pages } };
+    const input = {
+      name: name.trim(),
+      email: email.trim(),
+      cargo: cargo.trim(),
+      avatarUrl: m?.avatarUrl ?? prefill?.avatarUrl,
+      permissions: { pages },
+    };
     if (m) updateInternalStaff(m.id, input);
     else addInternalStaff(input);
     toast(t("common.save"), "success");
@@ -121,10 +141,12 @@ function InternalStaffModal({ member: m, onClose }: { member: InternalStaffMembe
           <button onClick={onClose} className="text-dim hover:text-text"><X className="h-5 w-5" /></button>
         </div>
         <form onSubmit={save} className="space-y-4">
-          <Field label={t("login.name")}><Input value={name} onChange={(e) => setName(e.target.value)} autoFocus /></Field>
+          <Field label={t("login.name")}>
+            <Input value={name} onChange={(e) => setName(e.target.value)} disabled={locked} autoFocus={!locked} />
+          </Field>
           <div className="grid grid-cols-2 gap-4">
-            <Field label="E-mail"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-            <Field label="Cargo"><Input value={cargo} onChange={(e) => setCargo(e.target.value)} placeholder="Ex: Analista de Operações" /></Field>
+            <Field label="E-mail"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={locked} /></Field>
+            <Field label="Cargo"><Input value={cargo} onChange={(e) => setCargo(e.target.value)} placeholder="Ex: Analista de Operações" autoFocus={locked} /></Field>
           </div>
 
           <div className="rounded-xl border border-line-2 bg-surface-2 p-3.5">

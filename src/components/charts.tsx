@@ -108,38 +108,45 @@ export function Donut({
   centerSub?: string;
 }) {
   const total = segments.reduce((a, s) => a + s.value, 0) || 1;
+  const stroke = 16;
   const r = size / 2 - 12;
   const c = 2 * Math.PI * r;
+  /** Espaço livre no miolo — o número fica dentro dele; a legenda vai embaixo do gráfico, pra nunca cruzar o anel. */
+  const hole = size - stroke * 2 - 24;
   let offset = 0;
   const palette = ["rgb(var(--accent))", "#232A3D", "#7FD1E8", "#B79CF0", "#F5C542"];
   return (
-    <div className="relative grid place-items-center" style={{ width: size, height: size }}>
-      <svg viewBox={`0 0 ${size} ${size}`} className="w-full -rotate-90">
-        {segments.map((s, i) => {
-          const len = (s.value / total) * c;
-          const el = (
-            <circle
-              key={i}
-              cx={size / 2}
-              cy={size / 2}
-              r={r}
-              fill="none"
-              stroke={s.color ?? palette[i % palette.length]}
-              strokeWidth="16"
-              strokeDasharray={`${len} ${c - len}`}
-              strokeDashoffset={-offset}
-              strokeLinecap="butt"
-            />
-          );
-          offset += len;
-          return el;
-        })}
-      </svg>
-      {centerLabel && (
-        <div className="absolute text-center">
-          <div className="display text-xl text-text">{centerLabel}</div>
-          {centerSub && <div className="text-[0.68rem] text-dim">{centerSub}</div>}
-        </div>
+    <div className="flex flex-col items-center gap-2">
+      <div className="relative grid place-items-center" style={{ width: size, height: size }}>
+        <svg viewBox={`0 0 ${size} ${size}`} className="w-full -rotate-90">
+          {segments.map((s, i) => {
+            const len = (s.value / total) * c;
+            const el = (
+              <circle
+                key={i}
+                cx={size / 2}
+                cy={size / 2}
+                r={r}
+                fill="none"
+                stroke={s.color ?? palette[i % palette.length]}
+                strokeWidth={stroke}
+                strokeDasharray={`${len} ${c - len}`}
+                strokeDashoffset={-offset}
+                strokeLinecap="butt"
+              />
+            );
+            offset += len;
+            return el;
+          })}
+        </svg>
+        {centerLabel && (
+          <div className="absolute grid place-items-center text-center leading-none" style={{ width: hole }}>
+            <span className="display text-[1.35rem] text-text">{centerLabel}</span>
+          </div>
+        )}
+      </div>
+      {centerSub && (
+        <p className="max-w-[15ch] text-center text-[0.72rem] leading-snug text-dim">{centerSub}</p>
       )}
     </div>
   );

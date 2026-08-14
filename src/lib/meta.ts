@@ -1,4 +1,4 @@
-import type { LeadStage, MaterialFamily, PipelineStatus, Plan, ToolKey } from "@/lib/types";
+import type { LeadStage, MaterialFamily, Plan, ToolKey } from "@/lib/types";
 import type { DictKey } from "@/lib/i18n/dictionaries";
 
 /** Rótulo de cada plano comercial. */
@@ -53,32 +53,8 @@ export const familyMeta: Record<
   cabos: { key: "fam.cabos", icon: "Cable", accent: "#E8A76B" },
 };
 
-/* ---- Pipeline comercial (Módulo 6 do blueprint) ---- */
-export const pipelineOrder: PipelineStatus[] = [
-  "nao_contatada",
-  "contato",
-  "interessada",
-  "solicitou",
-  "proposta",
-  "negociacao",
-  "fechado",
-  "perdido",
-];
-
-/** Estilo + probabilidade ponderada por status (para previsão do CRM). */
-export const pipelineStyle: Record<
-  PipelineStatus,
-  { dot: string; text: string; bg: string; ring: string; prob: number }
-> = {
-  nao_contatada: { dot: "bg-dim", text: "text-muted", bg: "bg-surface-3", ring: "ring-line-2", prob: 0.05 },
-  contato: { dot: "bg-sky-400", text: "text-sky-300", bg: "bg-sky-500/10", ring: "ring-sky-500/30", prob: 0.15 },
-  interessada: { dot: "bg-cyan-400", text: "text-cyan-300", bg: "bg-cyan-500/10", ring: "ring-cyan-500/30", prob: 0.3 },
-  solicitou: { dot: "bg-violet-400", text: "text-violet-300", bg: "bg-violet-500/10", ring: "ring-violet-500/30", prob: 0.45 },
-  proposta: { dot: "bg-amber-400", text: "text-amber-300", bg: "bg-amber-500/10", ring: "ring-amber-500/30", prob: 0.65 },
-  negociacao: { dot: "bg-lime", text: "text-lime-soft", bg: "bg-lime/10", ring: "ring-lime/30", prob: 0.8 },
-  fechado: { dot: "bg-emerald-400", text: "text-emerald-300", bg: "bg-emerald-500/10", ring: "ring-emerald-500/30", prob: 1 },
-  perdido: { dot: "bg-rose-400", text: "text-rose-300", bg: "bg-rose-500/10", ring: "ring-rose-500/30", prob: 0 },
-};
+/* Os estágios do pipeline comercial (Módulo 6 do blueprint) não moram mais aqui:
+   viraram dado configurável (`pipelineStages` no store), cada um com rótulo, cor e peso próprios. */
 
 export const familyList: MaterialFamily[] = [
   "solar",

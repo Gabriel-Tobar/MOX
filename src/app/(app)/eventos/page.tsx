@@ -3,12 +3,13 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CalendarClock, CalendarDays, ChevronLeft, ChevronRight, Pencil, Plus, Trash2, Users2, X } from "lucide-react";
-import { PageHeader, KpiCard, EmptyState } from "@/components/common";
+import { PageHeader, EmptyState } from "@/components/common";
 import { Field, Input, Textarea, Select, Badge, TagInput, buttonCls } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { useI18n } from "@/lib/i18n";
 import { useData } from "@/lib/store";
-import { formatDateTime, localeOf, cn } from "@/lib/utils";
+import { localeOf, cn } from "@/lib/utils";
+import type { Lang } from "@/lib/types";
 import type { DictKey } from "@/lib/i18n/dictionaries";
 import type { AdminEvent, EventType } from "@/lib/types";
 
@@ -26,6 +27,37 @@ function toLocalInput(iso: string) {
 function dayKey(d: Date) {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function hhmm(iso: string, lang: Lang) {
+  return new Date(iso).toLocaleTimeString(localeOf(lang), { hour: "2-digit", minute: "2-digit" });
+}
+
+const agendaKpiAccent = {
+  lime: "bg-lime/10 text-lime-soft",
+  sky: "bg-sky-500/10 text-sky-300",
+  violet: "bg-violet-500/10 text-violet-300",
+  amber: "bg-amber-500/10 text-amber-300",
+} as const;
+
+/** KPI com legenda em linguagem simples embaixo — mesma linguagem visual do Início. */
+function AgendaKpi({ icon, value, label, caption, accent }: {
+  icon: React.ReactNode;
+  value: string;
+  label: string;
+  caption: string;
+  accent: keyof typeof agendaKpiAccent;
+}) {
+  return (
+    <div className="card-surface spot flex items-start gap-3.5 p-4">
+      <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-full", agendaKpiAccent[accent])}>{icon}</span>
+      <div className="min-w-0">
+        <div className="display text-2xl leading-none text-text">{value}</div>
+        <p className="mt-1.5 text-[0.82rem] font-medium text-text">{label}</p>
+        <p className="mt-0.5 text-[0.72rem] leading-snug text-dim">{caption}</p>
+      </div>
+    </div>
+  );
 }
 
 export default function EventsPage() {
@@ -58,6 +90,16 @@ export default function EventsPage() {
     });
     return map;
   }, [events]);
+
+  /** A lista embaixo do calendário vira blocos por dia, em vez de uma fila corrida de cards. */
+  const groups = useMemo(() => {
+    const map = new Map<string, AdminEvent[]>();
+    filtered.forEach((ev) => {
+      const k = dayKey(new Date(ev.startAt));
+      map.set(k, [...(map.get(k) ?? []), ev]);
+    });
+    return Array.from(map.entries()).map(([key, list]) => ({ key, date: new Date(list[0].startAt), events: list }));
+  }, [filtered]);
 
   function openNewOn(day: Date) {
     setPresetDate(day);
@@ -95,11 +137,11 @@ export default function EventsPage() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-        <KpiCard label={t("event.kpi.today")} value={String(today)} icon={<CalendarClock className="h-[18px] w-[18px]" />} accent="lime" />
-        <KpiCard label={t("event.kpi.upcoming")} value={String(upcoming)} icon={<CalendarDays className="h-[18px] w-[18px]" />} accent="sky" />
-        <KpiCard label={t("event.kpi.meetings")} value={String(meetings)} icon={<Users2 className="h-[18px] w-[18px]" />} accent="violet" />
-        <KpiCard label={t("event.kpi.events")} value={String(evCount)} icon={<CalendarDays className="h-[18px] w-[18px]" />} accent="amber" />
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <AgendaKpi label={t("event.kpi.today")} value={String(today)} caption="Compromissos marcados pra hoje." icon={<CalendarClock className="h-5 w-5" />} accent="lime" />
+        <AgendaKpi label={t("event.kpi.upcoming")} value={String(upcoming)} caption="O que vem pela frente nos próximos 7 dias." icon={<CalendarDays className="h-5 w-5" />} accent="sky" />
+        <AgendaKpi label={t("event.kpi.meetings")} value={String(meetings)} caption="Conversas com gente do outro lado." icon={<Users2 className="h-5 w-5" />} accent="violet" />
+        <AgendaKpi label={t("event.kpi.events")} value={String(evCount)} caption="Feiras, visitas e datas do setor." icon={<CalendarDays className="h-5 w-5" />} accent="amber" />
       </div>
 
       <MonthCalendar
@@ -134,57 +176,86 @@ export default function EventsPage() {
         ))}
       </div>
 
-      {filtered.length === 0 ? (
+      {groups.length === 0 ? (
         <div className="mt-4"><EmptyState label={t("event.empty")} /></div>
       ) : (
-        <div className="mt-4 space-y-2.5">
-          {filtered.map((ev) => {
-            const meta = typeMeta[ev.type];
-            const past = new Date(ev.startAt).getTime() < now;
-            return (
-              <motion.div
-                key={ev.id}
-                layout
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                className={cn("card-surface flex flex-col gap-3 p-4 sm:flex-row sm:items-center", past && "opacity-60")}
-              >
-                <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-xl ring-1", meta.cls)}>
-                  <meta.icon className="h-5 w-5" />
+        <div className="mt-5 space-y-6">
+          {groups.map((g) => (
+            <div key={g.key}>
+              <div className="mb-2.5 flex items-center gap-2.5">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line-2 bg-surface-2 text-[0.9rem] font-medium text-text">
+                  {g.date.getDate()}
                 </span>
-
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <p className="font-medium text-text">{ev.title}</p>
-                    <Badge className={cn("ring-1", meta.cls)}>{t(`event.type.${ev.type}` as DictKey)}</Badge>
-                    {past && <Badge className="bg-surface-3 text-dim ring-line-2">{t("event.past")}</Badge>}
-                  </div>
-                  {ev.description && <p className="mt-1 line-clamp-2 text-[0.8rem] text-muted">{ev.description}</p>}
-                  {ev.attendees && ev.attendees.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {ev.attendees.map((a) => (
-                        <span key={a} className="rounded-pill border border-line-2 bg-surface-2 px-2 py-0.5 text-[0.7rem] text-muted">{a}</span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex shrink-0 items-center gap-3 sm:flex-col sm:items-end sm:gap-1.5">
-                  <p className="text-[0.8rem] text-text">
-                    {formatDateTime(ev.startAt, lang)}{ev.endAt ? ` – ${formatDateTime(ev.endAt, lang).split(" ").slice(-1)[0]}` : ""}
+                <div className="min-w-0">
+                  <p className="truncate text-[0.86rem] font-medium capitalize text-text">
+                    {g.date.toLocaleDateString(localeOf(lang), { weekday: "long", day: "numeric", month: "long" })}
                   </p>
-                  <div className="flex items-center gap-1.5">
-                    <button onClick={() => setEditing(ev)} className="grid h-8 w-8 place-items-center rounded-lg border border-line-2 bg-surface-2 text-muted hover:text-lime-soft" title={t("common.edit")}>
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button onClick={() => remove(ev)} className="grid h-8 w-8 place-items-center rounded-lg border border-line-2 bg-surface-2 text-dim hover:text-rose-300" title={t("common.delete")}>
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+                  <p className="text-[0.72rem] text-dim">
+                    {g.events.length} {g.events.length === 1 ? "compromisso" : "compromissos"}
+                  </p>
                 </div>
-              </motion.div>
-            );
-          })}
+                {g.key === dayKey(new Date()) && (
+                  <span className="ml-auto shrink-0 rounded-pill bg-lime/10 px-2.5 py-1 text-[0.7rem] font-medium text-lime-soft ring-1 ring-inset ring-lime/25">
+                    {t("event.kpi.today")}
+                  </span>
+                )}
+              </div>
+
+              <div className="space-y-2.5">
+                {g.events.map((ev) => {
+                  const meta = typeMeta[ev.type];
+                  const past = new Date(ev.startAt).getTime() < now;
+                  return (
+                    <motion.div
+                      key={ev.id}
+                      layout
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className={cn(
+                        "card-surface flex flex-col gap-3 p-4 transition-transform duration-200 hover:-translate-y-0.5 sm:flex-row sm:items-center",
+                        past && "opacity-60",
+                      )}
+                    >
+                      <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-xl ring-1", meta.cls)}>
+                        <meta.icon className="h-5 w-5" />
+                      </span>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="font-medium text-text">{ev.title}</p>
+                          <Badge className={cn("ring-1", meta.cls)}>{t(`event.type.${ev.type}` as DictKey)}</Badge>
+                          {past && <Badge className="bg-surface-3 text-dim ring-line-2">{t("event.past")}</Badge>}
+                        </div>
+                        {ev.description && <p className="mt-1 line-clamp-2 text-[0.8rem] text-muted">{ev.description}</p>}
+                        {ev.attendees && ev.attendees.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {ev.attendees.map((a) => (
+                              <span key={a} className="rounded-pill border border-line-2 bg-surface-2 px-2 py-0.5 text-[0.7rem] text-muted">{a}</span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-3 sm:flex-col sm:items-end sm:gap-1.5">
+                        {/* O dia já vem no cabeçalho do bloco — aqui só o horário. */}
+                        <p className="text-[0.84rem] font-medium text-text">
+                          {hhmm(ev.startAt, lang)}{ev.endAt ? ` – ${hhmm(ev.endAt, lang)}` : ""}
+                        </p>
+                        <div className="flex items-center gap-1.5">
+                          <button onClick={() => setEditing(ev)} className="grid h-8 w-8 place-items-center rounded-lg border border-line-2 bg-surface-2 text-muted hover:text-lime-soft" title={t("common.edit")}>
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button onClick={() => remove(ev)} className="grid h-8 w-8 place-items-center rounded-lg border border-line-2 bg-surface-2 text-dim hover:text-rose-300" title={t("common.delete")}>
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
@@ -237,28 +308,29 @@ function MonthCalendar({
     lang === "pt" ? ["S", "T", "Q", "Q", "S", "S", "D"] : lang === "es" ? ["D", "L", "M", "M", "J", "V", "S"] : ["M", "T", "W", "T", "F", "S", "S"];
 
   return (
-    <div className="card-surface mt-4 p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="flex items-center gap-2 text-[0.92rem] font-medium capitalize text-text">
-          <CalendarDays className="h-4 w-4 text-lime-soft" /> {monthLabel}
+    <div className="card-surface mt-4 p-4 sm:p-5">
+      <div className="mb-4 flex items-center justify-between">
+        <h3 className="display flex items-center gap-2.5 text-[1.15rem] capitalize text-text">
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-lime/10 text-lime-soft"><CalendarDays className="h-[18px] w-[18px]" /></span>
+          {monthLabel}
         </h3>
         <div className="flex items-center gap-1">
-          <button onClick={() => onCursorChange(new Date(year, month - 1, 1))} className="grid h-7 w-7 place-items-center rounded-lg border border-line-2 bg-surface-2 text-muted hover:text-text">
+          <button onClick={() => onCursorChange(new Date(year, month - 1, 1))} className="grid h-8 w-8 place-items-center rounded-lg border border-line-2 bg-surface-2 text-muted transition-colors hover:border-lime/40 hover:text-lime-soft">
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <button onClick={() => onCursorChange(new Date())} className="rounded-lg border border-line-2 bg-surface-2 px-2.5 py-1 text-[0.72rem] text-muted hover:text-text">
+          <button onClick={() => onCursorChange(new Date())} className="rounded-lg border border-line-2 bg-surface-2 px-3 py-1.5 text-[0.74rem] text-muted transition-colors hover:border-lime/40 hover:text-lime-soft">
             {t("event.kpi.today")}
           </button>
-          <button onClick={() => onCursorChange(new Date(year, month + 1, 1))} className="grid h-7 w-7 place-items-center rounded-lg border border-line-2 bg-surface-2 text-muted hover:text-text">
+          <button onClick={() => onCursorChange(new Date(year, month + 1, 1))} className="grid h-8 w-8 place-items-center rounded-lg border border-line-2 bg-surface-2 text-muted transition-colors hover:border-lime/40 hover:text-lime-soft">
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-7 gap-1 text-center text-[0.68rem] text-dim">
-        {weekdayLabels.map((w, i) => <div key={i} className="py-1">{w}</div>)}
+      <div className="grid grid-cols-7 gap-1.5 text-center text-[0.68rem] uppercase tracking-wide text-dim sm:gap-2">
+        {weekdayLabels.map((w, i) => <div key={i} className="py-1.5">{w}</div>)}
       </div>
-      <div className="grid grid-cols-7 gap-1">
+      <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
         {cells.map((day, i) => {
           if (!day) return <div key={i} />;
           const k = dayKey(day);
@@ -272,22 +344,32 @@ function MonthCalendar({
               onDoubleClick={() => onAddOnDay(day)}
               title={dayEvents.length ? dayEvents.map((e) => e.title).join(", ") : t("event.calendar.addOnDay")}
               className={cn(
-                "group relative flex h-16 flex-col items-center justify-start gap-1 rounded-lg border p-1 text-[0.76rem] transition-colors",
-                isSelected ? "border-lime/50 bg-lime/[0.08]" : "border-line-2 bg-surface-2 hover:border-lime/30",
+                "group relative flex h-[70px] flex-col items-center justify-start gap-1.5 rounded-xl border p-1.5 text-[0.76rem] transition-all sm:h-20",
+                isSelected
+                  ? "border-lime/50 bg-lime/[0.08] shadow-card"
+                  : dayEvents.length > 0
+                    ? "border-line-2 bg-surface-2 hover:-translate-y-0.5 hover:border-lime/30"
+                    : "border-line-2/60 bg-surface-2/50 hover:border-lime/30",
               )}
             >
-              <span className={cn("mt-0.5 grid h-5 w-5 place-items-center rounded-full", isToday ? "bg-lime text-lime-ink font-medium" : "text-muted")}>
+              <span
+                className={cn(
+                  "mt-0.5 grid h-6 w-6 place-items-center rounded-full text-[0.78rem] transition-colors",
+                  isToday ? "bg-lime font-semibold text-lime-ink" : isSelected ? "text-lime-soft" : "text-muted",
+                )}
+              >
                 {day.getDate()}
               </span>
               {dayEvents.length > 0 && (
-                <span className="flex gap-0.5">
-                  {dayEvents.slice(0, 3).map((ev) => (
+                <span className="flex flex-wrap items-center justify-center gap-0.5">
+                  {dayEvents.slice(0, 4).map((ev) => (
                     <span key={ev.id} className={cn("h-1.5 w-1.5 rounded-full", ev.type === "reuniao" ? "bg-sky-400" : "bg-violet-400")} />
                   ))}
+                  {dayEvents.length > 4 && <span className="text-[0.6rem] leading-none text-dim">+{dayEvents.length - 4}</span>}
                 </span>
               )}
               <Plus
-                className="absolute right-0.5 top-0.5 h-3 w-3 text-dim opacity-0 transition-opacity group-hover:opacity-100"
+                className="absolute right-1 top-1 h-3 w-3 text-dim opacity-0 transition-opacity group-hover:opacity-100"
                 onClick={(e) => { e.stopPropagation(); onAddOnDay(day); }}
               />
             </button>

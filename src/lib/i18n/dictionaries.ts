@@ -601,14 +601,6 @@ export const dict = {
     "char.composition.add": "Adicionar componente",
 
     // ---- Pipeline (extra / blueprint) ----
-    "pipe.status.nao_contatada": "Não contatada",
-    "pipe.status.contato": "Contato realizado",
-    "pipe.status.interessada": "Interessada",
-    "pipe.status.solicitou": "Solicitou informações",
-    "pipe.status.proposta": "Proposta enviada",
-    "pipe.status.negociacao": "Negociação",
-    "pipe.status.fechado": "Fechado",
-    "pipe.status.perdido": "Perdido",
     "pipe.add": "Novo negócio",
     "pipe.won": "Ganho no período",
     "pipe.conversion": "Taxa de conversão",
@@ -1317,14 +1309,6 @@ export const dict = {
     "char.composition.add": "Add component",
 
     // ---- Pipeline (extra / blueprint) ----
-    "pipe.status.nao_contatada": "Not contacted",
-    "pipe.status.contato": "Contacted",
-    "pipe.status.interessada": "Interested",
-    "pipe.status.solicitou": "Requested info",
-    "pipe.status.proposta": "Proposal sent",
-    "pipe.status.negociacao": "Negotiation",
-    "pipe.status.fechado": "Closed",
-    "pipe.status.perdido": "Lost",
     "pipe.add": "New deal",
     "pipe.won": "Won this period",
     "pipe.conversion": "Conversion rate",
@@ -2049,14 +2033,6 @@ export const dict = {
     "char.composition.add": "Agregar componente",
 
     // ---- Pipeline (extra / blueprint) ----
-    "pipe.status.nao_contatada": "No contactada",
-    "pipe.status.contato": "Contacto realizado",
-    "pipe.status.interessada": "Interesada",
-    "pipe.status.solicitou": "Solicitó información",
-    "pipe.status.proposta": "Propuesta enviada",
-    "pipe.status.negociacao": "Negociación",
-    "pipe.status.fechado": "Cerrado",
-    "pipe.status.perdido": "Perdido",
     "pipe.add": "Nuevo negocio",
     "pipe.won": "Ganado en el período",
     "pipe.conversion": "Tasa de conversión",

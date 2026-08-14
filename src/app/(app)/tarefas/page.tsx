@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CheckCircle2, Circle, Clock, GripVertical, ListTodo, Pencil, Plus, Timer, Trash2, User, X } from "lucide-react";
+import { AtSign, CheckCircle2, Circle, Clock, GripVertical, ListTodo, Pencil, Plus, Timer, Trash2, User, X } from "lucide-react";
 import { PageHeader, KpiCard } from "@/components/common";
 import { Card, Field, Input, Textarea, Select, buttonCls } from "@/components/ui";
 import { useToast } from "@/components/toast";
@@ -10,7 +10,7 @@ import { useI18n } from "@/lib/i18n";
 import { useData } from "@/lib/store";
 import { cn, localeOf } from "@/lib/utils";
 import type { DictKey } from "@/lib/i18n/dictionaries";
-import type { AdminTask, TaskStatus } from "@/lib/types";
+import type { AdminTask, InternalStaffMember, TaskStatus } from "@/lib/types";
 
 const STATUSES: TaskStatus[] = ["aberta", "em_andamento", "concluida"];
 
@@ -23,21 +23,28 @@ const statusMeta: Record<TaskStatus, { icon: typeof Circle; dot: string; cls: st
 export default function TasksPage() {
   const { t, lang } = useI18n();
   const toast = useToast();
-  const { tasks, addTask, updateTask, deleteTask, restoreTrashItem } = useData();
-  const [editing, setEditing] = useState<AdminTask | "new" | null>(null);
+  const { tasks, updateTask, deleteTask, restoreTrashItem, internalStaff } = useData();
+  const [editing, setEditing] = useState<{ task: AdminTask | null; status?: TaskStatus } | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [overStatus, setOverStatus] = useState<TaskStatus | null>(null);
+  /** Quadro de uma pessoa: mostra o que ela é responsável + tudo em que foi citada com "@". */
+  const [person, setPerson] = useState<string | null>(null);
+
+  const visible = useMemo(
+    () => (person ? tasks.filter((tk) => tk.assignee === person || (tk.mentions ?? []).includes(person)) : tasks),
+    [tasks, person],
+  );
 
   const byStatus = useMemo(() => {
     const map: Record<TaskStatus, AdminTask[]> = { aberta: [], em_andamento: [], concluida: [] };
-    tasks.forEach((tk) => map[tk.status].push(tk));
+    visible.forEach((tk) => map[tk.status].push(tk));
     return map;
-  }, [tasks]);
+  }, [visible]);
 
   const open = byStatus.aberta.length;
   const inProgress = byStatus.em_andamento.length;
   const done = byStatus.concluida.length;
-  const overdue = tasks.filter((tk) => tk.status !== "concluida" && tk.dueAt && new Date(tk.dueAt).getTime() < Date.now()).length;
+  const overdue = visible.filter((tk) => tk.status !== "concluida" && tk.dueAt && new Date(tk.dueAt).getTime() < Date.now()).length;
 
   function remove(tk: AdminTask) {
     const trashId = deleteTask(tk.id);
@@ -59,7 +66,7 @@ export default function TasksPage() {
         title={t("task.title")}
         subtitle={t("task.subtitle")}
         actions={
-          <button onClick={() => setEditing("new")} className={buttonCls("lime", "md")}>
+          <button onClick={() => setEditing({ task: null })} className={buttonCls("lime", "md")}>
             <Plus className="h-4 w-4" /> {t("task.new")}
           </button>
         }
@@ -72,7 +79,38 @@ export default function TasksPage() {
         <KpiCard label={t("task.kpi.overdue")} value={String(overdue)} icon={<Clock className="h-[18px] w-[18px]" />} accent="violet" />
       </div>
 
-      <div className="mt-4 flex gap-3 overflow-x-auto pb-2">
+      {internalStaff.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-[0.72rem] uppercase tracking-wide text-dim">Quadro de</span>
+          <button
+            onClick={() => setPerson(null)}
+            className={cn(
+              "rounded-pill px-3 py-1.5 text-[0.78rem] transition-colors",
+              person === null ? "bg-text font-medium text-bg" : "border border-line-2 bg-surface-2 text-muted hover:text-text",
+            )}
+          >
+            {t("common.all")}
+          </button>
+          {internalStaff.map((m) => {
+            const count = tasks.filter((tk) => tk.assignee === m.name || (tk.mentions ?? []).includes(m.name)).length;
+            return (
+              <button
+                key={m.id}
+                onClick={() => setPerson((cur) => (cur === m.name ? null : m.name))}
+                title={m.cargo}
+                className={cn(
+                  "rounded-pill px-3 py-1.5 text-[0.78rem] transition-colors",
+                  person === m.name ? "bg-text font-medium text-bg" : "border border-line-2 bg-surface-2 text-muted hover:text-text",
+                )}
+              >
+                {m.name} <span className="opacity-60">{count}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
         {STATUSES.map((status) => {
           const col = byStatus[status];
           const meta = statusMeta[status];
@@ -84,7 +122,7 @@ export default function TasksPage() {
               onDragLeave={() => setOverStatus((cur) => (cur === status ? null : cur))}
               onDrop={() => onDrop(status)}
               className={cn(
-                "flex w-[300px] shrink-0 flex-col rounded-2xl border bg-surface/60 p-3 transition-colors",
+                "flex min-h-[180px] flex-col rounded-2xl border bg-surface/60 p-3 transition-colors",
                 isOver ? "border-lime/50 bg-lime/[0.05]" : "border-line-2",
               )}
             >
@@ -95,7 +133,7 @@ export default function TasksPage() {
                   <span className="shrink-0 rounded-pill bg-surface-3 px-2 py-0.5 text-[0.7rem] text-dim">{col.length}</span>
                 </div>
                 <button
-                  onClick={() => setEditing("new")}
+                  onClick={() => setEditing({ task: null, status })}
                   className="grid h-7 w-7 place-items-center rounded-lg border border-line-2 bg-surface-2 text-dim transition-colors hover:border-lime/40 hover:text-lime-soft"
                   title={t("task.new")}
                 >
@@ -117,7 +155,7 @@ export default function TasksPage() {
                         dragging={dragId === tk.id}
                         onDragStart={() => setDragId(tk.id)}
                         onDragEnd={() => { setDragId(null); setOverStatus(null); }}
-                        onEdit={() => setEditing(tk)}
+                        onEdit={() => setEditing({ task: tk })}
                         onDelete={() => remove(tk)}
                       />
                     ))}
@@ -130,7 +168,7 @@ export default function TasksPage() {
       </div>
 
       <AnimatePresence>
-        {editing && <TaskModal task={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
+        {editing && <TaskModal task={editing.task} initialStatus={editing.status} onClose={() => setEditing(null)} />}
       </AnimatePresence>
     </div>
   );
@@ -158,6 +196,15 @@ function TaskCard({ task: tk, dragging, onDragStart, onDragEnd, onEdit, onDelete
         <div className="min-w-0 flex-1">
           <p className="text-[0.92rem] font-medium text-text">{tk.title}</p>
           {tk.description && <p className="mt-0.5 line-clamp-2 text-[0.76rem] text-dim">{tk.description}</p>}
+          {tk.mentions && tk.mentions.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1">
+              {tk.mentions.map((n) => (
+                <span key={n} className="inline-flex items-center gap-1 rounded-md bg-violet-500/10 px-1.5 py-0.5 text-[0.68rem] text-violet-300">
+                  <AtSign className="h-2.5 w-2.5" />{n}
+                </span>
+              ))}
+            </div>
+          )}
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.72rem] text-dim">
             <span className="inline-flex items-center gap-1"><User className="h-3 w-3" /> {tk.assignee}</span>
             {tk.dueAt && (
@@ -181,24 +228,99 @@ function TaskCard({ task: tk, dragging, onDragStart, onDragEnd, onEdit, onDelete
   );
 }
 
-function TaskModal({ task, onClose }: { task: AdminTask | null; onClose: () => void }) {
+/**
+ * Descrição com citação por "@": ao digitar @ aparece a lista da Equipe interna e a escolha
+ * entra no texto como "@Nome". Quem é citado passa a ver a tarefa no quadro dele.
+ */
+function MentionTextarea({
+  value,
+  onChange,
+  staff,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  staff: InternalStaffMember[];
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const [token, setToken] = useState<{ start: number; term: string } | null>(null);
+
+  const matches = token
+    ? staff.filter((m) => m.name.toLowerCase().includes(token.term.toLowerCase())).slice(0, 6)
+    : [];
+
+  function handle(v: string, caret: number) {
+    onChange(v);
+    const before = v.slice(0, caret);
+    // "@" seguido de até 24 caracteres sem quebra de linha, e colado no início ou depois de espaço.
+    const m = /(^|\s)@([^\n@]{0,24})$/.exec(before);
+    setToken(m ? { start: caret - m[2].length - 1, term: m[2] } : null);
+  }
+
+  function pick(name: string) {
+    if (!token) return;
+    const next = `${value.slice(0, token.start)}@${name} ${value.slice(token.start + token.term.length + 1)}`;
+    onChange(next);
+    setToken(null);
+    requestAnimationFrame(() => {
+      const pos = token.start + name.length + 2;
+      ref.current?.focus();
+      ref.current?.setSelectionRange(pos, pos);
+    });
+  }
+
+  return (
+    <div className="relative">
+      <Textarea
+        ref={ref}
+        value={value}
+        onChange={(e) => handle(e.target.value, e.target.selectionStart ?? e.target.value.length)}
+        onBlur={() => setTimeout(() => setToken(null), 120)}
+        placeholder="Ex: revisar contas com @"
+      />
+      {matches.length > 0 && (
+        <div className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-52 overflow-y-auto rounded-xl border border-line-2 bg-surface-2 p-1.5 shadow-card">
+          {matches.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => pick(m.name)}
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[0.84rem] text-muted transition-colors hover:bg-surface-3 hover:text-text"
+            >
+              <AtSign className="h-3.5 w-3.5 shrink-0 text-violet-300" />
+              <span className="truncate">{m.name}</span>
+              <span className="ml-auto shrink-0 truncate text-[0.72rem] text-dim">{m.cargo}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TaskModal({ task, initialStatus, onClose }: { task: AdminTask | null; initialStatus?: TaskStatus; onClose: () => void }) {
   const { t } = useI18n();
   const toast = useToast();
-  const { addTask, updateTask } = useData();
+  const { addTask, updateTask, internalStaff } = useData();
 
   const [title, setTitle] = useState(task?.title ?? "");
   const [description, setDescription] = useState(task?.description ?? "");
   const [assignee, setAssignee] = useState(task?.assignee ?? "");
-  const [status, setStatus] = useState<TaskStatus>(task?.status ?? "aberta");
+  const [status, setStatus] = useState<TaskStatus>(task?.status ?? initialStatus ?? "aberta");
   const [dueAt, setDueAt] = useState(task?.dueAt ? task.dueAt.slice(0, 10) : "");
+
+  /** Citação é o que está escrito: quem some do texto some da lista, sem precisar de outro controle. */
+  const mentioned = internalStaff.filter((m) => `${title} ${description}`.includes(`@${m.name}`)).map((m) => m.name);
 
   function save(e: React.FormEvent) {
     e.preventDefault();
-    if (!title.trim() || !assignee.trim()) return;
+    if (!title.trim()) return;
+    if (!assignee.trim()) return toast("Escolha um responsável da Equipe interna", "error");
     const patch = {
       title: title.trim(),
       description: description.trim() || undefined,
       assignee: assignee.trim(),
+      mentions: mentioned.length ? mentioned : undefined,
       status,
       dueAt: dueAt ? new Date(dueAt).toISOString() : undefined,
     };
@@ -219,9 +341,32 @@ function TaskModal({ task, onClose }: { task: AdminTask | null; onClose: () => v
         </div>
         <form onSubmit={save} className="space-y-4">
           <Field label={t("task.field.title")}><Input value={title} onChange={(e) => setTitle(e.target.value)} required /></Field>
-          <Field label={t("task.field.description")}><Textarea value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
+          <Field
+            label={t("task.field.description")}
+            hint="Escreva @ pra citar alguém da equipe: a tarefa passa a aparecer no quadro dessa pessoa também."
+          >
+            <MentionTextarea value={description} onChange={setDescription} staff={internalStaff} />
+          </Field>
+
+          {mentioned.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line-2 bg-surface-2 px-3 py-2.5">
+              <span className="text-[0.72rem] text-dim">Também vai aparecer pra:</span>
+              {mentioned.map((n) => (
+                <span key={n} className="inline-flex items-center gap-1 rounded-md bg-violet-500/10 px-2 py-0.5 text-[0.72rem] text-violet-300">
+                  <AtSign className="h-2.5 w-2.5" />{n}
+                </span>
+              ))}
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-4">
-            <Field label={t("task.field.assignee")}><Input value={assignee} onChange={(e) => setAssignee(e.target.value)} required /></Field>
+            <Field label={t("task.field.assignee")} hint="Só gente da Equipe interna (cadastro em Administração).">
+              <Select value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+                {!assignee && <option value="">Selecione uma pessoa</option>}
+                {/* Tarefa antiga com responsável fora do cadastro continua aparecendo, pra não trocar o nome sozinho. */}
+                {!!assignee && !internalStaff.some((m) => m.name === assignee) && <option value={assignee}>{assignee}</option>}
+                {internalStaff.map((m) => <option key={m.id} value={m.name}>{m.name} · {m.cargo}</option>)}
+              </Select>
+            </Field>
             <Field label={t("task.field.status")}>
               <Select value={status} onChange={(e) => setStatus(e.target.value as TaskStatus)}>
                 <option value="aberta">{t("task.status.aberta")}</option>
