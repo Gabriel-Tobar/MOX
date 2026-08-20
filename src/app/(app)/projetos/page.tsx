@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import { PageHeader, PipelineBadge, Timestamps, EmptyState } from "@/components/common";
 import { Field, Input, Select, Textarea, Button, Badge, Progress } from "@/components/ui";
+import { MyAssetsInsights } from "@/components/projetos/my-assets-insights";
 import { FamilyIcon } from "@/components/family-icon";
 import { InfoTip } from "@/components/info-tip";
 import { useToast } from "@/components/toast";
@@ -134,11 +135,15 @@ export default function ProjectsPage() {
               onCopy={() => copyId(p.id)}
               onOpen={() => setViewing(p)}
               onEdit={() => setEditing(p)}
-              onDelete={() => { const trashId = deleteProject(p.id); toast(t("proj.delete"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId); toast(t("common.restored"), "success"); } }); }}
+              onDelete={() => { const trashId = deleteProject(p.id); toast(t("proj.delete"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId) ? toast(t("common.restored"), "success") : toast("Não foi possível restaurar este item.", "error"); } }); }}
             />
           ))}
         </div>
       )}
+
+      {/* Projetos é onde a pessoa vê tudo que é dela — então é aqui que os números
+          dos ativos dela moram (status na moderação + como o mercado reagiu). */}
+      <MyAssetsInsights />
 
       <AnimatePresence>
         {editing && <ProjectModal project={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}

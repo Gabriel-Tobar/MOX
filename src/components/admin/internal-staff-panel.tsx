@@ -28,7 +28,7 @@ export function InternalStaffPanel() {
 
   function remove(m: InternalStaffMember) {
     const trashId = deleteInternalStaff(m.id);
-    toast("Removido da equipe interna", "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId); toast(t("common.restored"), "success"); } });
+    toast("Removido da equipe interna", "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId) ? toast(t("common.restored"), "success") : toast("Não foi possível restaurar este item.", "error"); } });
     setDeleting(null);
   }
 

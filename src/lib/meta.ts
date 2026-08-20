@@ -69,8 +69,124 @@ export function isGoodAsset(favoritesCount?: number) {
   return (favoritesCount ?? 0) >= GOOD_ASSET_FAVORITES;
 }
 
+/** Por quantos dias um ativo recém-aprovado carrega o selo "Novo no mercado". */
+export const NEW_ASSET_DAYS = 7;
+
+/** Ativo aprovado há pouco tempo — é o que alimenta a prateleira "Novos no mercado". */
+export function isNewAsset(o: { approval?: string; publishedAt?: string; createdAt: string }) {
+  if (o.approval && o.approval !== "aprovado") return false;
+  const since = new Date(o.publishedAt ?? o.createdAt).getTime();
+  return Date.now() - since <= NEW_ASSET_DAYS * 24 * 60 * 60 * 1000;
+}
+
+/** Estágios que tiram o ativo de circulação — negócio já resolvido, some das prateleiras. */
+export const CLOSED_STAGES = ["fechado", "perdido"];
+
+/**
+ * O que o Mercado mostra: só ativo aprovado pelo ADM e ainda em circulação.
+ * É a regra única de vitrine — Mercado, Início e categorias todos passam por aqui,
+ * pra não existir uma tela mostrando o que a outra esconde.
+ */
+export function isPublicAsset(o: { approval?: string; stage: string }) {
+  return (o.approval ?? "aprovado") === "aprovado" && !CLOSED_STAGES.includes(o.stage);
+}
+
+/**
+ * Nota de desempenho do ativo (0-100) a partir do que a rede fez com ele: quem viu,
+ * quem favoritou e quem chamou pra conversar. Contato pesa mais que favorito, que pesa
+ * mais que visualização — é a ordem real de intenção de compra.
+ */
+export function assetPerformance(o: {
+  viewsCount?: number;
+  favoritesCount?: number;
+  contactsCount?: number;
+}) {
+  const views = o.viewsCount ?? 0;
+  const favs = o.favoritesCount ?? 0;
+  const contacts = o.contactsCount ?? 0;
+  const raw = views * 1 + favs * 12 + contacts * 25;
+  // Curva que satura: os primeiros sinais valem muito, depois o ganho desacelera —
+  // evita que um ativo antigo com muita visita esmague um novo que está convertendo.
+  return Math.min(100, Math.round(100 * (1 - Math.exp(-raw / 90))));
+}
+
+/** Taxa de interesse: de quem viu o ativo, quantos demonstraram intenção real. */
+export function assetInterestRate(o: {
+  viewsCount?: number;
+  favoritesCount?: number;
+  contactsCount?: number;
+}) {
+  const views = o.viewsCount ?? 0;
+  if (views === 0) return 0;
+  return Math.min(100, Math.round((((o.favoritesCount ?? 0) + (o.contactsCount ?? 0)) / views) * 100));
+}
+
 /* Os estágios do pipeline comercial (Módulo 6 do blueprint) não moram mais aqui:
    viraram dado configurável (`pipelineStages` no store), cada um com rótulo, cor e peso próprios. */
+
+/**
+ * Categorias do Mercado — é assim que a vitrine é organizada agora: em vez de despejar
+ * todos os ativos de uma vez, a pessoa escolhe uma prateleira e entra nela. Cada categoria
+ * junta as famílias que fazem sentido comprar/vender no mesmo contexto.
+ */
+export interface MarketCategory {
+  id: string;
+  label: string;
+  description: string;
+  families: MaterialFamily[];
+  /** Cor de destaque da prateleira — herda o acento da família mais representativa. */
+  accent: string;
+}
+
+export const marketCategories: MarketCategory[] = [
+  {
+    id: "geracao",
+    label: "Geração de energia",
+    description: "Painéis solares, pás e equipamentos de parques eólicos.",
+    families: ["solar", "eolica"],
+    accent: "#F5C542",
+  },
+  {
+    id: "equipamentos",
+    label: "Equipamentos elétricos",
+    description: "Transformadores e motores industriais de todo porte.",
+    families: ["transformadores", "motores"],
+    accent: "#F2B84B",
+  },
+  {
+    id: "armazenamento",
+    label: "Armazenamento & baterias",
+    description: "Baterias BESS, células de lítio e sistemas de energia.",
+    families: ["baterias"],
+    accent: "#66E0A3",
+  },
+  {
+    id: "metais",
+    label: "Metais & terras raras",
+    description: "Ímãs permanentes, terras raras e metais estratégicos.",
+    families: ["terrasraras"],
+    accent: "#F58AC0",
+  },
+  {
+    id: "infraestrutura",
+    label: "Infraestrutura & cabos",
+    description: "Cabeamento, condutores de cobre e alumínio.",
+    families: ["cabos"],
+    accent: "#E8A76B",
+  },
+  {
+    id: "plantas",
+    label: "Plantas industriais",
+    description: "Ativos de planta completa e desmobilização industrial.",
+    families: ["planta"],
+    accent: "#9AA495",
+  },
+];
+
+/** A categoria a que uma família pertence — usado pra classificar o ativo na vitrine. */
+export function categoryOfFamily(family: MaterialFamily): MarketCategory | undefined {
+  return marketCategories.find((c) => c.families.includes(family));
+}
 
 export const familyList: MaterialFamily[] = [
   "solar",

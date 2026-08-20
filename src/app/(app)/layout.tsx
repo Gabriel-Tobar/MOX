@@ -13,12 +13,14 @@ import { UserAlertBanner } from "@/components/shell/user-alert-banner";
 import { Mark } from "@/components/brand";
 import { useAuth } from "@/lib/auth";
 import { useData } from "@/lib/store";
+import { useNotifications } from "@/lib/notifications";
 import { navForAccount, navItems } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const { companies } = useData();
+  const { markHrefSeen } = useNotifications();
   const router = useRouter();
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false); // drawer mobile
@@ -31,6 +33,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setCollapsed(localStorage.getItem("elementos.sidebar") !== "open");
   }, []);
+
+  // Abrir a página é o que "vê" as novidades dela: o brilho no menu apaga aqui.
+  useEffect(() => {
+    markHrefSeen(pathname);
+  }, [pathname, markHrefSeen]);
 
   function toggleCollapse() {
     setCollapsed((c) => {
@@ -89,7 +96,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         company={company}
         onClose={() => setSidebarOpen(false)}
       />
-      <div className={cn("transition-[padding] duration-300", isAdmin && !collapsed && "lg:pl-[264px]")}>
+      {/* 264px do rail + o respiro das duas laterais dele, agora que ele flutua */}
+      <div className={cn("transition-[padding] duration-300", isAdmin && !collapsed && "lg:pl-[288px]")}>
         <Topbar
           variant={isAdmin ? "sidebar" : "menu"}
           onMenu={() => setSidebarOpen(true)}

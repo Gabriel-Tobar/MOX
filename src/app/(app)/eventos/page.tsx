@@ -122,7 +122,7 @@ export default function EventsPage() {
 
   function remove(ev: AdminEvent) {
     const trashId = deleteEvent(ev.id);
-    toast(t("event.deleted"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId); toast(t("common.restored"), "success"); } });
+    toast(t("event.deleted"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId) ? toast(t("common.restored"), "success") : toast("Não foi possível restaurar este item.", "error"); } });
   }
 
   return (

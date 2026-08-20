@@ -228,20 +228,83 @@ body {
   background-size: 22px 22px;
 }
 
-/* ---------- Fundo da tela de login: sóbrio, estático, sem enfeite ---------- */
+/* ---------- Fundo da tela de login: grade viva, com os quadrados em movimento ---------- */
 .login-bg {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
+  overflow: hidden;
   background-color: rgb(var(--bg));
   background-image:
     radial-gradient(ellipse 90% 70% at 78% -10%, rgb(var(--accent) / 0.1), transparent 62%),
-    radial-gradient(ellipse 70% 60% at 8% 108%, rgb(var(--accent-soft) / 0.07), transparent 62%),
+    radial-gradient(ellipse 70% 60% at 8% 108%, rgb(var(--accent-soft) / 0.07), transparent 62%);
+  background-repeat: no-repeat;
+}
+
+/* A grade em si vive numa camada própria pra poder deslizar sem arrastar os brilhos junto.
+   Ela é maior que a tela (inset negativo) pra a translação nunca revelar uma borda vazia. */
+.login-grid {
+  position: absolute;
+  inset: -80px;
+  background-image:
     linear-gradient(rgb(var(--grid-line) / 0.055) 1px, transparent 1px),
     linear-gradient(90deg, rgb(var(--grid-line) / 0.055) 1px, transparent 1px);
-  background-repeat: no-repeat, no-repeat, repeat, repeat;
-  background-size: auto, auto, 68px 68px, 68px 68px;
+  background-size: 68px 68px;
+  animation: grid-drift 24s linear infinite;
+}
+.light .login-grid {
+  background-image:
+    linear-gradient(rgb(var(--grid-line) / 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--grid-line) / 0.09) 1px, transparent 1px);
+}
+
+/* Desloca exatamente uma célula (68px) — no fim do ciclo a grade coincide consigo mesma,
+   então o loop é invisível: parece uma grade infinita deslizando devagar. */
+@keyframes grid-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(68px, 68px, 0);
+  }
+}
+
+/* Quadrados soltos que sobem pela tela — o "respiro" do fundo. Cada um recebe posição,
+   escala e duração próprias via variáveis inline, então nenhum sobe igual ao outro. */
+.login-square {
+  position: absolute;
+  left: var(--x);
+  bottom: -140px;
+  width: var(--size);
+  height: var(--size);
+  border: 1px solid rgb(var(--accent) / 0.22);
+  border-radius: 6px;
+  background: rgb(var(--accent) / 0.045);
+  animation: square-rise var(--dur) linear var(--delay) infinite;
+  opacity: 0;
+}
+.light .login-square {
+  border-color: rgb(var(--accent-soft) / 0.3);
+  background: rgb(var(--accent-soft) / 0.06);
+}
+
+@keyframes square-rise {
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    /* 100vh + a altura de partida: garante que o quadrado saia de vez pelo topo */
+    transform: translateY(calc(-100vh - 220px)) rotate(var(--spin));
+    opacity: 0;
+  }
 }
 /* véu que apaga a grade nas bordas, pra ela não terminar cortada na tela */
 .login-bg::after {
@@ -253,9 +316,40 @@ body {
 .light .login-bg {
   background-image:
     radial-gradient(ellipse 90% 70% at 78% -10%, rgb(var(--accent) / 0.07), transparent 62%),
-    radial-gradient(ellipse 70% 60% at 8% 108%, rgb(var(--accent-soft) / 0.05), transparent 62%),
-    linear-gradient(rgb(var(--grid-line) / 0.09) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(var(--grid-line) / 0.09) 1px, transparent 1px);
+    radial-gradient(ellipse 70% 60% at 8% 108%, rgb(var(--accent-soft) / 0.05), transparent 62%);
+}
+
+/* ---------- Brilho de "tem coisa nova aqui" na barra lateral ----------
+   Fica pulsando enquanto houver aviso não lido da página; some quando a pessoa entra nela. */
+.nav-glow {
+  animation: nav-glow-pulse 2.4s ease-in-out infinite;
+}
+@keyframes nav-glow-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(var(--accent) / 0);
+    background-color: rgb(var(--accent) / 0.05);
+  }
+  50% {
+    box-shadow: 0 0 14px 1px rgb(var(--accent) / 0.28);
+    background-color: rgb(var(--accent) / 0.12);
+  }
+}
+
+/* Pontinho pulsante do item com novidade — o mesmo sinal, em versão mínima. */
+.nav-dot {
+  animation: nav-dot-pulse 1.8s ease-in-out infinite;
+}
+@keyframes nav-dot-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.45);
+    opacity: 0.65;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

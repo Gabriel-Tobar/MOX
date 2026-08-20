@@ -7,7 +7,6 @@ import { BookOpen, ChevronLeft, ChevronRight, History, ImagePlus, LifeBuoy, Mess
 import { PageHeader } from "@/components/common";
 import { Card, SectionTitle, Badge, buttonCls, Field, Input, Textarea, ConfirmDialog } from "@/components/ui";
 import { BannerFormModal } from "@/components/shell/banner-modal";
-import { MarketPanel } from "@/components/dashboard/market-panel";
 import { AdminDashboard } from "@/components/dashboard/admin-dashboard";
 import { MarketHighlights } from "@/components/dashboard/market-highlights";
 import { useToast } from "@/components/toast";
@@ -157,8 +156,9 @@ export default function InicioPage() {
       {/* Vitrine primeiro: quem entra quer ver ativo, não gráfico. */}
       <MarketHighlights />
 
-      {/* O painel de números mora aqui pra todo mundo — o ADM vê a visão da operação, o resto vê a do mercado. */}
-      {isAdmin ? <AdminDashboard embedded /> : <MarketPanel />}
+      {/* Painel de números é coisa de ADM. O usuário comum não vê dashboard em lugar nenhum —
+          o Início dele é catálogo: melhores ativos, novidades e as categorias do Mercado. */}
+      {isAdmin && <AdminDashboard embedded />}
 
       {/* Atualizações / changelog */}
       <Card className="mt-3.5">
@@ -195,7 +195,7 @@ export default function InicioPage() {
               </div>
               {isAdmin && (
                 <button
-                  onClick={() => { const trashId = deleteChangelogEntry(c.id); toast(t("common.delete"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId); toast(t("common.restored"), "success"); } }); }}
+                  onClick={() => { const trashId = deleteChangelogEntry(c.id); toast(t("common.delete"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId) ? toast(t("common.restored"), "success") : toast("Não foi possível restaurar este item.", "error"); } }); }}
                   className="shrink-0 text-dim opacity-0 transition-opacity hover:text-rose-300 group-hover:opacity-100"
                   title={t("common.delete")}
                 >
@@ -253,7 +253,7 @@ export default function InicioPage() {
           danger
           onConfirm={() => {
             const trashId = deleteBanner(deletingBanner.id);
-            toast(t("common.delete"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId); toast(t("common.restored"), "success"); } });
+            toast(t("common.delete"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId) ? toast(t("common.restored"), "success") : toast("Não foi possível restaurar este item.", "error"); } });
             setDeletingBanner(null);
           }}
           onCancel={() => setDeletingBanner(null)}

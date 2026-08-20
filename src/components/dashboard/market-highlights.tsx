@@ -1,16 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Building2, Flame, Heart, Store } from "lucide-react";
+import { motion } from "framer-motion";
+import { ArrowRight, Boxes, Building2, ChevronRight, Flame, Heart, Sparkles, Store, TrendingUp } from "lucide-react";
 import { RatingBadge } from "@/components/common";
 import { FamilyIcon } from "@/components/family-icon";
 import { useI18n } from "@/lib/i18n";
 import { useData } from "@/lib/store";
-import { familyCover, familyMeta, isGoodAsset } from "@/lib/meta";
-import { compact, money, cn } from "@/lib/utils";
+import {
+  familyCover,
+  familyMeta,
+  isGoodAsset,
+  isNewAsset,
+  isPublicAsset,
+  marketCategories,
+} from "@/lib/meta";
+import { compact, money, timeAgo, cn } from "@/lib/utils";
 import type { DictKey } from "@/lib/i18n/dictionaries";
-
-const closedStages = ["fechado", "perdido"];
+import type { Opportunity } from "@/lib/types";
 
 /**
  * Vitrine do Início: os ativos que a rede mais favoritou (os "Ativos bons") e as
@@ -21,14 +28,33 @@ export function MarketHighlights() {
   const { t, lang } = useI18n();
   const { opportunities, companies } = useData();
 
-  const featured = [...opportunities]
-    .filter((o) => !closedStages.includes(o.stage))
+  // Só ativo aprovado circula: o que está na fila do ADM não existe pra quem só quer olhar.
+  const publicOpps = opportunities.filter((o) => isPublicAsset(o));
+
+  const featured = [...publicOpps]
     .sort(
       (a, b) =>
         (b.favoritesCount ?? 0) - (a.favoritesCount ?? 0) ||
         new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
     )
     .slice(0, 4);
+
+  /** Recém-aprovados — a prateleira de "acabou de chegar". */
+  const fresh = [...publicOpps]
+    .filter((o) => isNewAsset(o))
+    .sort(
+      (a, b) =>
+        new Date(b.publishedAt ?? b.createdAt).getTime() - new Date(a.publishedAt ?? a.createdAt).getTime(),
+    )
+    .slice(0, 4);
+
+  /** Números do mercado em linguagem de vitrine — não é dashboard, é "o que tem na loja". */
+  const totalVolume = publicOpps.reduce((a, o) => a + o.volumeTon, 0);
+  const countries = new Set(publicOpps.map((o) => o.country)).size;
+
+  const categoryStats = marketCategories
+    .map((c) => ({ ...c, count: publicOpps.filter((o) => c.families.includes(o.family)).length }))
+    .filter((c) => c.count > 0);
 
   const topCompanies = [...companies]
     .filter((c) => c.accessGranted)
@@ -39,6 +65,60 @@ export function MarketHighlights() {
 
   return (
     <section className="mt-3.5">
+      {/* Retrato do mercado em 4 números — o "tem isso aqui dentro" pra quem acabou de chegar. */}
+      <div className="mb-5 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+        <MarketStat icon={<Store className="h-[18px] w-[18px]" />} value={String(publicOpps.length)} label="Ativos disponíveis" accent="lime" />
+        <MarketStat icon={<Sparkles className="h-[18px] w-[18px]" />} value={String(fresh.length)} label="Novos no mercado" accent="sky" />
+        <MarketStat icon={<Boxes className="h-[18px] w-[18px]" />} value={`${compact(totalVolume, lang)} t`} label="Volume ofertado" accent="violet" />
+        <MarketStat icon={<Building2 className="h-[18px] w-[18px]" />} value={String(countries)} label="Países na rede" accent="amber" />
+      </div>
+
+      {/* Categorias: a mesma estante do Mercado, como atalho — quem sabe o que quer entra direto. */}
+      {categoryStats.length > 0 && (
+        <div className="mb-6">
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h3 className="display flex items-center gap-2.5 text-[1.15rem] text-text">
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-violet-500/10 text-violet-300">
+                  <Boxes className="h-[18px] w-[18px]" />
+                </span>
+                Explore por categoria
+              </h3>
+              <p className="mt-1 text-[0.82rem] text-muted">Escolha o tipo de material que te interessa.</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+            {categoryStats.map((c, i) => (
+              <motion.div
+                key={c.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.03, type: "spring", stiffness: 340, damping: 30 }}
+              >
+                <Link
+                  href={`/mercado?categoria=${c.id}`}
+                  className="group flex h-full flex-col items-start gap-2 rounded-xl border border-line-2 bg-surface-2 p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-lime/40"
+                >
+                  <span
+                    className="grid h-9 w-9 place-items-center rounded-lg"
+                    style={{ background: `${c.accent}1a`, color: c.accent }}
+                  >
+                    <FamilyIcon family={c.families[0]} className="h-4 w-4" />
+                  </span>
+                  <span className="text-[0.8rem] font-medium leading-tight text-text transition-colors group-hover:text-lime-soft">
+                    {c.label}
+                  </span>
+                  <span className="mt-auto inline-flex items-center gap-1 text-[0.72rem] text-dim">
+                    {c.count} {c.count === 1 ? "ativo" : "ativos"}
+                    <ChevronRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </Link>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <div>
           <h3 className="display flex items-center gap-2.5 text-[1.15rem] text-text">
@@ -117,6 +197,30 @@ export function MarketHighlights() {
         })}
       </div>
 
+      {/* Novos no mercado: o que o ADM acabou de aprovar. É a prateleira que dá movimento
+          à página — quem volta amanhã encontra coisa diferente aqui. */}
+      {fresh.length > 0 && (
+        <>
+          <div className="mb-3 mt-6 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h3 className="display flex items-center gap-2.5 text-[1.15rem] text-text">
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-sky-500/10 text-sky-300">
+                  <Sparkles className="h-[18px] w-[18px]" />
+                </span>
+                Novos no mercado
+              </h3>
+              <p className="mt-1 text-[0.82rem] text-muted">Ativos que acabaram de ser publicados na rede.</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+            {fresh.map((o) => (
+              <FreshCard key={o.id} opportunity={o} lang={lang} t={t} />
+            ))}
+          </div>
+        </>
+      )}
+
       {topCompanies.length > 0 && (
         <>
           <div className="mb-3 mt-6 flex flex-wrap items-end justify-between gap-2">
@@ -165,5 +269,88 @@ export function MarketHighlights() {
         </>
       )}
     </section>
+  );
+}
+
+const statAccent = {
+  lime: "bg-lime/10 text-lime-soft",
+  sky: "bg-sky-500/10 text-sky-300",
+  violet: "bg-violet-500/10 text-violet-300",
+  amber: "bg-amber-500/10 text-amber-300",
+} as const;
+
+/** Número do mercado em tom de vitrine: fato simples, sem gráfico e sem jargão de dashboard. */
+function MarketStat({
+  icon,
+  value,
+  label,
+  accent,
+}: {
+  icon: React.ReactNode;
+  value: string;
+  label: string;
+  accent: keyof typeof statAccent;
+}) {
+  return (
+    <div className="card-surface spot flex items-center gap-3 p-3.5">
+      <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-full", statAccent[accent])}>{icon}</span>
+      <div className="min-w-0">
+        <div className="display text-xl leading-none text-text">{value}</div>
+        <p className="mt-1 truncate text-[0.74rem] text-dim">{label}</p>
+      </div>
+    </div>
+  );
+}
+
+/** Card enxuto da prateleira "Novos no mercado" — a foto e o preço fazem o trabalho. */
+function FreshCard({
+  opportunity: o,
+  lang,
+  t,
+}: {
+  opportunity: Opportunity;
+  lang: ReturnType<typeof useI18n>["lang"];
+  t: ReturnType<typeof useI18n>["t"];
+}) {
+  return (
+    <Link
+      href={`/mercado/${o.id}`}
+      className="card-surface spot group flex flex-col overflow-hidden p-0 transition-all duration-200 hover:-translate-y-1 hover:shadow-card"
+    >
+      <div className="relative h-[124px] w-full overflow-hidden">
+        <img
+          src={o.imageUrl ?? familyCover(o.family)}
+          alt=""
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.05]"
+        />
+        <span
+          className="absolute left-2.5 top-2.5 grid h-8 w-8 place-items-center rounded-lg bg-black/50 backdrop-blur"
+          style={{ color: familyMeta[o.family].accent }}
+        >
+          <FamilyIcon family={o.family} className="h-4 w-4" />
+        </span>
+        <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-pill bg-sky-400 px-2 py-1 text-[0.66rem] font-semibold text-[#04121b] shadow-card">
+          <Sparkles className="h-3 w-3" /> Novo
+        </span>
+      </div>
+      <div className="flex flex-1 flex-col p-3.5">
+        <h4 className="line-clamp-2 text-[0.92rem] font-medium leading-snug text-text transition-colors group-hover:text-lime-soft">
+          {o.title}
+        </h4>
+        <p className="mt-1 truncate text-[0.74rem] text-dim">
+          {t(familyMeta[o.family].key as DictKey)} · {o.location}
+        </p>
+        <div className="mt-auto flex items-end justify-between gap-2 pt-3">
+          <div>
+            <p className="text-[0.95rem] font-semibold text-lime-soft">{money(o.estValue, lang)}</p>
+            <p className="text-[0.7rem] text-dim">{compact(o.volumeTon, lang)} t disponíveis</p>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1 text-[0.7rem] text-sky-300">
+            <TrendingUp className="h-3.5 w-3.5" />
+            {timeAgo(o.publishedAt ?? o.createdAt, lang)}
+          </span>
+        </div>
+      </div>
+    </Link>
   );
 }

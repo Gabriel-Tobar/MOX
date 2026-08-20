@@ -2,17 +2,37 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { PageHeader } from "@/components/common";
+import { AdminDashboard } from "@/components/dashboard/admin-dashboard";
+import { useAuth } from "@/lib/auth";
+import { Mark } from "@/components/brand";
 
 /**
- * O Dashboard deixou de ser uma página: virou o painel dentro do Início (pra todo mundo,
- * inclusive ADM). A rota fica só pra não quebrar link/favorito antigo.
+ * Dashboard — página exclusiva do ADM. Usuário comum não tem painel de números em canto
+ * nenhum do sistema (o mundo dele é catálogo: Mercado, melhores ativos, novidades), então
+ * quem não é ADM que chegar aqui por link antigo é mandado de volta pro Início.
  */
 export default function DashboardPage() {
   const router = useRouter();
+  const { user, loading } = useAuth();
+  const isAdmin = user?.role === "admin";
 
   useEffect(() => {
-    router.replace("/inicio");
-  }, [router]);
+    if (!loading && user && !isAdmin) router.replace("/inicio");
+  }, [loading, user, isAdmin, router]);
 
-  return null;
+  if (!isAdmin) {
+    return (
+      <div className="grid min-h-[40vh] place-items-center">
+        <Mark className="h-8 w-8 animate-pulse" />
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <PageHeader title="Dashboard" subtitle="A operação inteira da MOX em números." />
+      <AdminDashboard />
+    </div>
+  );
 }

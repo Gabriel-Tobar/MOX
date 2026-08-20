@@ -48,7 +48,7 @@ export default function TasksPage() {
 
   function remove(tk: AdminTask) {
     const trashId = deleteTask(tk.id);
-    toast(t("task.deleted"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId); toast(t("common.restored"), "success"); } });
+    toast(t("task.deleted"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId) ? toast(t("common.restored"), "success") : toast("Não foi possível restaurar este item.", "error"); } });
   }
 
   function onDrop(status: TaskStatus) {

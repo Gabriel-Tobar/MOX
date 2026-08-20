@@ -180,7 +180,7 @@ export default function SupportPage() {
           onConfirm={() => {
             const trashId = deleteSupportTicket(deletingTicket.id);
             if (selectedId === deletingTicket.id) setSelectedId(null);
-            toast(t("common.delete"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId); toast(t("common.restored"), "success"); } });
+            toast(t("common.delete"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId) ? toast(t("common.restored"), "success") : toast("Não foi possível restaurar este item.", "error"); } });
             setDeletingTicket(null);
           }}
           onCancel={() => setDeletingTicket(null)}

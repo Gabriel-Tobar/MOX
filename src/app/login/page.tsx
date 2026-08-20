@@ -29,6 +29,24 @@ import { cn } from "@/lib/utils";
 
 type Mode = "login" | "signup" | "reset";
 
+/**
+ * Os quadrados que sobem no fundo da tela. Valores fixos (e não sorteados) de propósito:
+ * o servidor e o cliente renderizam o mesmo HTML, então não há hydration mismatch — a
+ * variedade vem de tamanhos, atrasos e durações propositalmente desencontrados.
+ */
+const LOGIN_SQUARES = [
+  { x: "6%", size: "42px", dur: "26s", delay: "0s", spin: "42deg" },
+  { x: "17%", size: "22px", dur: "19s", delay: "5s", spin: "-30deg" },
+  { x: "28%", size: "64px", dur: "34s", delay: "11s", spin: "25deg" },
+  { x: "39%", size: "30px", dur: "23s", delay: "2s", spin: "-52deg" },
+  { x: "52%", size: "48px", dur: "30s", delay: "8s", spin: "36deg" },
+  { x: "63%", size: "18px", dur: "17s", delay: "14s", spin: "-24deg" },
+  { x: "71%", size: "56px", dur: "32s", delay: "4s", spin: "48deg" },
+  { x: "83%", size: "26px", dur: "21s", delay: "9s", spin: "-40deg" },
+  { x: "92%", size: "38px", dur: "28s", delay: "16s", spin: "30deg" },
+  { x: "46%", size: "16px", dur: "15s", delay: "19s", spin: "-18deg" },
+];
+
 /** Ninguém mais escolhe papel na entrada — todo cadastro nasce com o mesmo papel de base. */
 const DEFAULT_ROLE = "buyer" as const;
 
@@ -133,7 +151,24 @@ export default function LoginPage() {
 
   return (
     <main className="relative min-h-screen w-full overflow-hidden bg-bg">
-      <div className="login-bg" aria-hidden />
+      <div className="login-bg" aria-hidden>
+        <div className="login-grid" />
+        {LOGIN_SQUARES.map((s, i) => (
+          <span
+            key={i}
+            className="login-square"
+            style={
+              {
+                "--x": s.x,
+                "--size": s.size,
+                "--dur": s.dur,
+                "--delay": s.delay,
+                "--spin": s.spin,
+              } as React.CSSProperties
+            }
+          />
+        ))}
+      </div>
 
       <AnimatePresence>{entry && <EntrySequence phase={entry} />}</AnimatePresence>
 

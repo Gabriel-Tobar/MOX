@@ -31,6 +31,7 @@ import { Card, SectionTitle, Field, Input, Select, Textarea, Button, buttonCls }
 import { FamilyIcon } from "@/components/family-icon";
 import { InfoTip } from "@/components/info-tip";
 import { useToast } from "@/components/toast";
+import { useNotifications } from "@/lib/notifications";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useData } from "@/lib/store";
@@ -55,6 +56,7 @@ export default function OpportunityPage() {
   const { t, lang } = useI18n();
   const { user } = useAuth();
   const toast = useToast();
+  const { push } = useNotifications();
   const { projects, addOpportunityWithProject, addCharacterization } = useData();
   const fileRef = useRef<HTMLInputElement>(null);
   const photoRef = useRef<HTMLInputElement>(null);
@@ -207,7 +209,9 @@ export default function OpportunityPage() {
     }
 
     setCreated({ oppId: opportunity.id, projId: project.id });
-    toast(`${t("opp.created.project")}: ${project.id}`, "success");
+    // Acende "Aprovações" na barra lateral do ADM — o ativo nasce na fila dele.
+    push(`Novo ativo aguardando aprovação: ${opportunity.title}`, "admin", opportunity.id, "/aprovacoes");
+    toast("Ativo enviado para aprovação do ADM", "success");
     // limpa tudo
     setCompany(""); setContact(""); setContactPhone(""); setTitle(""); setVolume(""); setLocation("");
     setDeadline(""); setValue(""); setDescription(""); setNotes(""); setFiles([]); setImageUrl("");
@@ -232,6 +236,10 @@ export default function OpportunityPage() {
                 <div>
                   <p className="text-[0.9rem] font-medium text-text">{t("opp.created.project")}</p>
                   <p className="font-mono text-[0.8rem] text-lime-soft">{created.projId} · {created.oppId}</p>
+                  {/* Deixa claro que ainda não está no ar — evita a pessoa procurar o ativo no Mercado. */}
+                  <p className="mt-1 text-[0.78rem] text-amber-300">
+                    Enviado para aprovação do ADM. Ele entra no Mercado assim que for aprovado.
+                  </p>
                 </div>
               </div>
               <div className="flex items-center gap-2">

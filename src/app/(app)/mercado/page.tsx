@@ -3,34 +3,55 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AnimatePresence } from "framer-motion";
-import { Building2, Eye, Flame, Handshake, Heart, MessageCircle, Pencil, Plus, Search, Sparkle, Sparkles, Trash2 } from "lucide-react";
-import { PageHeader, StageBadge, EmptyState, RatingBadge } from "@/components/common";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowLeft, Building2, ChevronRight, Flame, Handshake, Pencil, Plus, Search, Sparkle, Sparkles, Trash2 } from "lucide-react";
+import { PageHeader, EmptyState, RatingBadge } from "@/components/common";
 import { Select, ConfirmDialog, buttonCls } from "@/components/ui";
 import { FamilyIcon } from "@/components/family-icon";
 import { Mark } from "@/components/brand";
 import { BannerFormModal } from "@/components/shell/banner-modal";
 import { AssetEditModal } from "@/components/mercado/asset-edit-modal";
+import { AssetCard } from "@/components/mercado/asset-card";
 import { MiniKpi } from "@/components/dashboard/shared";
 import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useData } from "@/lib/store";
-import { familyCover, familyList, familyMeta, isGoodAsset } from "@/lib/meta";
-import { compact, money, timeAgo, cn } from "@/lib/utils";
+import {
+  CLOSED_STAGES,
+  familyMeta,
+  isGoodAsset,
+  isNewAsset,
+  isPublicAsset,
+  marketCategories,
+  type MarketCategory,
+} from "@/lib/meta";
+import { cn } from "@/lib/utils";
 import type { DictKey } from "@/lib/i18n/dictionaries";
-import type { MaterialFamily, Opportunity, SystemBanner } from "@/lib/types";
+import type { Opportunity, SystemBanner } from "@/lib/types";
 
 type Tab = "ativos" | "empresas";
 type SortKey = "recomendados" | "recentes" | "valor" | "volume";
-const closedStages = ["fechado", "perdido"];
 const negotiatingStages = ["interessada", "solicitou", "proposta", "negociacao"];
 
 export default function MercadoPage() {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const { user } = useAuth();
   const router = useRouter();
-  const { opportunities, companies, deals, deleteOpportunity, toggleFavorite, isFavorite, registerOpportunityInterest, banners, addBanner, updateBanner, deleteBanner, restoreTrashItem } = useData();
+  const {
+    opportunities,
+    companies,
+    deals,
+    deleteOpportunity,
+    toggleFavorite,
+    isFavorite,
+    registerOpportunityInterest,
+    banners,
+    addBanner,
+    updateBanner,
+    deleteBanner,
+    restoreTrashItem,
+  } = useData();
   const toast = useToast();
   const isAdmin = user?.role === "admin";
   const myCompany = companies.find((c) => c.id === user?.companyId);
@@ -54,12 +75,17 @@ export default function MercadoPage() {
       registerOpportunityInterest({ opportunity: o, companyId: myCompany.id, companyName: myCompany.name, kind: "contato" });
     }
   }
+
+  const params = useSearchParams();
   // Chegando pela vitrine do Início ("Empresas em destaque"), a busca já vem preenchida.
-  const empresaParam = useSearchParams().get("empresa") ?? "";
+  const empresaParam = params.get("empresa") ?? "";
+  // ?categoria=... abre direto a prateleira (é assim que o Início manda pra cá).
+  const categoriaParam = params.get("categoria");
+
   const [tab, setTab] = useState<Tab>("ativos");
   const [q, setQ] = useState(empresaParam);
   const [aiSearch, setAiSearch] = useState(false);
-  const [family, setFamily] = useState<MaterialFamily | "all">("all");
+  const [openCategory, setOpenCategory] = useState<string | null>(categoriaParam);
   const [country, setCountry] = useState("all");
   const [showClosed, setShowClosed] = useState(false);
   const [sort, setSort] = useState<SortKey>("recomendados");
@@ -67,30 +93,46 @@ export default function MercadoPage() {
   const [deleting, setDeleting] = useState<Opportunity | null>(null);
   const [bannerModal, setBannerModal] = useState<"new" | SystemBanner | null>(null);
   const [deletingBanner, setDeletingBanner] = useState<SystemBanner | null>(null);
+
   const mercadoBanners = banners.filter((b) => b.placement === "mercado");
   const heroBanner = isAdmin
     ? mercadoBanners[0]
     : mercadoBanners.find((b) => !b.roles || (user && b.roles.includes(user.role)));
 
-  const countries = useMemo(
-    () => Array.from(new Set([...opportunities.map((o) => o.country), ...companies.map((c) => c.country)])).sort(),
-    [opportunities, companies],
+  const category = marketCategories.find((c) => c.id === openCategory) ?? null;
+  // Busca digitada atravessa as prateleiras: quem procura por nome quer o resultado, não a gaveta.
+  const searching = q.trim().length > 0;
+
+  /** Só o que o ADM aprovou entra no Mercado — o resto ainda está na fila de moderação. */
+  const publicOpps = useMemo(
+    () => opportunities.filter((o) => (showClosed ? (o.approval ?? "aprovado") === "aprovado" : isPublicAsset(o))),
+    [opportunities, showClosed],
   );
 
+  const countries = useMemo(
+    () => Array.from(new Set([...publicOpps.map((o) => o.country), ...companies.map((c) => c.country)])).sort(),
+    [publicOpps, companies],
+  );
+
+  /** Ativos da prateleira aberta (ou de todas, quando há busca). */
   const filteredOpps = useMemo(() => {
-    const list = opportunities.filter(
+    const term = q.toLowerCase();
+    const list = publicOpps.filter(
       (o) =>
-        (showClosed || !closedStages.includes(o.stage)) &&
-        (family === "all" || o.family === family) &&
+        (searching || !category || category.families.includes(o.family)) &&
         (country === "all" || o.country === country) &&
-        (o.title.toLowerCase().includes(q.toLowerCase()) ||
-          (o.company ?? "").toLowerCase().includes(q.toLowerCase()) ||
-          o.location.toLowerCase().includes(q.toLowerCase())),
+        (o.title.toLowerCase().includes(term) ||
+          (o.company ?? "").toLowerCase().includes(term) ||
+          o.location.toLowerCase().includes(term)),
     );
     const sorted = [...list];
     if (sort === "valor") sorted.sort((a, b) => b.estValue - a.estValue);
     else if (sort === "volume") sorted.sort((a, b) => b.volumeTon - a.volumeTon);
-    else if (sort === "recentes") sorted.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+    else if (sort === "recentes")
+      sorted.sort(
+        (a, b) =>
+          new Date(b.publishedAt ?? b.createdAt).getTime() - new Date(a.publishedAt ?? a.createdAt).getTime(),
+      );
     // Padrão: o que a rede mais favoritou aparece primeiro, e o resto segue por atualização.
     else
       sorted.sort(
@@ -99,33 +141,57 @@ export default function MercadoPage() {
           new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
       );
     return sorted;
-  }, [opportunities, q, family, country, showClosed, sort]);
+  }, [publicOpps, q, searching, category, country, sort]);
+
+  /** Contagem por prateleira — é o número que aparece no card da categoria. */
+  const categoryStats = useMemo(
+    () =>
+      marketCategories.map((c) => {
+        const list = publicOpps.filter((o) => c.families.includes(o.family));
+        return {
+          ...c,
+          count: list.length,
+          novos: list.filter((o) => isNewAsset(o)).length,
+          bons: list.filter((o) => isGoodAsset(o.favoritesCount)).length,
+        };
+      }),
+    [publicOpps],
+  );
 
   const kpis = useMemo(() => {
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
     return {
-      active: opportunities.filter((o) => !closedStages.includes(o.stage)).length,
-      newToday: opportunities.filter((o) => new Date(o.createdAt).getTime() >= startOfToday.getTime()).length,
+      active: publicOpps.filter((o) => !CLOSED_STAGES.includes(o.stage)).length,
+      newOnMarket: publicOpps.filter((o) => isNewAsset(o)).length,
       negotiating: deals.filter((d) => negotiatingStages.includes(d.stage)).length,
       companiesInNetwork: companies.filter((c) => c.accessGranted).length,
     };
-  }, [opportunities, deals, companies]);
+  }, [publicOpps, deals, companies]);
 
   const filteredCompanies = useMemo(
     () =>
       companies.filter(
         (c) =>
-          (family === "all" || c.families.includes(family)) &&
           (country === "all" || c.country === country) &&
           (c.name.toLowerCase().includes(q.toLowerCase()) || c.country.toLowerCase().includes(q.toLowerCase())),
       ),
-    [companies, q, family, country],
+    [companies, q, country],
   );
+
+  function openShelf(id: string) {
+    setOpenCategory(id);
+    // A URL acompanha, então dá pra mandar link direto de uma prateleira.
+    router.replace(`/mercado?categoria=${id}`, { scroll: false });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function closeShelf() {
+    setOpenCategory(null);
+    router.replace("/mercado", { scroll: false });
+  }
 
   return (
     <div>
-      <PageHeader title={t("market.title")} subtitle={t("market.subtitle")} />
+      <PageHeader title={t("market.title")} subtitle="Escolha uma categoria e veja o que a rede tem disponível." />
 
       {/* Banner do Mercado — conteúdo gerenciado pelo ADM (imagem quando houver) + marca em destaque + CTA */}
       <div className="relative mb-5 overflow-hidden rounded-2xl border border-line-2 bg-gradient-to-br from-surface-2 via-surface-2 to-lime/[0.06] p-5 sm:p-7">
@@ -173,10 +239,7 @@ export default function MercadoPage() {
             </p>
           </div>
           {user?.role !== "admin" && (
-            <button
-              onClick={() => router.push("/oportunidade")}
-              className={cn(buttonCls("lime", "md"), "shrink-0")}
-            >
+            <button onClick={() => router.push("/oportunidade")} className={cn(buttonCls("lime", "md"), "shrink-0")}>
               {t("market.wantToSell")}
             </button>
           )}
@@ -213,8 +276,8 @@ export default function MercadoPage() {
       </div>
 
       <div className="mb-5 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-        <MiniKpi icon={<Sparkle className="h-[18px] w-[18px]" />} label="Oportunidades ativas" value={String(kpis.active)} accent="sky" />
-        <MiniKpi icon={<Plus className="h-[18px] w-[18px]" />} label="Novas hoje" value={String(kpis.newToday)} accent="lime" />
+        <MiniKpi icon={<Sparkle className="h-[18px] w-[18px]" />} label="Ativos no mercado" value={String(kpis.active)} accent="sky" />
+        <MiniKpi icon={<Plus className="h-[18px] w-[18px]" />} label="Novos no mercado" value={String(kpis.newOnMarket)} accent="lime" />
         <MiniKpi icon={<Handshake className="h-[18px] w-[18px]" />} label="Em negociação" value={String(kpis.negotiating)} accent="violet" />
         <MiniKpi icon={<Building2 className="h-[18px] w-[18px]" />} label="Empresas em rede" value={String(kpis.companiesInNetwork)} accent="amber" />
       </div>
@@ -242,7 +305,7 @@ export default function MercadoPage() {
           danger
           onConfirm={() => {
             const trashId = deleteBanner(deletingBanner.id);
-            toast(t("common.delete"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId); toast(t("common.restored"), "success"); } });
+            toast(t("common.delete"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId) ? toast(t("common.restored"), "success") : toast("Não foi possível restaurar este item.", "error"); } });
             setDeletingBanner(null);
           }}
           onCancel={() => setDeletingBanner(null)}
@@ -254,141 +317,70 @@ export default function MercadoPage() {
         <TabBtn active={tab === "empresas"} onClick={() => setTab("empresas")} label={t("market.tab.companies")} />
       </div>
 
-      {/* Filtros — enxuto: 2 selects + checkbox (busca já vive no banner) */}
-      <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
-        <Select value={family} onChange={(e) => setFamily(e.target.value as MaterialFamily | "all")} className="w-44 shrink-0">
-          <option value="all">{t("common.all")}</option>
-          {familyList.map((f) => (
-            <option key={f} value={f}>{t(familyMeta[f].key as DictKey)}</option>
-          ))}
-        </Select>
-
-        <Select value={country} onChange={(e) => setCountry(e.target.value)} className="w-44 shrink-0">
-          <option value="all">{t("market.allCountries")}</option>
-          {countries.map((c) => (
-            <option key={c} value={c}>{c}</option>
-          ))}
-        </Select>
-
-        {tab === "ativos" && (
-          <Select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className="w-44 shrink-0">
-            <option value="recomendados">Ordenar: Recomendados</option>
-            <option value="recentes">Ordenar: Mais recentes</option>
-            <option value="valor">Ordenar: Maior valor</option>
-            <option value="volume">Ordenar: Maior volume</option>
-          </Select>
-        )}
-
-        {tab === "ativos" && (
-          <label className="flex shrink-0 items-center gap-1.5 text-[0.78rem] text-muted">
-            <input type="checkbox" checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} className="accent-lime" />
-            {t("market.showClosed")}
-          </label>
-        )}
-      </div>
-
       {tab === "ativos" ? (
-        filteredOpps.length === 0 ? (
-          <div className="mt-4"><EmptyState label={t("market.empty.assets")} /></div>
+        /* Sem categoria aberta e sem busca: a página é a estante de categorias, não a lista crua. */
+        !category && !searching ? (
+          <CategoryShelf stats={categoryStats} country={country} setCountry={setCountry} countries={countries} onOpen={openShelf} />
         ) : (
-          <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filteredOpps.map((o) => {
-              const meta = familyMeta[o.family];
-              return (
-                <div key={o.id} className="card-surface spot flex flex-col overflow-hidden p-0 transition-all duration-200 hover:-translate-y-1 hover:shadow-card">
-                  <Link href={`/mercado/${o.id}`} className="block">
-                    {/* Sem foto, entra a capa ilustrada da família — o Mercado nunca fica sem imagem. */}
-                    <div className="relative h-[130px] w-full overflow-hidden">
-                      <img
-                        src={o.imageUrl ?? familyCover(o.family)}
-                        alt=""
-                        className="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.04]"
-                      />
-                      <span className="absolute left-2.5 top-2.5 grid h-8 w-8 place-items-center rounded-lg bg-black/50 backdrop-blur" style={{ color: meta.accent }}>
-                        <FamilyIcon family={o.family} className="h-4 w-4" />
-                      </span>
-                      {isGoodAsset(o.favoritesCount) && (
-                        <span
-                          className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-pill bg-lime px-2 py-1 text-[0.66rem] font-semibold text-lime-ink shadow-card"
-                          title={`${o.favoritesCount} contas favoritaram este ativo`}
-                        >
-                          <Flame className="h-3 w-3" /> Ativo bom
-                        </span>
-                      )}
-                    </div>
-                  </Link>
-                  <div className="flex flex-1 flex-col p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <StageBadge stage={o.stage} />
-                    <button
-                      onClick={() => handleToggleFavorite(o)}
-                      title={isFavorite(o.id) ? t("market.favorite.remove") : t("market.favorite.add")}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg px-1.5 py-1 text-[0.72rem] text-dim transition-colors hover:text-rose-300"
-                    >
-                      <Heart className={cn("h-4 w-4", isFavorite(o.id) && "fill-rose-400 text-rose-400")} />
-                      {(o.favoritesCount ?? 0) > 0 && <span>{o.favoritesCount}</span>}
-                    </button>
-                  </div>
-                  <Link href={`/mercado/${o.id}`}>
-                    <h3 className="mt-3 line-clamp-2 text-[0.95rem] font-medium leading-snug text-text transition-colors hover:text-lime-soft">{o.title}</h3>
-                  </Link>
-                  <p className="mt-1 truncate text-[0.78rem] text-dim">{o.location} · {o.country}</p>
-
-                  <div className="mt-3 grid grid-cols-2 gap-2 text-center">
-                    <div className="rounded-lg border border-line-2 bg-surface-2 py-1.5">
-                      <div className="text-[0.86rem] font-medium text-text">{compact(o.volumeTon, lang)} t</div>
-                      <div className="text-[0.6rem] text-dim">Volume</div>
-                    </div>
-                    <div className="rounded-lg border border-line-2 bg-surface-2 py-1.5">
-                      <div className="text-[0.86rem] font-medium text-lime-soft">{money(o.estValue, lang)}</div>
-                      <div className="text-[0.6rem] text-dim">Valor est.</div>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 flex items-center justify-between border-t border-line pt-2.5 text-[0.72rem] text-dim">
-                    <span className="truncate">{o.company ?? "—"}</span>
-                    <span className="shrink-0">{timeAgo(o.updatedAt, lang)}</span>
-                  </div>
-
-                  <div className="mt-3 flex gap-1.5">
-                    <Link
-                      href={`/mercado/${o.id}`}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-line-2 bg-surface-2 py-1.5 text-[0.76rem] font-medium text-muted transition-colors hover:text-lime-soft"
-                    >
-                      <Eye className="h-3.5 w-3.5" /> {t("common.view")}
-                    </Link>
-                    {!isAdmin && o.contactPhone && (
-                      <button
-                        onClick={() => handleContact(o)}
-                        title={t("market.contact")}
-                        className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-lime/30 bg-lime/10 text-lime-soft transition-colors hover:bg-lime/15"
-                      >
-                        <MessageCircle className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                    {isAdmin && (
-                      <>
-                        <button
-                          onClick={() => setEditing(o)}
-                          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line-2 bg-surface-2 text-dim transition-colors hover:text-lime-soft"
-                          title={t("common.edit")}
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          onClick={() => setDeleting(o)}
-                          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line-2 bg-surface-2 text-dim transition-colors hover:text-rose-300"
-                          title={t("common.delete")}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                  </div>
+          <div className="mt-4">
+            <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5">
+                {!searching && (
+                  <button
+                    onClick={closeShelf}
+                    className="inline-flex items-center gap-1.5 rounded-pill border border-line-2 bg-surface-2 px-3 py-1.5 text-[0.78rem] font-medium text-muted transition-colors hover:border-lime/40 hover:text-lime-soft"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" /> Categorias
+                  </button>
+                )}
+                <div>
+                  <h3 className="display text-[1.1rem] text-text">
+                    {searching ? `Resultados para "${q}"` : category?.label}
+                  </h3>
+                  <p className="text-[0.78rem] text-dim">
+                    {filteredOpps.length} {filteredOpps.length === 1 ? "ativo" : "ativos"}
+                    {!searching && category ? ` · ${category.description}` : ""}
+                  </p>
                 </div>
-              );
-            })}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Select value={country} onChange={(e) => setCountry(e.target.value)} className="w-40 shrink-0">
+                  <option value="all">{t("market.allCountries")}</option>
+                  {countries.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </Select>
+                <Select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className="w-44 shrink-0">
+                  <option value="recomendados">Ordenar: Recomendados</option>
+                  <option value="recentes">Ordenar: Mais recentes</option>
+                  <option value="valor">Ordenar: Maior valor</option>
+                  <option value="volume">Ordenar: Maior volume</option>
+                </Select>
+                <label className="flex shrink-0 items-center gap-1.5 text-[0.78rem] text-muted">
+                  <input type="checkbox" checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} className="accent-lime" />
+                  {t("market.showClosed")}
+                </label>
+              </div>
+            </div>
+
+            {filteredOpps.length === 0 ? (
+              <EmptyState label={t("market.empty.assets")} />
+            ) : (
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {filteredOpps.map((o) => (
+                  <AssetCard
+                    key={o.id}
+                    opportunity={o}
+                    favorite={isFavorite(o.id)}
+                    onToggleFavorite={handleToggleFavorite}
+                    onContact={!isAdmin ? handleContact : undefined}
+                    onEdit={isAdmin ? setEditing : undefined}
+                    onDelete={isAdmin ? setDeleting : undefined}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         )
       ) : filteredCompanies.length === 0 ? (
@@ -445,12 +437,104 @@ export default function MercadoPage() {
           danger
           onConfirm={() => {
             const trashId = deleteOpportunity(deleting.id);
-            toast(t("common.delete"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId); toast(t("common.restored"), "success"); } });
+            toast(t("common.delete"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId) ? toast(t("common.restored"), "success") : toast("Não foi possível restaurar este item.", "error"); } });
             setDeleting(null);
           }}
           onCancel={() => setDeleting(null)}
         />
       )}
+    </div>
+  );
+}
+
+/** Uma categoria já com os números da vitrine calculados. */
+type CategoryStat = MarketCategory & { count: number; novos: number; bons: number };
+
+/** A estante: cada categoria é uma porta, com quantos ativos tem atrás dela. */
+function CategoryShelf({
+  stats,
+  country,
+  setCountry,
+  countries,
+  onOpen,
+}: {
+  stats: CategoryStat[];
+  country: string;
+  setCountry: (v: string) => void;
+  countries: string[];
+  onOpen: (id: string) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="mt-4">
+      <div className="mb-3.5 flex flex-wrap items-end justify-between gap-2.5">
+        <div>
+          <h3 className="display text-[1.1rem] text-text">Categorias</h3>
+          <p className="text-[0.8rem] text-muted">Os ativos da rede organizados por tipo de material.</p>
+        </div>
+        <Select value={country} onChange={(e) => setCountry(e.target.value)} className="w-44 shrink-0">
+          <option value="all">{t("market.allCountries")}</option>
+          {countries.map((c) => (
+            <option key={c} value={c}>{c}</option>
+          ))}
+        </Select>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        {stats.map((c, i) => (
+          <motion.button
+            key={c.id}
+            onClick={() => onOpen(c.id)}
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.04, type: "spring", stiffness: 320, damping: 30 }}
+            whileHover={{ y: -4 }}
+            className="card-surface spot group relative overflow-hidden p-5 text-left transition-shadow hover:shadow-card"
+          >
+            {/* Brilho na cor da categoria — dá identidade a cada prateleira sem precisar de foto. */}
+            <span
+              className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full opacity-[0.16] blur-2xl transition-opacity duration-300 group-hover:opacity-30"
+              style={{ background: c.accent }}
+              aria-hidden
+            />
+            <div className="relative flex items-start justify-between gap-3">
+              <span className="flex gap-1.5">
+                {c.families.map((f) => (
+                  <span
+                    key={f}
+                    className="grid h-10 w-10 place-items-center rounded-xl ring-1 ring-inset ring-line-2"
+                    style={{ background: `${c.accent}1a`, color: c.accent }}
+                  >
+                    <FamilyIcon family={f} className="h-[18px] w-[18px]" />
+                  </span>
+                ))}
+              </span>
+              <ChevronRight className="mt-2 h-4 w-4 shrink-0 text-dim transition-transform duration-200 group-hover:translate-x-1 group-hover:text-lime-soft" />
+            </div>
+
+            <p className="relative mt-3.5 text-[1rem] font-medium text-text transition-colors group-hover:text-lime-soft">
+              {c.label}
+            </p>
+            <p className="relative mt-1 text-[0.78rem] leading-snug text-dim">{c.description}</p>
+
+            <div className="relative mt-3.5 flex items-center gap-2 border-t border-line pt-3 text-[0.74rem]">
+              <span className="font-medium text-text">
+                {c.count} {c.count === 1 ? "ativo" : "ativos"}
+              </span>
+              {c.novos > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-pill bg-sky-500/12 px-2 py-0.5 text-sky-300">
+                  <Sparkles className="h-3 w-3" /> {c.novos} novo{c.novos > 1 ? "s" : ""}
+                </span>
+              )}
+              {c.bons > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-pill bg-lime/12 px-2 py-0.5 text-lime-soft">
+                  <Flame className="h-3 w-3" /> {c.bons} bom{c.bons > 1 ? "ns" : ""}
+                </span>
+              )}
+            </div>
+          </motion.button>
+        ))}
+      </div>
     </div>
   );
 }

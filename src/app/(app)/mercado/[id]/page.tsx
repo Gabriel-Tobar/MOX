@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { AnimatePresence } from "framer-motion";
-import { ArrowLeft, Building2, Flame, FlaskConical, Heart, MessageCircle, Pencil, Star, Trash2 } from "lucide-react";
+import { ArrowLeft, Building2, Clock, Eye, Flame, FlaskConical, Heart, MessageCircle, Pencil, Star, Trash2, XCircle } from "lucide-react";
 import { EmptyState, StageBadge } from "@/components/common";
 import { ConfirmDialog, buttonCls } from "@/components/ui";
 import { Donut } from "@/components/charts";
@@ -30,6 +30,7 @@ export default function OpportunityDetailPage() {
     toggleFavorite,
     isFavorite,
     registerOpportunityInterest,
+    registerOpportunityView,
     restoreTrashItem,
   } = useData();
   const [editing, setEditing] = useState(false);
@@ -38,6 +39,20 @@ export default function OpportunityDetailPage() {
   const isAdmin = user?.role === "admin";
   const myCompany = companies.find((c) => c.id === user?.companyId);
   const o = opportunities.find((x) => x.id === params.id);
+  const isOwner = !!user && (o?.ownerId === user.id || (!!myCompany && o?.company === myCompany.name));
+  const approval = o?.approval ?? "aprovado";
+
+  // Conta a visita uma vez por ativo, por montagem. O ref evita que o re-render
+  // disparado pelo próprio incremento vire um loop de contagem.
+  const countedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!o || countedRef.current === o.id) return;
+    // Dono e ADM não inflam o próprio número — a métrica é sobre o mercado olhando.
+    if (isOwner || isAdmin) return;
+    if (approval !== "aprovado") return;
+    countedRef.current = o.id;
+    registerOpportunityView(o.id);
+  }, [o, isOwner, isAdmin, approval, registerOpportunityView]);
   const characterization = o?.projectId ? characterizations.find((c) => c.projectId === o.projectId) : undefined;
   const supplier = o?.company ? companies.find((c) => c.name === o.company) : undefined;
 
@@ -77,8 +92,45 @@ export default function OpportunityDetailPage() {
     }
   }
 
+  // Ativo fora do ar só é visível pra quem cadastrou e pro ADM — pro resto ele não existe.
+  if (approval !== "aprovado" && !isOwner && !isAdmin) {
+    return (
+      <div>
+        <EmptyState label="Este ativo ainda não está disponível no Mercado." />
+        <div className="mt-4 flex justify-center">
+          <Link href="/mercado" className={buttonCls("dark", "sm")}>
+            <ArrowLeft className="h-3.5 w-3.5" /> Voltar ao mercado
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
+      {/* Aviso de moderação — só quem é dono (ou o ADM) chega a ver esta faixa. */}
+      {approval === "pendente" && (
+        <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-4 py-3">
+          <Clock className="mt-0.5 h-[18px] w-[18px] shrink-0 text-amber-300" />
+          <div>
+            <p className="text-[0.86rem] font-medium text-amber-200">Aguardando aprovação do ADM</p>
+            <p className="mt-0.5 text-[0.8rem] text-amber-200/75">
+              Este ativo ainda não aparece no Mercado. Assim que for aprovado, ele entra como novo e
+              começa a receber visitas.
+            </p>
+          </div>
+        </div>
+      )}
+      {approval === "recusado" && (
+        <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-rose-500/25 bg-rose-500/[0.07] px-4 py-3">
+          <XCircle className="mt-0.5 h-[18px] w-[18px] shrink-0 text-rose-300" />
+          <div>
+            <p className="text-[0.86rem] font-medium text-rose-200">Ativo recusado na moderação</p>
+            {o.reviewNote && <p className="mt-0.5 text-[0.8rem] text-rose-200/75">Motivo: {o.reviewNote}</p>}
+          </div>
+        </div>
+      )}
+
       {/* Hero — foto de capa com título sobreposto, estilo página de anúncio */}
       <div className="relative overflow-hidden rounded-2xl border border-line-2">
         {/* Sem foto do vendedor, entra a capa ilustrada da família (arte da própria MOX).
@@ -128,6 +180,11 @@ export default function OpportunityDetailPage() {
             {(o.favoritesCount ?? 0) > 0 && (
               <span className="inline-flex items-center gap-1 rounded-pill bg-black/50 px-2.5 py-1 text-[0.7rem] text-white/85 backdrop-blur">
                 <Heart className="h-3 w-3 fill-rose-400 text-rose-400" /> {o.favoritesCount} favoritaram
+              </span>
+            )}
+            {(o.viewsCount ?? 0) > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-pill bg-black/50 px-2.5 py-1 text-[0.7rem] text-white/85 backdrop-blur">
+                <Eye className="h-3 w-3" /> {o.viewsCount} {o.viewsCount === 1 ? "visualização" : "visualizações"}
               </span>
             )}
           </div>
@@ -244,7 +301,7 @@ export default function OpportunityDetailPage() {
           danger
           onConfirm={() => {
             const trashId = deleteOpportunity(o.id);
-            toast(t("common.delete"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId); toast(t("common.restored"), "success"); } });
+            toast(t("common.delete"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId) ? toast(t("common.restored"), "success") : toast("Não foi possível restaurar este item.", "error"); } });
             setDeleting(false);
           }}
           onCancel={() => setDeleting(false)}

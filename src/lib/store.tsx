@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import type {
@@ -102,15 +103,22 @@ const seedPipelineStages: PipelineStage[] = [
 ];
 
 /**
- * Estado salvo antes do contador de favoritos existir não tinha `favoritesCount`.
- * Nesses casos o valor do seed entra no lugar, pra o Mercado não abrir com tudo zerado.
+ * Normaliza o que veio do localStorage pro formato atual:
+ * - `favoritesCount` ausente (estado salvo antes do contador existir) volta a valer o do seed,
+ *   pra o Mercado não abrir com tudo zerado;
+ * - `approval` ausente = ativo de antes da esteira de aprovação existir, então já entra como
+ *   aprovado — senão o Mercado sumiria inteiro pra quem já usava o sistema.
  */
-function withSeededFavorites(list: Opportunity[]): Opportunity[] {
-  return list.map((o) =>
-    o.favoritesCount === undefined
-      ? { ...o, favoritesCount: seedOpps.find((s) => s.id === o.id)?.favoritesCount ?? 0 }
-      : o,
-  );
+function normalizeOpportunities(list: Opportunity[]): Opportunity[] {
+  return list.map((o) => ({
+    ...o,
+    favoritesCount:
+      o.favoritesCount === undefined
+        ? (seedOpps.find((s) => s.id === o.id)?.favoritesCount ?? 0)
+        : o.favoritesCount,
+    approval: o.approval ?? "aprovado",
+    publishedAt: o.publishedAt ?? o.createdAt,
+  }));
 }
 
 interface StoreCtx {
@@ -127,6 +135,18 @@ interface StoreCtx {
   };
   updateOpportunity: (id: string, patch: Partial<Opportunity>) => void;
   deleteOpportunity: (id: string) => string;
+
+  /** Ativos esperando o aval do ADM — a fila de moderação. */
+  pendingOpportunities: Opportunity[];
+  /**
+   * ADM libera o ativo: ele entra no Mercado na hora, marcado como novo
+   * (`publishedAt` = agora), e é a partir daí que o desempenho dele começa a contar.
+   */
+  approveOpportunity: (id: string, reviewer: string) => void;
+  /** ADM recusa o ativo, com um motivo que o dono lê em Projetos. */
+  rejectOpportunity: (id: string, reviewer: string, note: string) => void;
+  /** Contabiliza que alguém abriu o ativo — alimenta os insights de Projetos. */
+  registerOpportunityView: (id: string) => void;
 
   addProject: (input: Partial<Project> & { name: string; family: Project["family"] }) => Project;
   updateProject: (id: string, patch: Partial<Project>) => void;
@@ -223,8 +243,8 @@ interface StoreCtx {
   /** Apaga a thread inteira (ex.: ticket aberto sem querer) — vai pra Lixeira, pode desfazer. */
   deleteSupportTicket: (ticketId: string) => string;
 
-  /** Restaura um item excluído (opportunity/project/deal/closure/task/characterization/teamMember/client/event/changelog/banner) de volta pra onde estava. */
-  restoreTrashItem: (trashId: string) => void;
+  /** Restaura um item excluído de volta pra onde estava. Devolve `false` se o id já saiu do buffer (limite de 30). */
+  restoreTrashItem: (trashId: string) => boolean;
 
   /** Texto do card "Em breve" do Início — editável pelo ADM. */
   comingSoon: ComingSoonNote;
@@ -315,8 +335,14 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [banners, setBanners] = useState<SystemBanner[]>(seedBanners);
   const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
-  /** Buffer de itens excluídos pra permitir "Desfazer" — só em memória, não persiste entre sessões. */
-  const [trash, setTrash] = useState<TrashEntry[]>([]);
+  /**
+   * Buffer de itens excluídos pra permitir "Desfazer" — só em memória, não persiste entre sessões.
+   * É `ref` (e não `state`) de propósito: o botão "Desfazer" do toast nasce no mesmo tick da
+   * exclusão, então uma cópia em `state` ainda estaria vazia na hora do clique — o restore lia
+   * uma lista velha e o item nunca voltava. Com `ref`, gravação e leitura enxergam sempre o
+   * buffer atual, e nada aqui precisa disparar re-render.
+   */
+  const trashRef = useRef<TrashEntry[]>([]);
   const [comingSoon, setComingSoon] = useState<ComingSoonNote>({
     title: "MIE",
     description: "A inteligência artificial do MOX está a caminho — respostas automáticas, sugestões de negociação e leitura de mercado em tempo real.",
@@ -330,7 +356,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       const raw = localStorage.getItem(STORE_KEY);
       if (raw) {
         const s = JSON.parse(raw);
-        if (s.opportunities) setOpportunities(withSeededFavorites(s.opportunities));
+        if (s.opportunities) setOpportunities(normalizeOpportunities(s.opportunities));
         if (s.projects) setProjects(s.projects);
         if (s.deals) setDeals(s.deals);
         if (s.pipelineStages) setPipelineStages(s.pipelineStages);
@@ -361,7 +387,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       if (e.key !== STORE_KEY || !e.newValue) return;
       try {
         const s = JSON.parse(e.newValue);
-        if (s.opportunities) setOpportunities(withSeededFavorites(s.opportunities));
+        if (s.opportunities) setOpportunities(normalizeOpportunities(s.opportunities));
         if (s.projects) setProjects(s.projects);
         if (s.deals) setDeals(s.deals);
         if (s.pipelineStages) setPipelineStages(s.pipelineStages);
@@ -408,7 +434,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     /** Guarda o item excluído no buffer de undo e devolve o id do registro (pra ligar no botão "Desfazer" do toast). */
     function pushTrash(kind: TrashKind, item: unknown): string {
       const trashId = uid();
-      setTrash((l) => [{ id: trashId, kind, item, deletedAt: now() }, ...l].slice(0, 30));
+      trashRef.current = [{ id: trashId, kind, item, deletedAt: now() }, ...trashRef.current].slice(0, 30);
       return trashId;
     }
 
@@ -473,6 +499,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           notes: input.notes || input.description,
           mediaCount: input.mediaCount ?? 0,
           imageUrl: input.imageUrl,
+          // Nasce na fila do ADM. Enquanto estiver assim, não aparece no Mercado pra ninguém —
+          // só pro dono (em Projetos) e pra tela de moderação.
+          approval: "pendente",
+          favoritesCount: 0,
+          viewsCount: 0,
+          contactsCount: 0,
           createdAt: ts,
           updatedAt: ts,
         };
@@ -506,6 +538,48 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         const item = opportunities.find((o) => o.id === id);
         setOpportunities((l) => l.filter((o) => o.id !== id));
         return item ? pushTrash("opportunity", item) : "";
+      },
+
+      pendingOpportunities: opportunities.filter((o) => o.approval === "pendente"),
+
+      approveOpportunity(id, reviewer) {
+        const ts = now();
+        setOpportunities((l) =>
+          l.map((o) =>
+            o.id === id
+              ? {
+                  ...o,
+                  approval: "aprovado",
+                  reviewedBy: reviewer,
+                  reviewedAt: ts,
+                  reviewNote: undefined,
+                  // Publicar zera o relógio do "novo no mercado": a vitrine ordena por isso,
+                  // não pela data de cadastro (que pode ser de semanas atrás, esperando aprovação).
+                  publishedAt: ts,
+                  updatedAt: ts,
+                }
+              : o,
+          ),
+        );
+      },
+
+      rejectOpportunity(id, reviewer, note) {
+        const ts = now();
+        setOpportunities((l) =>
+          l.map((o) =>
+            o.id === id
+              ? { ...o, approval: "recusado", reviewedBy: reviewer, reviewedAt: ts, reviewNote: note, updatedAt: ts }
+              : o,
+          ),
+        );
+      },
+
+      registerOpportunityView(id) {
+        // Só o contador muda — `updatedAt` fica quieto, senão abrir um ativo o empurraria
+        // pro topo de "mais recentes" sem nada ter mudado nele de verdade.
+        setOpportunities((l) =>
+          l.map((o) => (o.id === id ? { ...o, viewsCount: (o.viewsCount ?? 0) + 1 } : o)),
+        );
       },
 
       addProject(input) {
@@ -668,6 +742,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
       registerOpportunityInterest({ opportunity, companyId, companyName, kind }) {
         const defaultStage = pipelineStages.find((s) => s.kind === "aberto")?.id ?? pipelineStages[0]?.id ?? "";
+        if (kind === "contato") {
+          setOpportunities((l) =>
+            l.map((o) => (o.id === opportunity.id ? { ...o, contactsCount: (o.contactsCount ?? 0) + 1 } : o)),
+          );
+        }
         setDeals((l) => {
           const existing = l.find((d) => d.companyId === companyId && d.opportunityId === opportunity.id);
           const ts = now();
@@ -994,24 +1073,26 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       },
 
       restoreTrashItem(trashId) {
-        const entry = trash.find((e) => e.id === trashId);
-        if (entry) {
-          switch (entry.kind) {
-            case "opportunity": setOpportunities((l) => [entry.item as Opportunity, ...l]); break;
-            case "project": setProjects((l) => [entry.item as Project, ...l]); break;
-            case "deal": setDeals((l) => [entry.item as Deal, ...l]); break;
-            case "closure": setClosures((l) => [entry.item as Closure, ...l]); break;
-            case "task": setTasks((l) => [entry.item as AdminTask, ...l]); break;
-            case "characterization": setCharacterizations((l) => [entry.item as Characterization, ...l]); break;
-            case "teamMember": setTeamMembers((l) => [entry.item as TeamMember, ...l]); break;
-            case "client": setClients((l) => [entry.item as CompanyClient, ...l]); break;
-            case "event": setEvents((l) => [entry.item as AdminEvent, ...l]); break;
-            case "changelog": setChangelog((l) => [entry.item as ChangelogEntry, ...l]); break;
-            case "banner": setBanners((l) => [entry.item as SystemBanner, ...l]); break;
-            case "supportTicket": setSupportTickets((l) => [entry.item as SupportTicket, ...l]); break;
-          }
+        const entry = trashRef.current.find((e) => e.id === trashId);
+        if (!entry) return false;
+        switch (entry.kind) {
+          case "opportunity": setOpportunities((l) => [entry.item as Opportunity, ...l]); break;
+          case "project": setProjects((l) => [entry.item as Project, ...l]); break;
+          case "deal": setDeals((l) => [entry.item as Deal, ...l]); break;
+          case "closure": setClosures((l) => [entry.item as Closure, ...l]); break;
+          case "task": setTasks((l) => [entry.item as AdminTask, ...l]); break;
+          case "characterization": setCharacterizations((l) => [entry.item as Characterization, ...l]); break;
+          case "teamMember": setTeamMembers((l) => [entry.item as TeamMember, ...l]); break;
+          /* faltava: excluir alguém da Equipe interna ia pra Lixeira, mas o Desfazer não tinha o que fazer. */
+          case "internalStaff": setInternalStaff((l) => [entry.item as InternalStaffMember, ...l]); break;
+          case "client": setClients((l) => [entry.item as CompanyClient, ...l]); break;
+          case "event": setEvents((l) => [entry.item as AdminEvent, ...l]); break;
+          case "changelog": setChangelog((l) => [entry.item as ChangelogEntry, ...l]); break;
+          case "banner": setBanners((l) => [entry.item as SystemBanner, ...l]); break;
+          case "supportTicket": setSupportTickets((l) => [entry.item as SupportTicket, ...l]); break;
         }
-        setTrash((l) => l.filter((e) => e.id !== trashId));
+        trashRef.current = trashRef.current.filter((e) => e.id !== trashId);
+        return true;
       },
 
       comingSoon,
@@ -1020,7 +1101,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         setComingSoon({ ...patch, updatedAt: now() });
       },
     };
-  }, [opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, supportTickets, trash, comingSoon]);
+  }, [opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, supportTickets, comingSoon]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

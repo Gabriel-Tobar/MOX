@@ -90,6 +90,13 @@ export interface ProjectFile {
   addedBy: string;
 }
 
+/**
+ * Situação do ativo na esteira de aprovação do ADM.
+ * Todo ativo novo nasce "pendente" e só entra no Mercado depois que o ADM aprova —
+ * quem cadastrou continua vendo o dele em Projetos, com o status na cara.
+ */
+export type AssetApproval = "pendente" | "aprovado" | "recusado";
+
 export interface Opportunity {
   id: string;
   title: string;
@@ -117,6 +124,22 @@ export interface Opportunity {
    * `GOOD_ASSET_FAVORITES`, ele vira "Ativo bom" e entra na vitrine do Início.
    */
   favoritesCount?: number;
+  /**
+   * Esteira de aprovação: ativo novo entra como "pendente" e fica fora do Mercado até o ADM
+   * liberar. Ausente = ativo antigo (criado antes da esteira existir), tratado como aprovado.
+   */
+  approval?: AssetApproval;
+  /** Quem aprovou/recusou e quando — o histórico que a tela de moderação mostra. */
+  reviewedBy?: string;
+  reviewedAt?: string;
+  /** Motivo da recusa, escrito pelo ADM — é o que o dono do ativo lê em Projetos. */
+  reviewNote?: string;
+  /** Momento em que entrou no Mercado — é a partir daqui que ele conta como "novo no mercado". */
+  publishedAt?: string;
+  /** Quantas vezes a página do ativo foi aberta — o desempenho dele depende de quem vê. */
+  viewsCount?: number;
+  /** Quantas vezes alguém clicou pra falar com o dono (WhatsApp). */
+  contactsCount?: number;
   createdAt: string;
   updatedAt: string;
 }

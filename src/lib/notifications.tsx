@@ -19,6 +19,12 @@ export interface NotificationItem {
   at: string;
   /** referência (ex: id do deal) — usada para não duplicar avisos automáticos. */
   refId?: string;
+  /**
+   * Página a que o aviso pertence (ex.: "/mercado"). É o que faz o item brilhar na barra
+   * lateral: enquanto houver aviso não lido dessa rota, ela pulsa — e o brilho apaga sozinho
+   * quando a pessoa abre a página.
+   */
+  href?: string;
 }
 
 const STORAGE_KEY = "elementos.notifications.v1";
@@ -39,12 +45,16 @@ interface NotifCtx {
   items: NotificationItem[];
   unreadCount: number;
   enabled: boolean;
-  push: (message: string, kind?: NotificationKind, refId?: string) => void;
+  push: (message: string, kind?: NotificationKind, refId?: string, href?: string) => void;
   markAllRead: () => void;
   markRead: (id: string) => void;
   clear: () => void;
   toggleEnabled: () => void;
   hasRef: (refId: string, kind: NotificationKind) => boolean;
+  /** Quantos avisos não lidos pertencem a uma página — é o que acende o brilho na barra lateral. */
+  unreadForHref: (href: string) => number;
+  /** Apaga o brilho de uma página: marca como lidos os avisos dela (chamado ao abrir a rota). */
+  markHrefSeen: (href: string) => void;
 }
 
 const Ctx = createContext<NotifCtx | null>(null);
@@ -74,11 +84,11 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
   }, [hydrated, items, enabled]);
 
   const push = useCallback<NotifCtx["push"]>(
-    (message, kind = "system", refId) => {
+    (message, kind = "system", refId, href) => {
       if (!enabled) return;
       setItems((prev) =>
         [
-          { id: uid(), kind, message, read: false, at: new Date().toISOString(), refId },
+          { id: uid(), kind, message, read: false, at: new Date().toISOString(), refId, href },
           ...prev,
         ].slice(0, 60),
       );
@@ -104,11 +114,25 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
     [items],
   );
 
+  const unreadForHref = useCallback(
+    (href: string) => items.filter((n) => !n.read && n.href === href).length,
+    [items],
+  );
+
+  const markHrefSeen = useCallback((href: string) => {
+    setItems((prev) => {
+      // Só cria lista nova se havia mesmo algo pra apagar — senão o efeito de rota
+      // re-renderizaria em loop a cada navegação.
+      if (!prev.some((n) => !n.read && n.href === href)) return prev;
+      return prev.map((n) => (n.href === href ? { ...n, read: true } : n));
+    });
+  }, []);
+
   const unreadCount = useMemo(() => items.filter((n) => !n.read).length, [items]);
 
   const value = useMemo<NotifCtx>(
-    () => ({ items, unreadCount, enabled, push, markAllRead, markRead, clear, toggleEnabled, hasRef }),
-    [items, unreadCount, enabled, push, markAllRead, markRead, clear, toggleEnabled, hasRef],
+    () => ({ items, unreadCount, enabled, push, markAllRead, markRead, clear, toggleEnabled, hasRef, unreadForHref, markHrefSeen }),
+    [items, unreadCount, enabled, push, markAllRead, markRead, clear, toggleEnabled, hasRef, unreadForHref, markHrefSeen],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -129,7 +129,7 @@ export default function PipelinePage() {
 
   function removeDeal(d: Deal) {
     const trashId = deleteDeal(d.id);
-    toast(`${d.companyName}: ${t("common.delete")}`, "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId); toast(t("common.restored"), "success"); } });
+    toast(`${d.companyName}: ${t("common.delete")}`, "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId) ? toast(t("common.restored"), "success") : toast("Não foi possível restaurar este item.", "error"); } });
     push(`${t("common.delete")}: ${d.companyName}`, "delete", d.id);
   }
 

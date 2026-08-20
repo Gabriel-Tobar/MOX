@@ -10,7 +10,9 @@ import {
   ListTodo,
   CalendarClock,
   Heart,
+  LayoutDashboard,
   LifeBuoy,
+  ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
 import type { Company, Role, ToolKey } from "@/lib/types";
@@ -46,8 +48,15 @@ export const navItems: NavItem[] = [
     icon: Home,
     roles: ["buyer", "seller", "admin"],
   },
-  /* Não existe mais página de Dashboard separada: o painel do ADM vive dentro do Início,
-     igual ao painel de mercado que o resto dos usuários já via lá. */
+  /* Dashboard voltou a ser uma página — mas só do ADM. O usuário comum não tem painel de
+     números em lugar nenhum: o sistema dele é catálogo (Mercado, melhores ativos, novidades). */
+  {
+    href: "/dashboard",
+    labelKey: "nav.dashboard",
+    sectionKey: "nav.section.administracao",
+    icon: LayoutDashboard,
+    roles: ["admin"],
+  },
   {
     href: "/mercado",
     labelKey: "nav.marketplace",
@@ -103,6 +112,13 @@ export const navItems: NavItem[] = [
     sectionKey: "nav.section.rede",
     icon: Archive,
     roles: ["buyer", "seller", "admin"],
+  },
+  {
+    href: "/aprovacoes",
+    labelKey: "nav.approvals",
+    sectionKey: "nav.section.administracao",
+    icon: ShieldCheck,
+    roles: ["admin"],
   },
   {
     href: "/empresas",

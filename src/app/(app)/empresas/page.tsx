@@ -562,13 +562,13 @@ function CompanyDrawer({ company: c, onClose, onEdit }: { company: Company; onCl
 
   function removeMember(m: TeamMember) {
     const trashId = deleteTeamMember(m.id);
-    toast(t("comp.team.deleted"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId); toast(t("common.restored"), "success"); } });
+    toast(t("comp.team.deleted"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId) ? toast(t("common.restored"), "success") : toast("Não foi possível restaurar este item.", "error"); } });
     setDeletingMember(null);
   }
 
   function removeClient(cl: CompanyClient) {
     const trashId = deleteClient(cl.id);
-    toast(t("comp.client.deleted"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId); toast(t("common.restored"), "success"); } });
+    toast(t("comp.client.deleted"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId) ? toast(t("common.restored"), "success") : toast("Não foi possível restaurar este item.", "error"); } });
     setDeletingClient(null);
     if (viewingClient?.id === cl.id) setViewingClient(null);
   }

@@ -6,6 +6,7 @@ import { Settings, User, ShieldCheck, X } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
+import { useNotifications } from "@/lib/notifications";
 import { navForAccount } from "@/lib/nav";
 import type { DictKey } from "@/lib/i18n/dictionaries";
 import type { Company } from "@/lib/types";
@@ -29,6 +30,7 @@ export function Sidebar({
   const pathname = usePathname();
   const { user } = useAuth();
   const { t } = useI18n();
+  const { unreadForHref } = useNotifications();
   if (!user) return null;
 
   const items = navForAccount(user.role, company);
@@ -46,11 +48,13 @@ export function Sidebar({
         onClick={onClose}
       />
 
+      {/* Rail flutuante: descolado das bordas da tela pra os cantos arredondados aparecerem de
+          verdade (encostado na borda, um raio grande simplesmente não se vê). */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col border-r border-line bg-surface transition-transform",
-          open ? "translate-x-0" : "-translate-x-full",
-          !forceOverlay && (collapsed ? "lg:-translate-x-full" : "lg:translate-x-0"),
+          "fixed inset-y-3 left-3 z-50 flex w-[264px] flex-col overflow-hidden rounded-3xl border border-line-2 bg-surface shadow-card transition-transform duration-300",
+          open ? "translate-x-0" : "-translate-x-[calc(100%+1rem)]",
+          !forceOverlay && (collapsed ? "lg:-translate-x-[calc(100%+1rem)]" : "lg:translate-x-0"),
         )}
       >
         {/* topo */}
@@ -81,6 +85,10 @@ export function Sidebar({
                   .map((item) => {
                     const active = pathname === item.href;
                     const Icon = item.icon;
+                    // Novidade não lida nessa página: o item pulsa até a pessoa entrar nela
+                    // (entrar é o que marca como visto — ver `markHrefSeen` no layout).
+                    const unread = unreadForHref(item.href);
+                    const glowing = unread > 0 && !active;
                     return (
                       <Link
                         key={item.href}
@@ -91,6 +99,7 @@ export function Sidebar({
                           active
                             ? "bg-lime/10 text-text"
                             : "text-muted hover:translate-x-0.5 hover:bg-surface-2 hover:text-text",
+                          glowing && "nav-glow text-text",
                         )}
                       >
                         {active && (
@@ -101,10 +110,18 @@ export function Sidebar({
                             "h-[18px] w-[18px] transition-colors",
                             active
                               ? "text-lime-soft"
-                              : "text-dim group-hover:text-muted",
+                              : glowing
+                                ? "text-lime-soft"
+                                : "text-dim group-hover:text-muted",
                           )}
                         />
                         <span className="flex-1">{t(item.labelKey)}</span>
+                        {glowing && (
+                          <span
+                            className="nav-dot h-1.5 w-1.5 shrink-0 rounded-full bg-lime"
+                            title={`${unread} ${unread === 1 ? "novidade" : "novidades"}`}
+                          />
+                        )}
                       </Link>
                     );
                   })}

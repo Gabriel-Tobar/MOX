@@ -132,7 +132,7 @@ export default function ClosurePage() {
 
               <div className="mt-2.5 flex items-center gap-1.5">
                 <IconBtn onClick={() => setEditing(c)} title={t("common.edit")} className="flex-1"><Pencil className="h-4 w-4" /></IconBtn>
-                <IconBtn onClick={() => { const trashId = deleteClosure(c.id); toast(`${t("common.delete")} ✓`, "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId); toast(t("common.restored"), "success"); } }); }} title={t("common.delete")} danger className="flex-1"><Trash2 className="h-4 w-4" /></IconBtn>
+                <IconBtn onClick={() => { const trashId = deleteClosure(c.id); toast(`${t("common.delete")} ✓`, "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId) ? toast(t("common.restored"), "success") : toast("Não foi possível restaurar este item.", "error"); } }); }} title={t("common.delete")} danger className="flex-1"><Trash2 className="h-4 w-4" /></IconBtn>
               </div>
             </motion.div>
           );
