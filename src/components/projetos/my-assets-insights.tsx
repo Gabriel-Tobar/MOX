@@ -9,14 +9,19 @@ import {
   Flame,
   Heart,
   MessageCircle,
+  Pencil,
+  RefreshCw,
   Sparkles,
   Store,
+  Trash2,
   TrendingUp,
   XCircle,
 } from "lucide-react";
-import { Card, SectionTitle } from "@/components/ui";
+import { Card, SectionTitle, ConfirmDialog, buttonCls } from "@/components/ui";
 import { EmptyState } from "@/components/common";
 import { FamilyIcon } from "@/components/family-icon";
+import { AssetEditModal } from "@/components/mercado/asset-edit-modal";
+import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useData } from "@/lib/store";
@@ -42,8 +47,11 @@ type Filter = "todos" | "pendente" | "aprovado" | "recusado";
 export function MyAssetsInsights() {
   const { t, lang } = useI18n();
   const { user } = useAuth();
-  const { opportunities, companies } = useData();
+  const { opportunities, companies, updateOpportunity, deleteOpportunity, restoreTrashItem } = useData();
+  const toast = useToast();
   const [filter, setFilter] = useState<Filter>("todos");
+  const [editing, setEditing] = useState<Opportunity | null>(null);
+  const [deleting, setDeleting] = useState<Opportunity | null>(null);
 
   const myCompany = companies.find((c) => c.id === user?.companyId);
 
@@ -113,10 +121,41 @@ export function MyAssetsInsights() {
         <div className="space-y-2.5">
           <AnimatePresence initial={false}>
             {list.map((o) => (
-              <AssetInsightRow key={o.id} opportunity={o} lang={lang} t={t} />
+              <AssetInsightRow
+                key={o.id}
+                opportunity={o}
+                lang={lang}
+                t={t}
+                onEdit={() => setEditing(o)}
+                onDelete={() => setDeleting(o)}
+                onResend={() => {
+                  updateOpportunity(o.id, { approval: "pendente", reviewNote: undefined });
+                  toast("Ativo reenviado para aprovação do ADM", "success");
+                }}
+              />
             ))}
           </AnimatePresence>
         </div>
+      )}
+
+      <AnimatePresence>
+        {editing && <AssetEditModal opportunity={editing} onClose={() => setEditing(null)} />}
+      </AnimatePresence>
+
+      {deleting && (
+        <ConfirmDialog
+          title={t("common.delete")}
+          description={deleting.title}
+          confirmLabel={t("common.delete")}
+          cancelLabel={t("common.cancel")}
+          danger
+          onConfirm={() => {
+            const trashId = deleteOpportunity(deleting.id);
+            toast(t("common.delete"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId) ? toast(t("common.restored"), "success") : toast("Não foi possível restaurar este item.", "error"); } });
+            setDeleting(null);
+          }}
+          onCancel={() => setDeleting(null)}
+        />
       )}
     </Card>
   );
@@ -126,10 +165,16 @@ function AssetInsightRow({
   opportunity: o,
   lang,
   t,
+  onEdit,
+  onDelete,
+  onResend,
 }: {
   opportunity: Opportunity;
   lang: ReturnType<typeof useI18n>["lang"];
   t: ReturnType<typeof useI18n>["t"];
+  onEdit: () => void;
+  onDelete: () => void;
+  onResend: () => void;
 }) {
   const approval = o.approval ?? "aprovado";
   const perf = assetPerformance(o);
@@ -179,10 +224,25 @@ function AssetInsightRow({
           {t(familyMeta[o.family].key as DictKey)} · {compact(o.volumeTon, lang)} t · {money(o.estValue, lang)}
         </p>
 
-        {approval === "recusado" && o.reviewNote && (
-          <p className="mt-1.5 rounded-lg border border-rose-500/25 bg-rose-500/[0.07] px-2.5 py-1.5 text-[0.74rem] text-rose-200">
-            Motivo: {o.reviewNote}
-          </p>
+        {approval === "recusado" && (
+          <>
+            {o.reviewNote && (
+              <p className="mt-1.5 rounded-lg border border-rose-500/25 bg-rose-500/[0.07] px-2.5 py-1.5 text-[0.74rem] text-rose-200">
+                Motivo: {o.reviewNote}
+              </p>
+            )}
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              <button onClick={onEdit} className={buttonCls("dark", "sm")}>
+                <Pencil className="h-3.5 w-3.5" /> Editar
+              </button>
+              <button onClick={onResend} className={buttonCls("lime", "sm")}>
+                <RefreshCw className="h-3.5 w-3.5" /> Reenviar p/ aprovação
+              </button>
+              <button onClick={onDelete} className={buttonCls("ghost", "sm", "border-rose-500/40 text-rose-300")}>
+                <Trash2 className="h-3.5 w-3.5" /> Excluir
+              </button>
+            </div>
+          </>
         )}
         {approval === "pendente" && (
           <p className="mt-1.5 text-[0.72rem] text-amber-300">

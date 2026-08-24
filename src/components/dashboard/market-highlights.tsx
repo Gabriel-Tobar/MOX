@@ -13,7 +13,6 @@ import {
   isGoodAsset,
   isNewAsset,
   isPublicAsset,
-  marketCategories,
 } from "@/lib/meta";
 import { compact, money, timeAgo, cn } from "@/lib/utils";
 import type { DictKey } from "@/lib/i18n/dictionaries";
@@ -26,7 +25,7 @@ import type { Opportunity } from "@/lib/types";
  */
 export function MarketHighlights() {
   const { t, lang } = useI18n();
-  const { opportunities, companies } = useData();
+  const { opportunities, companies, categories } = useData();
 
   // Só ativo aprovado circula: o que está na fila do ADM não existe pra quem só quer olhar.
   const publicOpps = opportunities.filter((o) => isPublicAsset(o));
@@ -52,7 +51,7 @@ export function MarketHighlights() {
   const totalVolume = publicOpps.reduce((a, o) => a + o.volumeTon, 0);
   const countries = new Set(publicOpps.map((o) => o.country)).size;
 
-  const categoryStats = marketCategories
+  const categoryStats = categories
     .map((c) => ({ ...c, count: publicOpps.filter((o) => c.families.includes(o.family)).length }))
     .filter((c) => c.count > 0);
 
@@ -87,7 +86,7 @@ export function MarketHighlights() {
               <p className="mt-1 text-[0.82rem] text-muted">Escolha o tipo de material que te interessa.</p>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {categoryStats.map((c, i) => (
               <motion.div
                 key={c.id}
@@ -97,18 +96,29 @@ export function MarketHighlights() {
               >
                 <Link
                   href={`/mercado?categoria=${c.id}`}
-                  className="group flex h-full flex-col items-start gap-2 rounded-xl border border-line-2 bg-surface-2 p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-lime/40"
+                  className="group relative flex h-[150px] flex-col justify-end overflow-hidden rounded-xl border border-line-2 p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-lime/40"
                 >
+                  {c.coverImage ? (
+                    <>
+                      <img src={c.coverImage} alt="" className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.05]" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/5" />
+                    </>
+                  ) : (
+                    <>
+                      <div className="absolute inset-0 bg-surface-2" />
+                      <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${c.accent}26, transparent 70%)` }} />
+                    </>
+                  )}
                   <span
-                    className="grid h-9 w-9 place-items-center rounded-lg"
-                    style={{ background: `${c.accent}1a`, color: c.accent }}
+                    className={cn("relative z-[1] mb-2 grid h-9 w-9 place-items-center rounded-lg", c.coverImage && "bg-white/10 text-white backdrop-blur")}
+                    style={c.coverImage ? undefined : { background: `${c.accent}1a`, color: c.accent }}
                   >
                     <FamilyIcon family={c.families[0]} className="h-4 w-4" />
                   </span>
-                  <span className="text-[0.8rem] font-medium leading-tight text-text transition-colors group-hover:text-lime-soft">
+                  <span className={cn("relative z-[1] text-[0.88rem] font-medium leading-tight transition-colors", c.coverImage ? "text-white" : "text-text group-hover:text-lime-soft")}>
                     {c.label}
                   </span>
-                  <span className="mt-auto inline-flex items-center gap-1 text-[0.72rem] text-dim">
+                  <span className={cn("relative z-[1] mt-1 inline-flex items-center gap-1 text-[0.74rem]", c.coverImage ? "text-white/75" : "text-dim")}>
                     {c.count} {c.count === 1 ? "ativo" : "ativos"}
                     <ChevronRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
                   </span>

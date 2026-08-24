@@ -131,15 +131,27 @@ export default function OpportunityDetailPage() {
         </div>
       )}
 
-      {/* Hero — foto de capa com título sobreposto, estilo página de anúncio */}
+      {/* Hero — vídeo (quando houver) ou foto de capa, com título sobreposto, estilo página de anúncio.
+          Vídeo toca sozinho: autoplay só é permitido pelo navegador quando está mudo. */}
       <div className="relative overflow-hidden rounded-2xl border border-line-2">
-        {/* Sem foto do vendedor, entra a capa ilustrada da família (arte da própria MOX).
-            A ilustração é 2:1, então usa uma faixa mais baixa pra não cortar a composição. */}
-        <img
-          src={o.imageUrl ?? familyCover(o.family)}
-          alt=""
-          className={cn("w-full object-cover", o.imageUrl ? "h-[300px] sm:h-[400px]" : "h-[220px] sm:h-[300px]")}
-        />
+        {o.videoUrl ? (
+          <video
+            src={o.videoUrl}
+            autoPlay
+            muted
+            loop
+            playsInline
+            className="h-[300px] w-full object-cover sm:h-[400px]"
+          />
+        ) : (
+          /* Sem foto do vendedor, entra a capa ilustrada da família (arte da própria MOX).
+             A ilustração é 2:1, então usa uma faixa mais baixa pra não cortar a composição. */
+          <img
+            src={o.imageUrl ?? familyCover(o.family)}
+            alt=""
+            className={cn("w-full object-cover", o.imageUrl ? "h-[300px] sm:h-[400px]" : "h-[220px] sm:h-[300px]")}
+          />
+        )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-black/30" />
 
         <Link

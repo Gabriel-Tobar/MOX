@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { ImagePlus, X } from "lucide-react";
+import { ImagePlus, Video, X } from "lucide-react";
 import { Field, Input, Textarea, Select, buttonCls } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { useI18n } from "@/lib/i18n";
@@ -19,6 +19,7 @@ export function AssetEditModal({ opportunity: o, onClose }: { opportunity: Oppor
   const toast = useToast();
   const { updateOpportunity } = useData();
   const fileRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLInputElement>(null);
 
   const [title, setTitle] = useState(o.title);
   const [family, setFamily] = useState<MaterialFamily>(o.family);
@@ -30,6 +31,11 @@ export function AssetEditModal({ opportunity: o, onClose }: { opportunity: Oppor
   const [notes, setNotes] = useState(o.notes ?? "");
   const [contactPhone, setContactPhone] = useState(o.contactPhone ?? "");
   const [imageUrl, setImageUrl] = useState(o.imageUrl ?? "");
+  const [videoUrl, setVideoUrl] = useState(o.videoUrl ?? "");
+  const [videoBusy, setVideoBusy] = useState(false);
+
+  const VIDEO_MAX_MB = 25;
+  const VIDEO_MAX_SECONDS = 60;
 
   function onPickImage(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -40,6 +46,36 @@ export function AssetEditModal({ opportunity: o, onClose }: { opportunity: Oppor
     const reader = new FileReader();
     reader.onload = () => setImageUrl(String(reader.result));
     reader.readAsDataURL(file);
+  }
+
+  function onPickVideo(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("video/")) return toast("Envie um arquivo de vídeo.", "error");
+    if (file.size > VIDEO_MAX_MB * 1024 * 1024) return toast(`O vídeo precisa ter no máximo ${VIDEO_MAX_MB}MB.`, "error");
+
+    setVideoBusy(true);
+    const probeUrl = URL.createObjectURL(file);
+    const probe = document.createElement("video");
+    probe.preload = "metadata";
+    probe.onloadedmetadata = () => {
+      URL.revokeObjectURL(probeUrl);
+      if (probe.duration > VIDEO_MAX_SECONDS) {
+        setVideoBusy(false);
+        return toast(`O vídeo precisa ter no máximo ${VIDEO_MAX_SECONDS}s (1 min).`, "error");
+      }
+      const reader = new FileReader();
+      reader.onload = () => { setVideoUrl(String(reader.result)); setVideoBusy(false); };
+      reader.onerror = () => { setVideoBusy(false); toast("Não foi possível ler o vídeo.", "error"); };
+      reader.readAsDataURL(file);
+    };
+    probe.onerror = () => {
+      URL.revokeObjectURL(probeUrl);
+      setVideoBusy(false);
+      toast("Não foi possível ler este vídeo.", "error");
+    };
+    probe.src = probeUrl;
   }
 
   function save(e: React.FormEvent) {
@@ -56,6 +92,7 @@ export function AssetEditModal({ opportunity: o, onClose }: { opportunity: Oppor
       notes: notes.trim() || undefined,
       contactPhone: contactPhone.trim() || undefined,
       imageUrl: imageUrl || undefined,
+      videoUrl: videoUrl || undefined,
     });
     toast(t("common.save"), "success");
     onClose();
@@ -91,6 +128,32 @@ export function AssetEditModal({ opportunity: o, onClose }: { opportunity: Oppor
               >
                 <ImagePlus className="h-5 w-5" />
                 <span className="text-[0.78rem]">{t("banner.field.image.pick")}</span>
+              </button>
+            )}
+          </Field>
+          <Field label="Vídeo do ativo" hint={`Opcional — até ${VIDEO_MAX_MB}MB e ${VIDEO_MAX_SECONDS}s.`}>
+            <input ref={videoRef} type="file" accept="video/*" onChange={onPickVideo} className="hidden" />
+            {videoUrl ? (
+              <div className="relative overflow-hidden rounded-xl border border-line-2">
+                <video src={videoUrl} className="h-32 w-full object-cover" muted playsInline controls />
+                <div className="absolute inset-x-0 bottom-0 flex justify-end gap-1.5 bg-gradient-to-t from-black/60 to-transparent p-2">
+                  <button type="button" onClick={() => videoRef.current?.click()} className="rounded-lg bg-surface/90 px-2.5 py-1 text-[0.72rem] font-medium text-text hover:bg-surface">
+                    {t("banner.field.image.change")}
+                  </button>
+                  <button type="button" onClick={() => setVideoUrl("")} className="rounded-lg bg-surface/90 px-2.5 py-1 text-[0.72rem] font-medium text-rose-300 hover:bg-surface">
+                    {t("common.delete")}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => videoRef.current?.click()}
+                disabled={videoBusy}
+                className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-line-2 bg-surface-2 py-8 text-dim transition-colors hover:border-lime/40 hover:text-lime-soft disabled:opacity-60"
+              >
+                <Video className="h-5 w-5" />
+                <span className="text-[0.78rem]">{videoBusy ? "Verificando vídeo…" : "Escolher vídeo"}</span>
               </button>
             )}
           </Field>

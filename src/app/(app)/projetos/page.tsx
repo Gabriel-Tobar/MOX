@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus,
@@ -29,9 +30,12 @@ import {
   Fingerprint,
   Video,
   Search,
+  FileEdit,
+  Bot,
+  Boxes,
 } from "lucide-react";
 import { PageHeader, PipelineBadge, Timestamps, EmptyState } from "@/components/common";
-import { Field, Input, Select, Textarea, Button, Badge, Progress } from "@/components/ui";
+import { Card, SectionTitle, Field, Input, Select, Textarea, Button, Badge, Progress, ConfirmDialog, buttonCls } from "@/components/ui";
 import { MyAssetsInsights } from "@/components/projetos/my-assets-insights";
 import { FamilyIcon } from "@/components/family-icon";
 import { InfoTip } from "@/components/info-tip";
@@ -42,9 +46,9 @@ import { useData } from "@/lib/store";
 import { useNotifications } from "@/lib/notifications";
 import { familyList, familyMeta } from "@/lib/meta";
 import { rankBuyers } from "@/lib/matching";
-import { money, formatDateTime, cn } from "@/lib/utils";
+import { money, formatDateTime, timeAgo, cn } from "@/lib/utils";
 import type { DictKey } from "@/lib/i18n/dictionaries";
-import type { MaterialFamily, Project, ProjectFile } from "@/lib/types";
+import type { AssetDraft, MaterialFamily, Project, ProjectFile } from "@/lib/types";
 
 const statusMeta = {
   ativo: { icon: Circle, cls: "text-lime-soft bg-lime/10 ring-lime/30" },
@@ -140,6 +144,10 @@ export default function ProjectsPage() {
           ))}
         </div>
       )}
+
+      {/* Rascunhos: cadastro de ativo que ficou pela metade. Fica aqui até a pessoa
+          terminar ou decidir excluir — nada se perde por sair no meio do caminho. */}
+      <DraftsSection />
 
       {/* Projetos é onde a pessoa vê tudo que é dela — então é aqui que os números
           dos ativos dela moram (status na moderação + como o mercado reagiu). */}
@@ -248,6 +256,77 @@ function ProjectCard({
   );
 }
 
+/* ---------------- Rascunhos ---------------- */
+function DraftsSection() {
+  const { t, lang } = useI18n();
+  const { user } = useAuth();
+  const router = useRouter();
+  const toast = useToast();
+  const { drafts, deleteDraft, restoreTrashItem } = useData();
+  const [deleting, setDeleting] = useState<AssetDraft | null>(null);
+
+  const mine = useMemo(
+    () => (user?.role === "admin" ? drafts : drafts.filter((d) => d.ownerId === user?.id)),
+    [drafts, user],
+  );
+
+  if (mine.length === 0) return null;
+
+  return (
+    <Card className="mt-5">
+      <SectionTitle
+        title="Rascunhos"
+        hint="Ativos que você começou a cadastrar e não terminou — continue de onde parou ou exclua."
+      />
+      <div className="space-y-2">
+        {mine.map((d) => {
+          const meta = familyMeta[d.family];
+          return (
+            <div key={d.id} className="flex items-center gap-3 rounded-xl border border-line-2 bg-surface-2 px-3.5 py-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ background: `${meta.accent}1a`, color: meta.accent }}>
+                <FamilyIcon family={d.family} className="h-[18px] w-[18px]" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[0.86rem] font-medium text-text">{d.title || "Sem título"}</p>
+                <p className="truncate text-[0.72rem] text-dim">
+                  {d.company || "—"} · editado {timeAgo(d.updatedAt, lang)}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  onClick={() => router.push(`/oportunidade?rascunho=${d.id}`)}
+                  className={buttonCls("dark", "sm")}
+                >
+                  <FileEdit className="h-3.5 w-3.5" /> Continuar
+                </button>
+                <IconBtn onClick={() => setDeleting(d)} title={t("common.delete")} danger>
+                  <Trash2 className="h-4 w-4" />
+                </IconBtn>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {deleting && (
+        <ConfirmDialog
+          title={t("common.delete")}
+          description={deleting.title || "Rascunho sem título"}
+          confirmLabel={t("common.delete")}
+          cancelLabel={t("common.cancel")}
+          danger
+          onConfirm={() => {
+            const trashId = deleteDraft(deleting.id);
+            toast(t("common.delete"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId) ? toast(t("common.restored"), "success") : toast("Não foi possível restaurar este item.", "error"); } });
+            setDeleting(null);
+          }}
+          onCancel={() => setDeleting(null)}
+        />
+      )}
+    </Card>
+  );
+}
+
 function IconBtn({ children, onClick, title, danger, className }: { children: React.ReactNode; onClick: () => void; title: string; danger?: boolean; className?: string }) {
   return (
     <button onClick={onClick} title={title} className={cn("grid h-8 place-items-center rounded-lg border border-line-2 bg-surface-2 transition-colors", danger ? "text-dim hover:text-rose-300 hover:border-rose-500/40" : "text-muted hover:text-lime-soft hover:border-lime/40", className)}>
@@ -332,10 +411,12 @@ function ProjectDrawer({ project: p, onClose, onEdit }: { project: Project; onCl
   const { user } = useAuth();
   const toast = useToast();
   const push = useNotifications().push;
-  const { deals, companies, closures, addDeal, addProjectFile, removeProjectFile } = useData();
+  const { deals, companies, closures, projects, opportunities, addDeal, addProjectFile, removeProjectFile, moveOpportunityToProject } = useData();
   const fileRef = useRef<HTMLInputElement>(null);
   const meta = familyMeta[p.family];
   const linked = deals.filter((d) => d.projectId === p.id);
+  const myAssets = opportunities.filter((o) => p.opportunityIds.includes(o.id));
+  const otherProjects = projects.filter((op) => op.id !== p.id);
   const timeline = [...(p.timeline ?? [])].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
   const suggested = rankBuyers(companies, p.family, 3).filter(
     (c) => !linked.some((d) => d.companyId === c.id),
@@ -405,6 +486,50 @@ function ProjectDrawer({ project: p, onClose, onEdit }: { project: Project; onCl
               <span className="font-medium text-lime-soft">{p.progress}%</span>
             </div>
             <Progress value={p.progress} />
+          </div>
+
+          {/* Ativos deste projeto — dá pra mudar o destino de cada um pra outro projeto,
+              é a organização manual até a IA de organização automática existir (nota abaixo). */}
+          <div>
+            <p className="mb-2 flex items-center gap-2 text-[0.78rem] font-medium text-muted">
+              <Boxes className="h-4 w-4 text-lime-soft" /> Ativos deste projeto ({myAssets.length})
+            </p>
+            {myAssets.length === 0 ? (
+              <p className="text-[0.78rem] text-dim">Nenhum ativo vinculado ainda.</p>
+            ) : (
+              <div className="space-y-2">
+                {myAssets.map((o) => (
+                  <div key={o.id} className="flex items-center gap-2.5 rounded-xl border border-line-2 bg-surface-2 px-3 py-2.5">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg" style={{ background: `${familyMeta[o.family].accent}1a`, color: familyMeta[o.family].accent }}>
+                      <FamilyIcon family={o.family} className="h-3.5 w-3.5" />
+                    </span>
+                    <p className="min-w-0 flex-1 truncate text-[0.8rem] text-text">{o.title}</p>
+                    {otherProjects.length > 0 && (
+                      <select
+                        defaultValue=""
+                        onChange={(e) => {
+                          if (!e.target.value) return;
+                          moveOpportunityToProject(o.id, e.target.value);
+                          toast(`${o.title} movido de projeto`, "success");
+                          e.target.value = "";
+                        }}
+                        className="w-32 shrink-0 rounded-lg border border-line-2 bg-surface px-2 py-1.5 text-[0.7rem] text-muted outline-none"
+                        title="Mover para outro projeto"
+                      >
+                        <option value="">Mover p/...</option>
+                        {otherProjects.map((op) => (
+                          <option key={op.id} value={op.id}>{op.id} — {op.name}</option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            <p className="mt-2.5 flex items-start gap-1.5 rounded-xl border border-dashed border-line-2 bg-surface-2 px-3 py-2.5 text-[0.72rem] text-dim">
+              <Bot className="mt-0.5 h-3.5 w-3.5 shrink-0 text-lime-soft" />
+              Em breve uma IA vai sugerir automaticamente o projeto certo para cada ativo novo — por enquanto, a organização é manual, aqui e no cadastro.
+            </p>
           </div>
 
           {/* Equipe */}

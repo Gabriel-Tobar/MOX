@@ -8,6 +8,7 @@ import {
   Lock,
   User,
   Building2,
+  Phone,
   ArrowRight,
   Eye,
   EyeOff,
@@ -25,27 +26,10 @@ import { EntrySequence } from "@/components/entry-sequence";
 import { useAuth, AuthError } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useData } from "@/lib/store";
+import { countryDials } from "@/lib/data/countries";
 import { cn } from "@/lib/utils";
 
 type Mode = "login" | "signup" | "reset";
-
-/**
- * Os quadrados que sobem no fundo da tela. Valores fixos (e não sorteados) de propósito:
- * o servidor e o cliente renderizam o mesmo HTML, então não há hydration mismatch — a
- * variedade vem de tamanhos, atrasos e durações propositalmente desencontrados.
- */
-const LOGIN_SQUARES = [
-  { x: "6%", size: "42px", dur: "26s", delay: "0s", spin: "42deg" },
-  { x: "17%", size: "22px", dur: "19s", delay: "5s", spin: "-30deg" },
-  { x: "28%", size: "64px", dur: "34s", delay: "11s", spin: "25deg" },
-  { x: "39%", size: "30px", dur: "23s", delay: "2s", spin: "-52deg" },
-  { x: "52%", size: "48px", dur: "30s", delay: "8s", spin: "36deg" },
-  { x: "63%", size: "18px", dur: "17s", delay: "14s", spin: "-24deg" },
-  { x: "71%", size: "56px", dur: "32s", delay: "4s", spin: "48deg" },
-  { x: "83%", size: "26px", dur: "21s", delay: "9s", spin: "-40deg" },
-  { x: "92%", size: "38px", dur: "28s", delay: "16s", spin: "30deg" },
-  { x: "46%", size: "16px", dur: "15s", delay: "19s", spin: "-18deg" },
-];
 
 /** Ninguém mais escolhe papel na entrada — todo cadastro nasce com o mesmo papel de base. */
 const DEFAULT_ROLE = "buyer" as const;
@@ -62,6 +46,8 @@ export default function LoginPage() {
   const [company, setCompany] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [phoneDial, setPhoneDial] = useState(countryDials[0].dial);
+  const [phone, setPhone] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<{ field?: string; top?: string }>({});
@@ -108,7 +94,19 @@ export default function LoginPage() {
         return;
       }
       if (mode === "signup") {
-        const created = await signUp({ name, email, password, role: DEFAULT_ROLE, company });
+        if (!phone.trim()) {
+          setErrors({ field: "phone", top: "Informe seu número de celular." });
+          setBusy(false);
+          return;
+        }
+        const created = await signUp({
+          name,
+          email,
+          password,
+          role: DEFAULT_ROLE,
+          company,
+          phone: `${phoneDial} ${phone.trim()}`,
+        });
         if (created.role !== "admin") {
           const acc = addCompany({
             name: company.trim() || `${name} (conta individual)`,
@@ -152,22 +150,9 @@ export default function LoginPage() {
   return (
     <main className="relative min-h-screen w-full overflow-hidden bg-bg">
       <div className="login-bg" aria-hidden>
-        <div className="login-grid" />
-        {LOGIN_SQUARES.map((s, i) => (
-          <span
-            key={i}
-            className="login-square"
-            style={
-              {
-                "--x": s.x,
-                "--size": s.size,
-                "--dur": s.dur,
-                "--delay": s.delay,
-                "--spin": s.spin,
-              } as React.CSSProperties
-            }
-          />
-        ))}
+        <div className="login-wave login-wave-1" />
+        <div className="login-wave login-wave-2" />
+        <div className="login-wave login-wave-3" />
       </div>
 
       <AnimatePresence>{entry && <EntrySequence phase={entry} />}</AnimatePresence>
@@ -255,6 +240,34 @@ export default function LoginPage() {
                       onChange={setCompany}
                       placeholder="Ex: MOX Ltda"
                     />
+                  </Field>
+                  <Field label="Número de celular" error={errors.field === "phone" ? " " : undefined}>
+                    <div className="flex gap-2">
+                      <select
+                        value={phoneDial}
+                        onChange={(e) => setPhoneDial(e.target.value)}
+                        className={cn(
+                          "w-[104px] shrink-0 rounded-xl border border-line-2 bg-surface-2 px-2.5 py-2.5 text-[0.85rem] text-text outline-none transition-colors focus:border-lime",
+                          errors.field === "phone" && "border-rose-500/50",
+                        )}
+                      >
+                        {countryDials.map((c) => (
+                          <option key={c.name} value={c.dial}>{c.flag} {c.dial}</option>
+                        ))}
+                      </select>
+                      <div className="relative flex-1">
+                        <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-dim">
+                          <Phone className="h-[18px] w-[18px]" />
+                        </span>
+                        <Input
+                          type="tel"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          placeholder="11 98765-4321"
+                          className={cn("pl-11", errors.field === "phone" && "border-rose-500/50 bg-rose-500/[0.06] focus:border-rose-500")}
+                        />
+                      </div>
+                    </div>
                   </Field>
                 </>
               )}

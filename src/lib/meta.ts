@@ -1,4 +1,4 @@
-import type { LeadStage, MaterialFamily, Plan, ToolKey } from "@/lib/types";
+import type { LeadStage, MarketCategory, MaterialFamily, Plan, ToolKey } from "@/lib/types";
 import type { DictKey } from "@/lib/i18n/dictionaries";
 
 /** Rótulo de cada plano comercial. */
@@ -125,26 +125,20 @@ export function assetInterestRate(o: {
    viraram dado configurável (`pipelineStages` no store), cada um com rótulo, cor e peso próprios. */
 
 /**
- * Categorias do Mercado — é assim que a vitrine é organizada agora: em vez de despejar
- * todos os ativos de uma vez, a pessoa escolhe uma prateleira e entra nela. Cada categoria
- * junta as famílias que fazem sentido comprar/vender no mesmo contexto.
+ * Categorias padrão do Mercado — é assim que a vitrine nasce organizada: em vez de
+ * despejar todos os ativos de uma vez, a pessoa escolhe uma prateleira e entra nela.
+ * Isso é só o seed inicial; o ADM pode editar rótulo/capa/famílias ou criar categorias
+ * novas depois — o estado editável mora no store (`categories`), não aqui.
  */
-export interface MarketCategory {
-  id: string;
-  label: string;
-  description: string;
-  families: MaterialFamily[];
-  /** Cor de destaque da prateleira — herda o acento da família mais representativa. */
-  accent: string;
-}
-
-export const marketCategories: MarketCategory[] = [
+export const defaultMarketCategories: MarketCategory[] = [
   {
     id: "geracao",
     label: "Geração de energia",
     description: "Painéis solares, pás e equipamentos de parques eólicos.",
     families: ["solar", "eolica"],
     accent: "#F5C542",
+    createdAt: "2024-01-01T00:00:00.000Z",
+    updatedAt: "2024-01-01T00:00:00.000Z",
   },
   {
     id: "equipamentos",
@@ -152,6 +146,8 @@ export const marketCategories: MarketCategory[] = [
     description: "Transformadores e motores industriais de todo porte.",
     families: ["transformadores", "motores"],
     accent: "#F2B84B",
+    createdAt: "2024-01-01T00:00:00.000Z",
+    updatedAt: "2024-01-01T00:00:00.000Z",
   },
   {
     id: "armazenamento",
@@ -159,6 +155,8 @@ export const marketCategories: MarketCategory[] = [
     description: "Baterias BESS, células de lítio e sistemas de energia.",
     families: ["baterias"],
     accent: "#66E0A3",
+    createdAt: "2024-01-01T00:00:00.000Z",
+    updatedAt: "2024-01-01T00:00:00.000Z",
   },
   {
     id: "metais",
@@ -166,6 +164,8 @@ export const marketCategories: MarketCategory[] = [
     description: "Ímãs permanentes, terras raras e metais estratégicos.",
     families: ["terrasraras"],
     accent: "#F58AC0",
+    createdAt: "2024-01-01T00:00:00.000Z",
+    updatedAt: "2024-01-01T00:00:00.000Z",
   },
   {
     id: "infraestrutura",
@@ -173,6 +173,8 @@ export const marketCategories: MarketCategory[] = [
     description: "Cabeamento, condutores de cobre e alumínio.",
     families: ["cabos"],
     accent: "#E8A76B",
+    createdAt: "2024-01-01T00:00:00.000Z",
+    updatedAt: "2024-01-01T00:00:00.000Z",
   },
   {
     id: "plantas",
@@ -180,13 +182,10 @@ export const marketCategories: MarketCategory[] = [
     description: "Ativos de planta completa e desmobilização industrial.",
     families: ["planta"],
     accent: "#9AA495",
+    createdAt: "2024-01-01T00:00:00.000Z",
+    updatedAt: "2024-01-01T00:00:00.000Z",
   },
 ];
-
-/** A categoria a que uma família pertence — usado pra classificar o ativo na vitrine. */
-export function categoryOfFamily(family: MaterialFamily): MarketCategory | undefined {
-  return marketCategories.find((c) => c.families.includes(family));
-}
 
 export const familyList: MaterialFamily[] = [
   "solar",

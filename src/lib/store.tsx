@@ -11,6 +11,7 @@ import {
 import type {
   AdminEvent,
   AdminTask,
+  AssetDraft,
   Characterization,
   ChangelogEntry,
   Closure,
@@ -19,6 +20,7 @@ import type {
   CompanyClient,
   Deal,
   InternalStaffMember,
+  MarketCategory,
   Opportunity,
   PipelineStage,
   Project,
@@ -45,6 +47,7 @@ import { teamMembers as seedTeamMembers, clients as seedClients } from "@/lib/da
 import { events as seedEvents } from "@/lib/data/events";
 import { changelog as seedChangelog } from "@/lib/data/announcements";
 import { banners as seedBanners } from "@/lib/data/banners";
+import { defaultMarketCategories } from "@/lib/meta";
 
 const STORE_KEY = "elementos.store.v2";
 
@@ -235,6 +238,20 @@ interface StoreCtx {
   updateBanner: (id: string, patch: Partial<SystemBanner>) => void;
   deleteBanner: (id: string) => string;
 
+  /** Categorias do Mercado — nascem dos defaults do sistema, mas o ADM edita/cria/apaga. */
+  categories: MarketCategory[];
+  addCategory: (input: Omit<MarketCategory, "id" | "createdAt" | "updatedAt">) => MarketCategory;
+  updateCategory: (id: string, patch: Partial<MarketCategory>) => void;
+  deleteCategory: (id: string) => string;
+
+  /** Move um ativo já existente pra outro projeto — ajusta os totais dos dois projetos envolvidos. */
+  moveOpportunityToProject: (opportunityId: string, newProjectId: string) => void;
+
+  /** Rascunhos de Nova Oportunidade — salvos sozinhos enquanto a pessoa preenche o formulário. */
+  drafts: AssetDraft[];
+  saveDraft: (input: Omit<AssetDraft, "id" | "updatedAt"> & { id?: string }) => AssetDraft;
+  deleteDraft: (id: string) => string;
+
   /** Suporte MOX — thread por usuário; código pronto pra uma IA assumir as respostas no futuro (`from: "ai"`). */
   supportTickets: SupportTicket[];
   addSupportTicket: (input: { userEmail: string; userName: string; userRole: SupportTicket["userRole"]; subject: string; message: string }) => SupportTicket;
@@ -264,6 +281,8 @@ type TrashKind =
   | "event"
   | "changelog"
   | "banner"
+  | "category"
+  | "draft"
   | "supportTicket";
 
 interface TrashEntry {
@@ -296,6 +315,7 @@ export interface NewOpportunityInput {
   notes?: string;
   mediaCount?: number;
   imageUrl?: string;
+  videoUrl?: string;
   ownerId: string;
   ownerName: string;
   qualityScore: number;
@@ -334,6 +354,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [changelog, setChangelog] = useState<ChangelogEntry[]>(seedChangelog);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [banners, setBanners] = useState<SystemBanner[]>(seedBanners);
+  const [categories, setCategories] = useState<MarketCategory[]>(defaultMarketCategories);
+  const [drafts, setDrafts] = useState<AssetDraft[]>([]);
   const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
   /**
    * Buffer de itens excluídos pra permitir "Desfazer" — só em memória, não persiste entre sessões.
@@ -372,6 +394,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         if (s.changelog) setChangelog(s.changelog);
         if (s.favoriteIds) setFavoriteIds(s.favoriteIds);
         if (s.banners) setBanners(s.banners);
+        if (s.categories) setCategories(s.categories);
+        if (s.drafts) setDrafts(s.drafts);
         if (s.supportTickets) setSupportTickets(s.supportTickets);
         if (s.comingSoon) setComingSoon(s.comingSoon);
       }
@@ -403,6 +427,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         if (s.changelog) setChangelog(s.changelog);
         if (s.favoriteIds) setFavoriteIds(s.favoriteIds);
         if (s.banners) setBanners(s.banners);
+        if (s.categories) setCategories(s.categories);
+        if (s.drafts) setDrafts(s.drafts);
         if (s.supportTickets) setSupportTickets(s.supportTickets);
         if (s.comingSoon) setComingSoon(s.comingSoon);
       } catch {
@@ -419,12 +445,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.setItem(
         STORE_KEY,
-        JSON.stringify({ opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, supportTickets, comingSoon }),
+        JSON.stringify({ opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, categories, drafts, supportTickets, comingSoon }),
       );
     } catch {
       /* localStorage cheio (ex.: muitas imagens de banner em base64) — ignora, estado em memória segue válido */
     }
-  }, [hydrated, opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, supportTickets, comingSoon]);
+  }, [hydrated, opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, categories, drafts, supportTickets, comingSoon]);
 
   const value = useMemo<StoreCtx>(() => {
     const mkTimeline = (label: string): TimelineEvent[] => [
@@ -499,6 +525,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           notes: input.notes || input.description,
           mediaCount: input.mediaCount ?? 0,
           imageUrl: input.imageUrl,
+          videoUrl: input.videoUrl,
           // Nasce na fila do ADM. Enquanto estiver assim, não aparece no Mercado pra ninguém —
           // só pro dono (em Projetos) e pra tela de moderação.
           approval: "pendente",
@@ -538,6 +565,39 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         const item = opportunities.find((o) => o.id === id);
         setOpportunities((l) => l.filter((o) => o.id !== id));
         return item ? pushTrash("opportunity", item) : "";
+      },
+
+      moveOpportunityToProject(opportunityId, newProjectId) {
+        const opp = opportunities.find((o) => o.id === opportunityId);
+        if (!opp || opp.projectId === newProjectId) return;
+        const oldProjectId = opp.projectId;
+        const ts = now();
+
+        setOpportunities((l) => l.map((o) => (o.id === opportunityId ? { ...o, projectId: newProjectId, updatedAt: ts } : o)));
+
+        setProjects((l) =>
+          l.map((p) => {
+            if (p.id === oldProjectId) {
+              return {
+                ...p,
+                opportunityIds: p.opportunityIds.filter((id) => id !== opportunityId),
+                totalVolumeTon: Math.max(0, p.totalVolumeTon - opp.volumeTon),
+                estValue: Math.max(0, p.estValue - opp.estValue),
+                updatedAt: ts,
+              };
+            }
+            if (p.id === newProjectId) {
+              return {
+                ...p,
+                opportunityIds: p.opportunityIds.includes(opportunityId) ? p.opportunityIds : [...p.opportunityIds, opportunityId],
+                totalVolumeTon: p.totalVolumeTon + opp.volumeTon,
+                estValue: p.estValue + opp.estValue,
+                updatedAt: ts,
+              };
+            }
+            return p;
+          }),
+        );
       },
 
       pendingOpportunities: opportunities.filter((o) => o.approval === "pendente"),
@@ -1027,6 +1087,51 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         return item ? pushTrash("banner", item) : "";
       },
 
+      categories,
+
+      addCategory(input) {
+        const category: MarketCategory = { ...input, id: uid(), createdAt: now(), updatedAt: now() };
+        setCategories((l) => [...l, category]);
+        return category;
+      },
+
+      updateCategory(id, patch) {
+        setCategories((l) => l.map((c) => (c.id === id ? { ...c, ...patch, updatedAt: now() } : c)));
+      },
+
+      deleteCategory(id) {
+        const item = categories.find((c) => c.id === id);
+        setCategories((l) => l.filter((c) => c.id !== id));
+        return item ? pushTrash("category", item) : "";
+      },
+
+      drafts,
+
+      saveDraft(input) {
+        const ts = now();
+        if (input.id) {
+          const id = input.id;
+          let saved: AssetDraft | undefined;
+          setDrafts((l) =>
+            l.map((d) => {
+              if (d.id !== id) return d;
+              saved = { ...d, ...input, id, updatedAt: ts };
+              return saved;
+            }),
+          );
+          if (saved) return saved;
+        }
+        const draft: AssetDraft = { ...input, id: input.id ?? uid(), updatedAt: ts };
+        setDrafts((l) => [draft, ...l.filter((d) => d.id !== draft.id)]);
+        return draft;
+      },
+
+      deleteDraft(id) {
+        const item = drafts.find((d) => d.id === id);
+        setDrafts((l) => l.filter((d) => d.id !== id));
+        return item ? pushTrash("draft", item) : "";
+      },
+
       supportTickets,
 
       addSupportTicket({ userEmail, userName, userRole, subject, message }) {
@@ -1089,6 +1194,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           case "event": setEvents((l) => [entry.item as AdminEvent, ...l]); break;
           case "changelog": setChangelog((l) => [entry.item as ChangelogEntry, ...l]); break;
           case "banner": setBanners((l) => [entry.item as SystemBanner, ...l]); break;
+          case "category": setCategories((l) => [...l, entry.item as MarketCategory]); break;
+          case "draft": setDrafts((l) => [entry.item as AssetDraft, ...l]); break;
           case "supportTicket": setSupportTickets((l) => [entry.item as SupportTicket, ...l]); break;
         }
         trashRef.current = trashRef.current.filter((e) => e.id !== trashId);
@@ -1101,7 +1208,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         setComingSoon({ ...patch, updatedAt: now() });
       },
     };
-  }, [opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, supportTickets, comingSoon]);
+  }, [opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, categories, drafts, supportTickets, comingSoon]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

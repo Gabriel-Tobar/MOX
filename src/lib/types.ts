@@ -32,6 +32,13 @@ export interface UserProfile {
   /** Avaliação pública do perfil — outras contas podem avaliar. */
   ratingAvg?: number;
   ratingCount?: number;
+  /** O que a conta procura ou tem interesse (material/ativo) — respondido no mini-formulário pós-login. */
+  interest?: string;
+  /**
+   * Passou pelo mini-formulário de 4 perguntas (empresa, interesse, idioma, foto) depois do
+   * primeiro login? Só então a conta é "verificada" e não vê o formulário de novo.
+   */
+  onboarded?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -119,6 +126,8 @@ export interface Opportunity {
   mediaCount?: number;
   /** Foto de capa (base64, modo demo) — quando ausente, cai na capa ilustrada da família. */
   imageUrl?: string;
+  /** Vídeo do ativo (base64, modo demo; até ~1 min) — quando presente, toca automaticamente no lugar da foto ao abrir o ativo. */
+  videoUrl?: string;
   /**
    * Quantas contas favoritaram o ativo. É o termômetro do Mercado: passando de
    * `GOOD_ASSET_FAVORITES`, ele vira "Ativo bom" e entra na vitrine do Início.
@@ -412,6 +421,32 @@ export interface SupportTicket {
   updatedAt: string;
 }
 
+/**
+ * Rascunho de Nova Oportunidade — nasce sozinho quando a pessoa começa a preencher o
+ * formulário e sai no meio do caminho. Fica em Projetos até ela terminar (reabre o
+ * formulário com tudo preenchido) ou excluir. Guarda só o essencial do passo 1
+ * (o suficiente pra reconhecer do que se trata), não o formulário inteiro.
+ */
+export interface AssetDraft {
+  id: string;
+  ownerId: string;
+  title: string;
+  family: MaterialFamily;
+  company: string;
+  contact: string;
+  contactPhone?: string;
+  volumeTon?: number;
+  location?: string;
+  country?: string;
+  estValue?: number;
+  description?: string;
+  notes?: string;
+  imageUrl?: string;
+  projectId?: string;
+  step: number;
+  updatedAt: string;
+}
+
 /** Card "Em breve" do Início — editável pelo ADM (hoje mostra a teaser da MIE, mas o texto é livre). */
 export interface ComingSoonNote {
   title: string;
@@ -446,6 +481,25 @@ export interface SystemBanner {
   placement: "inicio" | "mercado";
   /** Ausente = visível pra todos os papéis. */
   roles?: Role[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Categoria do Mercado — a prateleira que agrupa famílias de material. Nasce com os
+ * defaults do sistema (ver `marketCategories` em meta.ts) mas o ADM pode editar rótulo,
+ * descrição, capa e famílias, ou criar categorias novas — por isso mora no store, não
+ * só como constante.
+ */
+export interface MarketCategory {
+  id: string;
+  label: string;
+  description: string;
+  families: MaterialFamily[];
+  /** Cor de destaque da prateleira — usada quando não há capa. */
+  accent: string;
+  /** Imagem de capa da categoria (base64, modo demo) — some, usa o degradê de acento. */
+  coverImage?: string;
   createdAt: string;
   updatedAt: string;
 }

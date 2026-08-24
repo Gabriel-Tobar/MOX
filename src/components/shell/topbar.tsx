@@ -191,7 +191,7 @@ export function Topbar({
   if (!user) return null;
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-bg/80 px-4 backdrop-blur-xl sm:px-6">
+    <header className="sticky top-3 z-30 mx-3 flex h-16 items-center gap-3 rounded-3xl border border-line-2 bg-surface/90 px-4 shadow-card backdrop-blur-xl sm:px-6">
       <button
         onClick={onMenu}
         className={cn(

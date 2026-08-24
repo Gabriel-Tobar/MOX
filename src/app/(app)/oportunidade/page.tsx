@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Building2,
@@ -25,6 +26,7 @@ import {
   ScanSearch,
   FlaskConical,
   Plus,
+  Video,
 } from "lucide-react";
 import { PageHeader } from "@/components/common";
 import { Card, SectionTitle, Field, Input, Select, Textarea, Button, buttonCls } from "@/components/ui";
@@ -57,9 +59,13 @@ export default function OpportunityPage() {
   const { user } = useAuth();
   const toast = useToast();
   const { push } = useNotifications();
-  const { projects, addOpportunityWithProject, addCharacterization } = useData();
+  const { projects, addOpportunityWithProject, addCharacterization, drafts, saveDraft, deleteDraft } = useData();
   const fileRef = useRef<HTMLInputElement>(null);
   const photoRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLInputElement>(null);
+  const searchParams = useSearchParams();
+  const resumeDraftId = searchParams.get("rascunho");
+  const draftIdRef = useRef<string | null>(null);
 
   const [step, setStep] = useState(1);
 
@@ -89,10 +95,65 @@ export default function OpportunityPage() {
 
   // Passo 3 — Documentos
   const [imageUrl, setImageUrl] = useState("");
+  const [videoUrl, setVideoUrl] = useState("");
+  const [videoBusy, setVideoBusy] = useState(false);
   const [notes, setNotes] = useState("");
   const [files, setFiles] = useState<string[]>([]);
 
   const [created, setCreated] = useState<{ oppId: string; projId: string } | null>(null);
+
+  // Retomando um rascunho? Preenche o formulário uma vez, ao abrir a página.
+  useEffect(() => {
+    if (!resumeDraftId) return;
+    const draft = drafts.find((d) => d.id === resumeDraftId);
+    if (!draft) return;
+    draftIdRef.current = draft.id;
+    setTitle(draft.title);
+    setFamily(draft.family);
+    setFamilyTouched(true);
+    setCompany(draft.company);
+    setContact(draft.contact);
+    if (draft.contactPhone) setContactPhone(draft.contactPhone);
+    if (draft.volumeTon) setVolume(String(draft.volumeTon));
+    if (draft.location) setLocation(draft.location);
+    if (draft.country) setCountry(draft.country);
+    if (draft.estValue) setValue(String(draft.estValue));
+    if (draft.description) setDescription(draft.description);
+    if (draft.notes) setNotes(draft.notes);
+    if (draft.imageUrl) setImageUrl(draft.imageUrl);
+    if (draft.projectId) setProjectMode(draft.projectId);
+    setStep(Math.min(3, Math.max(1, draft.step)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumeDraftId]);
+
+  // Auto-rascunho: assim que há um título, o que foi preenchido fica salvo em Projetos —
+  // se a pessoa sair no meio do cadastro, não perde o que já fez.
+  useEffect(() => {
+    if (!title.trim() || created) return;
+    const timer = setTimeout(() => {
+      const saved = saveDraft({
+        id: draftIdRef.current ?? undefined,
+        ownerId: user?.id ?? "me",
+        title: title.trim(),
+        family,
+        company: company.trim(),
+        contact: contact.trim(),
+        contactPhone: contactPhone.trim() || undefined,
+        volumeTon: Number(volume) || undefined,
+        location: location.trim() || undefined,
+        country: country || undefined,
+        estValue: Number(value) || undefined,
+        description: description.trim() || undefined,
+        notes: notes.trim() || undefined,
+        imageUrl: imageUrl || undefined,
+        projectId: projectMode === "new" ? undefined : projectMode,
+        step,
+      });
+      draftIdRef.current = saved.id;
+    }, 1200);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [title, family, company, contact, contactPhone, volume, location, country, value, description, notes, imageUrl, projectMode, step, created]);
 
   // Classificação automática de materiais (blueprint V3) — detecta a família
   // pelo texto do título/descrição, sem sobrepor uma escolha manual do usuário.
@@ -144,6 +205,47 @@ export default function OpportunityPage() {
     reader.readAsDataURL(file);
   }
 
+  const VIDEO_MAX_MB = 25;
+  const VIDEO_MAX_SECONDS = 60;
+
+  function onPickVideo(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("video/")) return toast("Envie um arquivo de vídeo.", "error");
+    if (file.size > VIDEO_MAX_MB * 1024 * 1024) {
+      return toast(`O vídeo precisa ter no máximo ${VIDEO_MAX_MB}MB.`, "error");
+    }
+
+    setVideoBusy(true);
+    const probeUrl = URL.createObjectURL(file);
+    const probe = document.createElement("video");
+    probe.preload = "metadata";
+    probe.onloadedmetadata = () => {
+      URL.revokeObjectURL(probeUrl);
+      if (probe.duration > VIDEO_MAX_SECONDS) {
+        setVideoBusy(false);
+        return toast(`O vídeo precisa ter no máximo ${VIDEO_MAX_SECONDS}s (1 min).`, "error");
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        setVideoUrl(String(reader.result));
+        setVideoBusy(false);
+      };
+      reader.onerror = () => {
+        setVideoBusy(false);
+        toast("Não foi possível ler o vídeo.", "error");
+      };
+      reader.readAsDataURL(file);
+    };
+    probe.onerror = () => {
+      URL.revokeObjectURL(probeUrl);
+      setVideoBusy(false);
+      toast("Não foi possível ler este vídeo.", "error");
+    };
+    probe.src = probeUrl;
+  }
+
   function updateCompRow(i: number, patch: Partial<{ label: string; pct: number }>) {
     setComposition((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
   }
@@ -184,6 +286,7 @@ export default function OpportunityPage() {
       notes: notes.trim(),
       mediaCount: files.length,
       imageUrl: imageUrl || undefined,
+      videoUrl: videoUrl || undefined,
       ownerId: user?.id ?? "me",
       ownerName: user?.name ?? "Você",
       qualityScore: score,
@@ -208,13 +311,17 @@ export default function OpportunityPage() {
       });
     }
 
+    // Terminou de verdade: o rascunho que vinha guardando o progresso não faz mais sentido.
+    if (draftIdRef.current) { deleteDraft(draftIdRef.current); draftIdRef.current = null; }
     setCreated({ oppId: opportunity.id, projId: project.id });
     // Acende "Aprovações" na barra lateral do ADM — o ativo nasce na fila dele.
     push(`Novo ativo aguardando aprovação: ${opportunity.title}`, "admin", opportunity.id, "/aprovacoes");
+    // E avisa quem cadastrou: o ativo está em revisão, o acompanhamento é em Projetos.
+    push(`${opportunity.title} está em revisão pelo ADM`, "system", `${opportunity.id}-review`, "/projetos");
     toast("Ativo enviado para aprovação do ADM", "success");
     // limpa tudo
     setCompany(""); setContact(""); setContactPhone(""); setTitle(""); setVolume(""); setLocation("");
-    setDeadline(""); setValue(""); setDescription(""); setNotes(""); setFiles([]); setImageUrl("");
+    setDeadline(""); setValue(""); setDescription(""); setNotes(""); setFiles([]); setImageUrl(""); setVideoUrl("");
     setProjectMode("new"); setFamilyTouched(false); setAutoClassified(false);
     setPurityPct(""); setContamination(""); setSubcomponents(""); setMarkets(""); setComments("");
     setComposition([{ label: "", pct: 0 }]);
@@ -418,6 +525,34 @@ export default function OpportunityPage() {
               </Card>
 
               <Card spotlight={false}>
+                <SectionTitle title="Vídeo do ativo" hint={`Opcional — até ${VIDEO_MAX_MB}MB e ${VIDEO_MAX_SECONDS}s. Toca sozinho quando alguém abre o ativo.`} />
+                <input ref={videoRef} type="file" accept="video/*" onChange={onPickVideo} className="hidden" />
+                {videoUrl ? (
+                  <div className="relative overflow-hidden rounded-xl border border-line-2">
+                    <video src={videoUrl} className="h-40 w-full object-cover" muted playsInline controls />
+                    <div className="absolute inset-x-0 bottom-0 flex justify-end gap-1.5 bg-gradient-to-t from-black/60 to-transparent p-2">
+                      <button type="button" onClick={() => videoRef.current?.click()} className="rounded-lg bg-surface/90 px-2.5 py-1 text-[0.72rem] font-medium text-text hover:bg-surface">
+                        {t("banner.field.image.change")}
+                      </button>
+                      <button type="button" onClick={() => setVideoUrl("")} className="rounded-lg bg-surface/90 px-2.5 py-1 text-[0.72rem] font-medium text-rose-300 hover:bg-surface">
+                        {t("common.delete")}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => videoRef.current?.click()}
+                    disabled={videoBusy}
+                    className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-line-2 bg-surface-2 py-8 text-dim transition-colors hover:border-lime/40 hover:text-lime-soft disabled:opacity-60"
+                  >
+                    <Video className="h-5 w-5" />
+                    <span className="text-[0.78rem]">{videoBusy ? "Verificando vídeo…" : "Escolher vídeo"}</span>
+                  </button>
+                )}
+              </Card>
+
+              <Card spotlight={false}>
                 <SectionTitle title={t("opp.section.media")} />
                 <button
                   type="button"
@@ -496,6 +631,7 @@ export default function OpportunityPage() {
             <Card spotlight={false}>
               <SectionTitle title={t("opp.section.media")} />
               {imageUrl && <img src={imageUrl} alt="" className="mb-3 h-28 w-full rounded-xl object-cover" />}
+              {videoUrl && <video src={videoUrl} muted playsInline className="mb-3 h-28 w-full rounded-xl object-cover" />}
               {files.length === 0 ? (
                 <p className="text-[0.8rem] text-dim">{t("common.empty")}</p>
               ) : (

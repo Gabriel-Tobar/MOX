@@ -10,6 +10,7 @@ import { Select, ConfirmDialog, buttonCls } from "@/components/ui";
 import { FamilyIcon } from "@/components/family-icon";
 import { Mark } from "@/components/brand";
 import { BannerFormModal } from "@/components/shell/banner-modal";
+import { CategoryFormModal } from "@/components/mercado/category-form-modal";
 import { AssetEditModal } from "@/components/mercado/asset-edit-modal";
 import { AssetCard } from "@/components/mercado/asset-card";
 import { MiniKpi } from "@/components/dashboard/shared";
@@ -23,12 +24,10 @@ import {
   isGoodAsset,
   isNewAsset,
   isPublicAsset,
-  marketCategories,
-  type MarketCategory,
 } from "@/lib/meta";
 import { cn } from "@/lib/utils";
 import type { DictKey } from "@/lib/i18n/dictionaries";
-import type { Opportunity, SystemBanner } from "@/lib/types";
+import type { MarketCategory, Opportunity, SystemBanner } from "@/lib/types";
 
 type Tab = "ativos" | "empresas";
 type SortKey = "recomendados" | "recentes" | "valor" | "volume";
@@ -50,6 +49,10 @@ export default function MercadoPage() {
     addBanner,
     updateBanner,
     deleteBanner,
+    categories,
+    addCategory,
+    updateCategory,
+    deleteCategory,
     restoreTrashItem,
   } = useData();
   const toast = useToast();
@@ -93,13 +96,15 @@ export default function MercadoPage() {
   const [deleting, setDeleting] = useState<Opportunity | null>(null);
   const [bannerModal, setBannerModal] = useState<"new" | SystemBanner | null>(null);
   const [deletingBanner, setDeletingBanner] = useState<SystemBanner | null>(null);
+  const [categoryModal, setCategoryModal] = useState<"new" | MarketCategory | null>(null);
+  const [deletingCategory, setDeletingCategory] = useState<MarketCategory | null>(null);
 
   const mercadoBanners = banners.filter((b) => b.placement === "mercado");
   const heroBanner = isAdmin
     ? mercadoBanners[0]
     : mercadoBanners.find((b) => !b.roles || (user && b.roles.includes(user.role)));
 
-  const category = marketCategories.find((c) => c.id === openCategory) ?? null;
+  const category = categories.find((c) => c.id === openCategory) ?? null;
   // Busca digitada atravessa as prateleiras: quem procura por nome quer o resultado, não a gaveta.
   const searching = q.trim().length > 0;
 
@@ -146,7 +151,7 @@ export default function MercadoPage() {
   /** Contagem por prateleira — é o número que aparece no card da categoria. */
   const categoryStats = useMemo(
     () =>
-      marketCategories.map((c) => {
+      categories.map((c) => {
         const list = publicOpps.filter((o) => c.families.includes(o.family));
         return {
           ...c,
@@ -155,7 +160,7 @@ export default function MercadoPage() {
           bons: list.filter((o) => isGoodAsset(o.favoritesCount)).length,
         };
       }),
-    [publicOpps],
+    [publicOpps, categories],
   );
 
   const kpis = useMemo(() => {
@@ -312,6 +317,35 @@ export default function MercadoPage() {
         />
       )}
 
+      <AnimatePresence>
+        {categoryModal && (
+          <CategoryFormModal
+            category={categoryModal === "new" ? null : categoryModal}
+            onClose={() => setCategoryModal(null)}
+            onSave={(input) => {
+              if (categoryModal === "new") { addCategory(input); toast(t("common.save"), "success"); }
+              else { updateCategory(categoryModal.id, input); toast(t("common.save"), "success"); }
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      {deletingCategory && (
+        <ConfirmDialog
+          title={t("common.delete")}
+          description={deletingCategory.label}
+          confirmLabel={t("common.delete")}
+          cancelLabel={t("common.cancel")}
+          danger
+          onConfirm={() => {
+            const trashId = deleteCategory(deletingCategory.id);
+            toast(t("common.delete"), "error", { label: t("common.undo"), onClick: () => { restoreTrashItem(trashId) ? toast(t("common.restored"), "success") : toast("Não foi possível restaurar este item.", "error"); } });
+            setDeletingCategory(null);
+          }}
+          onCancel={() => setDeletingCategory(null)}
+        />
+      )}
+
       <div className="inline-flex items-center gap-0.5 rounded-xl border border-line-2 bg-surface-2 p-1">
         <TabBtn active={tab === "ativos"} onClick={() => setTab("ativos")} label={t("market.tab.assets")} />
         <TabBtn active={tab === "empresas"} onClick={() => setTab("empresas")} label={t("market.tab.companies")} />
@@ -320,7 +354,17 @@ export default function MercadoPage() {
       {tab === "ativos" ? (
         /* Sem categoria aberta e sem busca: a página é a estante de categorias, não a lista crua. */
         !category && !searching ? (
-          <CategoryShelf stats={categoryStats} country={country} setCountry={setCountry} countries={countries} onOpen={openShelf} />
+          <CategoryShelf
+            stats={categoryStats}
+            country={country}
+            setCountry={setCountry}
+            countries={countries}
+            onOpen={openShelf}
+            isAdmin={isAdmin}
+            onNew={() => setCategoryModal("new")}
+            onEdit={(c) => setCategoryModal(c)}
+            onDelete={(c) => setDeletingCategory(c)}
+          />
         ) : (
           <div className="mt-4">
             <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
@@ -457,12 +501,20 @@ function CategoryShelf({
   setCountry,
   countries,
   onOpen,
+  isAdmin,
+  onNew,
+  onEdit,
+  onDelete,
 }: {
   stats: CategoryStat[];
   country: string;
   setCountry: (v: string) => void;
   countries: string[];
   onOpen: (id: string) => void;
+  isAdmin: boolean;
+  onNew: () => void;
+  onEdit: (c: MarketCategory) => void;
+  onDelete: (c: MarketCategory) => void;
 }) {
   const { t } = useI18n();
   return (
@@ -472,67 +524,107 @@ function CategoryShelf({
           <h3 className="display text-[1.1rem] text-text">Categorias</h3>
           <p className="text-[0.8rem] text-muted">Os ativos da rede organizados por tipo de material.</p>
         </div>
-        <Select value={country} onChange={(e) => setCountry(e.target.value)} className="w-44 shrink-0">
-          <option value="all">{t("market.allCountries")}</option>
-          {countries.map((c) => (
-            <option key={c} value={c}>{c}</option>
-          ))}
-        </Select>
+        <div className="flex items-center gap-2.5">
+          <Select value={country} onChange={(e) => setCountry(e.target.value)} className="w-44 shrink-0">
+            <option value="all">{t("market.allCountries")}</option>
+            {countries.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </Select>
+          {isAdmin && (
+            <button
+              onClick={onNew}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line-2 bg-surface-2 px-2.5 py-1.5 text-[0.76rem] font-medium text-muted transition-colors hover:border-lime/40 hover:text-lime-soft"
+            >
+              <Plus className="h-3.5 w-3.5" /> Nova categoria
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Cards grandes — cada categoria é uma porta com peso visual próprio, não um ícone pequeno perdido na grade. */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {stats.map((c, i) => (
-          <motion.button
+          <motion.div
             key={c.id}
-            onClick={() => onOpen(c.id)}
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.04, type: "spring", stiffness: 320, damping: 30 }}
             whileHover={{ y: -4 }}
-            className="card-surface spot group relative overflow-hidden p-5 text-left transition-shadow hover:shadow-card"
+            className="card-surface spot group relative min-h-[220px] overflow-hidden p-0 text-left transition-shadow hover:shadow-card"
           >
-            {/* Brilho na cor da categoria — dá identidade a cada prateleira sem precisar de foto. */}
-            <span
-              className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full opacity-[0.16] blur-2xl transition-opacity duration-300 group-hover:opacity-30"
-              style={{ background: c.accent }}
-              aria-hidden
-            />
-            <div className="relative flex items-start justify-between gap-3">
-              <span className="flex gap-1.5">
+            <button onClick={() => onOpen(c.id)} className="absolute inset-0 z-0 h-full w-full text-left">
+              <span className="sr-only">{c.label}</span>
+            </button>
+
+            {c.coverImage ? (
+              <>
+                <img src={c.coverImage} alt="" className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/10" />
+              </>
+            ) : (
+              <>
+                <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${c.accent}26, transparent 70%)` }} />
+                <span
+                  className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full opacity-25 blur-3xl transition-opacity duration-300 group-hover:opacity-40"
+                  style={{ background: c.accent }}
+                  aria-hidden
+                />
+              </>
+            )}
+
+            {isAdmin && (
+              <div className="absolute right-3 top-3 z-10 flex gap-1.5">
+                <button onClick={() => onEdit(c)} className="grid h-8 w-8 place-items-center rounded-lg bg-black/50 text-white/80 backdrop-blur hover:text-lime-soft" title={t("common.edit")}>
+                  <Pencil className="h-4 w-4" />
+                </button>
+                <button onClick={() => onDelete(c)} className="grid h-8 w-8 place-items-center rounded-lg bg-black/50 text-white/80 backdrop-blur hover:text-rose-300" title={t("common.delete")}>
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+
+            <div className="relative z-[1] flex h-full flex-col justify-end p-5 pointer-events-none">
+              <span className="mb-3 flex gap-1.5">
                 {c.families.map((f) => (
                   <span
                     key={f}
-                    className="grid h-10 w-10 place-items-center rounded-xl ring-1 ring-inset ring-line-2"
-                    style={{ background: `${c.accent}1a`, color: c.accent }}
+                    className={cn(
+                      "grid h-11 w-11 place-items-center rounded-xl ring-1 ring-inset",
+                      c.coverImage ? "bg-white/10 text-white ring-white/25 backdrop-blur" : "ring-line-2",
+                    )}
+                    style={c.coverImage ? undefined : { background: `${c.accent}1a`, color: c.accent }}
                   >
-                    <FamilyIcon family={f} className="h-[18px] w-[18px]" />
+                    <FamilyIcon family={f} className="h-5 w-5" />
                   </span>
                 ))}
               </span>
-              <ChevronRight className="mt-2 h-4 w-4 shrink-0 text-dim transition-transform duration-200 group-hover:translate-x-1 group-hover:text-lime-soft" />
-            </div>
 
-            <p className="relative mt-3.5 text-[1rem] font-medium text-text transition-colors group-hover:text-lime-soft">
-              {c.label}
-            </p>
-            <p className="relative mt-1 text-[0.78rem] leading-snug text-dim">{c.description}</p>
+              <p className={cn("text-[1.2rem] font-medium leading-tight transition-colors", c.coverImage ? "text-white" : "text-text group-hover:text-lime-soft")}>
+                {c.label}
+              </p>
+              <p className={cn("mt-1.5 max-w-[42ch] text-[0.84rem] leading-snug", c.coverImage ? "text-white/75" : "text-dim")}>
+                {c.description}
+              </p>
 
-            <div className="relative mt-3.5 flex items-center gap-2 border-t border-line pt-3 text-[0.74rem]">
-              <span className="font-medium text-text">
-                {c.count} {c.count === 1 ? "ativo" : "ativos"}
-              </span>
-              {c.novos > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-pill bg-sky-500/12 px-2 py-0.5 text-sky-300">
-                  <Sparkles className="h-3 w-3" /> {c.novos} novo{c.novos > 1 ? "s" : ""}
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-[0.76rem]">
+                <span className={cn("inline-flex items-center gap-1 rounded-pill px-2.5 py-1 font-medium", c.coverImage ? "bg-white/15 text-white backdrop-blur" : "bg-surface-2 text-text")}>
+                  {c.count} {c.count === 1 ? "ativo" : "ativos"}
+                  <ChevronRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </span>
-              )}
-              {c.bons > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-pill bg-lime/12 px-2 py-0.5 text-lime-soft">
-                  <Flame className="h-3 w-3" /> {c.bons} bom{c.bons > 1 ? "ns" : ""}
-                </span>
-              )}
+                {c.novos > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-pill bg-sky-500/20 px-2.5 py-1 text-sky-200 backdrop-blur">
+                    <Sparkles className="h-3.5 w-3.5" /> {c.novos} novo{c.novos > 1 ? "s" : ""}
+                  </span>
+                )}
+                {c.bons > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-pill bg-lime/25 px-2.5 py-1 text-lime-soft backdrop-blur">
+                    <Flame className="h-3.5 w-3.5" /> {c.bons} bom{c.bons > 1 ? "ns" : ""}
+                  </span>
+                )}
+              </div>
             </div>
-          </motion.button>
+          </motion.div>
         ))}
       </div>
     </div>

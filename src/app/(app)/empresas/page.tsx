@@ -32,6 +32,9 @@ import {
   ChevronLeft,
   Tags,
   CalendarClock,
+  Clock,
+  Check,
+  XCircle,
 } from "lucide-react";
 import { PageHeader, KpiCard, Timestamps, RatingBadge } from "@/components/common";
 import { UsersPanel } from "@/components/admin/users-panel";
@@ -42,11 +45,12 @@ import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useData } from "@/lib/store";
-import { familyList, familyMeta, planMeta, PLAN_TOOLS } from "@/lib/meta";
+import { familyCover, familyList, familyMeta, planMeta, PLAN_TOOLS } from "@/lib/meta";
 import { navItems } from "@/lib/nav";
+import { useNotifications } from "@/lib/notifications";
 import { compact, cn, timeAgo, formatDateTime } from "@/lib/utils";
 import type { DictKey } from "@/lib/i18n/dictionaries";
-import type { AccountStatus, Company, CompanyClient, CompanyStatus, CompanyType, Lang, MaterialFamily, Plan, TeamMember, ToolKey } from "@/lib/types";
+import type { AccountStatus, Company, CompanyClient, CompanyStatus, CompanyType, Lang, MaterialFamily, Opportunity, Plan, TeamMember, ToolKey } from "@/lib/types";
 
 const pageChoices = navItems.filter((i) => !i.alwaysVisible && (i.roles.includes("buyer") || i.roles.includes("seller")));
 const allToolKeys: ToolKey[] = ["crm", "ai", "metrics"];
@@ -526,7 +530,7 @@ function CompanyModal({ company: c, onClose }: { company: Company; onClose: () =
 }
 
 /* ---------------- Drawer da empresa (Visão geral / Equipe / Clientes) ---------------- */
-type CompanyTab = "overview" | "team" | "clients";
+type CompanyTab = "overview" | "team" | "clients" | "review";
 
 function CompanyDrawer({ company: c, onClose, onEdit }: { company: Company; onClose: () => void; onEdit: () => void }) {
   const { t, lang } = useI18n();
@@ -536,8 +540,10 @@ function CompanyDrawer({ company: c, onClose, onEdit }: { company: Company; onCl
   const {
     teamMembers, addTeamMember, updateTeamMember, deleteTeamMember,
     clients, addClient, updateClient, deleteClient,
+    opportunities, approveOpportunity, rejectOpportunity,
     restoreTrashItem,
   } = useData();
+  const { push } = useNotifications();
 
   const [tab, setTab] = useState<CompanyTab>("overview");
   const [memberModal, setMemberModal] = useState<TeamMember | "new" | null>(null);
@@ -547,13 +553,33 @@ function CompanyDrawer({ company: c, onClose, onEdit }: { company: Company; onCl
   const [viewingClient, setViewingClient] = useState<CompanyClient | null>(null);
   const [analysis, setAnalysis] = useState<string[] | null>(null);
   const [alertingMember, setAlertingMember] = useState<TeamMember | null>(null);
+  const [rejecting, setRejecting] = useState<Opportunity | null>(null);
+  const [rejectNote, setRejectNote] = useState("");
 
   const St = statusMeta[c.status];
   const Ac = accountMeta[c.accountStatus];
   const myTeam = teamMembers.filter((m) => m.companyId === c.id);
   const myClients = clients.filter((cl) => cl.companyId === c.id);
+  const myOpportunities = opportunities.filter((o) => o.company === c.name);
+  const pendingReview = myOpportunities.filter((o) => o.approval === "pendente");
+  const rejectedReview = myOpportunities.filter((o) => o.approval === "recusado");
   const pages = c.permissions?.pages ?? pageChoices.map((i) => i.href);
   const tools = c.permissions?.tools ?? PLAN_TOOLS[c.plan];
+
+  function handleApprove(o: Opportunity) {
+    approveOpportunity(o.id, user?.name ?? "ADM");
+    push(`${o.title} entrou no Mercado`, "create", o.id, "/mercado");
+    toast("Ativo aprovado e publicado no Mercado", "success");
+  }
+
+  function handleReject(o: Opportunity) {
+    if (!rejectNote.trim()) return;
+    rejectOpportunity(o.id, user?.name ?? "ADM", rejectNote.trim());
+    push(`${o.title} foi recusado na moderação`, "admin", o.id, "/projetos");
+    toast("Ativo recusado", "info");
+    setRejecting(null);
+    setRejectNote("");
+  }
 
   function openClient(cl: CompanyClient) {
     setViewingClient(cl);
@@ -610,6 +636,13 @@ function CompanyDrawer({ company: c, onClose, onEdit }: { company: Company; onCl
             onClick={() => { setTab("clients"); setViewingClient(null); }}
             label={`${t("comp.tabs.clients")} (${myClients.length})`}
           />
+          {isAdmin && (
+            <DrawerTabBtn
+              active={tab === "review"}
+              onClick={() => setTab("review")}
+              label={`Revisão${pendingReview.length > 0 ? ` (${pendingReview.length})` : ""}`}
+            />
+          )}
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-5">
@@ -812,6 +845,83 @@ function CompanyDrawer({ company: c, onClose, onEdit }: { company: Company; onCl
                 )}
               </div>
             )
+          )}
+
+          {tab === "review" && (
+            <div className="space-y-5">
+              <div>
+                <p className="mb-2 flex items-center gap-1.5 text-[0.78rem] font-medium text-muted">
+                  <Clock className="h-3.5 w-3.5 text-amber-300" /> Aguardando aprovação ({pendingReview.length})
+                </p>
+                {pendingReview.length === 0 ? (
+                  <p className="rounded-xl border border-line-2 bg-surface-2 px-3.5 py-3 text-[0.8rem] text-dim">
+                    Nenhum ativo desta empresa esperando revisão.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {pendingReview.map((o) => (
+                      <div key={o.id} className="overflow-hidden rounded-xl border border-line-2 bg-surface-2">
+                        <div className="flex gap-3 p-3">
+                          <img src={o.imageUrl ?? familyCover(o.family)} alt="" className="h-14 w-14 shrink-0 rounded-lg object-cover" />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[0.84rem] font-medium text-text">{o.title}</p>
+                            <p className="truncate text-[0.72rem] text-dim">
+                              {t(familyMeta[o.family].key as DictKey)} · enviado {timeAgo(o.createdAt, lang)}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex gap-2 border-t border-line px-3 py-2.5">
+                          <button onClick={() => handleApprove(o)} className={buttonCls("lime", "sm")}>
+                            <Check className="h-3.5 w-3.5" /> Aprovar
+                          </button>
+                          <button onClick={() => { setRejecting(o); setRejectNote(""); }} className={buttonCls("ghost", "sm")}>
+                            <X className="h-3.5 w-3.5" /> Recusar
+                          </button>
+                        </div>
+                        {rejecting?.id === o.id && (
+                          <div className="space-y-2 border-t border-line bg-surface p-3">
+                            <Textarea
+                              value={rejectNote}
+                              onChange={(e) => setRejectNote(e.target.value)}
+                              placeholder="Motivo da recusa — quem cadastrou vai ler isso em Projetos."
+                              autoFocus
+                            />
+                            <div className="flex gap-2">
+                              <button onClick={() => handleReject(o)} disabled={!rejectNote.trim()} className={buttonCls("ghost", "sm", "border-rose-500/40 text-rose-300")}>
+                                Confirmar recusa
+                              </button>
+                              <button onClick={() => { setRejecting(null); setRejectNote(""); }} className={buttonCls("dark", "sm")}>
+                                {t("common.cancel")}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {rejectedReview.length > 0 && (
+                <div>
+                  <p className="mb-2 flex items-center gap-1.5 text-[0.78rem] font-medium text-muted">
+                    <XCircle className="h-3.5 w-3.5 text-rose-300" /> Recusados ({rejectedReview.length})
+                  </p>
+                  <div className="space-y-2">
+                    {rejectedReview.map((o) => (
+                      <div key={o.id} className="rounded-xl border border-line-2 bg-surface-2 px-3.5 py-3">
+                        <p className="text-[0.84rem] text-text">{o.title}</p>
+                        <p className="mt-0.5 text-[0.72rem] text-dim">
+                          Recusado {o.reviewedAt ? timeAgo(o.reviewedAt, lang) : ""} · {o.reviewedBy ?? "—"}
+                        </p>
+                        {o.reviewNote && <p className="mt-1.5 text-[0.78rem] italic text-muted">"{o.reviewNote}"</p>}
+                        <p className="mt-2 text-[0.72rem] text-dim">O dono pode editar e reenviar, ou excluir, em Projetos.</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           )}
         </div>
       </motion.div>

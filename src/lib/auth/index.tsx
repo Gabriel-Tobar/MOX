@@ -77,6 +77,7 @@ function makeUser(opts: {
   email: string;
   role: Role;
   company?: string;
+  phone?: string;
 }): UserProfile {
   const now = new Date().toISOString();
   const isAdmin = ADMIN_EMAILS.includes(opts.email.toLowerCase());
@@ -99,6 +100,7 @@ function makeUser(opts: {
     role,
     enabledRoles: enabled,
     company: opts.company,
+    phone: opts.phone,
     country: "Brasil",
     visibility: "public" as ProfileVisibility,
     status: "ativo",
@@ -120,6 +122,7 @@ interface AuthCtx {
     password: string;
     role: Role;
     company?: string;
+    phone?: string;
   }) => Promise<UserProfile>;
   signInWithGoogle: (role: Role) => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
@@ -229,7 +232,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const signUp = useCallback<AuthCtx["signUp"]>(
-    async ({ name, email, password, role, company }) => {
+    async ({ name, email, password, role, company, phone }) => {
       if (!name.trim()) throw new AuthError("name");
       if (!isEmail(email)) throw new AuthError("email");
       if (password.length < 6) throw new AuthError("password");
@@ -249,6 +252,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           role: isAdmin ? "admin" : role,
           enabledRoles,
           company: company?.trim() || undefined,
+          phone: phone?.trim() || undefined,
         };
         const { data: updated, error: updErr } = await sb
           .from("profiles")
@@ -261,7 +265,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         persistLocal(profile);
         return profile;
       }
-      const u = makeUser({ name, email, role, company });
+      const u = makeUser({ name, email, role, company, phone });
       persistLocal(u);
       return u;
     },

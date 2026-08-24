@@ -8,6 +8,7 @@ import { Topbar } from "@/components/shell/topbar";
 import { AppFooter } from "@/components/shell/footer";
 import { SupportWidget } from "@/components/shell/support-widget";
 import { AccountGateScreen, InactiveAccountBanner, PlanLockedScreen, UserStatusGateScreen, type GateReason, type UserGateStatus } from "@/components/shell/account-gate";
+import { OnboardingGate } from "@/components/shell/onboarding-gate";
 import { EventReminderBanner } from "@/components/shell/event-reminder";
 import { UserAlertBanner } from "@/components/shell/user-alert-banner";
 import { Mark } from "@/components/brand";
@@ -86,6 +87,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   const planLocked =
     !isAdmin && !gateReason && navItems.some((i) => i.href === pathname) && !visibleHrefs.includes(pathname);
+
+  // Mini-formulário de 4 perguntas — só depois que a conta passou pelos outros bloqueios
+  // (bloqueada/pendente não chega a ver isso) e só uma vez, até `onboarded` virar true.
+  const needsOnboarding = !isAdmin && !userGate && !gateReason && !user.onboarded;
+  if (needsOnboarding) return <OnboardingGate />;
 
   return (
     <div className="min-h-screen bg-bg">
