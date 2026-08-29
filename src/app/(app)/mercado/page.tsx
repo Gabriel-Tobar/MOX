@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Building2, ChevronRight, Flame, Handshake, Pencil, Plus, Search, Sparkle, Sparkles, Trash2 } from "lucide-react";
 import { PageHeader, EmptyState, RatingBadge } from "@/components/common";
+import { ProfileRequiredNotice } from "@/components/shell/profile-required";
 import { Select, ConfirmDialog, buttonCls } from "@/components/ui";
 import { FamilyIcon } from "@/components/family-icon";
 import { Mark } from "@/components/brand";
@@ -197,6 +198,9 @@ export default function MercadoPage() {
   return (
     <div>
       <PageHeader title={t("market.title")} subtitle="Escolha uma categoria e veja o que a rede tem disponível." />
+
+      {/* Perfil incompleto: dá pra olhar tudo, mas abrir a ficha de um ativo pede cadastro. */}
+      <ProfileRequiredNotice message="Complete seu perfil para abrir os ativos e falar com quem anunciou" />
 
       {/* Banner do Mercado — conteúdo gerenciado pelo ADM (imagem quando houver) + marca em destaque + CTA */}
       <div className="relative mb-5 overflow-hidden rounded-2xl border border-line-2 bg-gradient-to-br from-surface-2 via-surface-2 to-lime/[0.06] p-5 sm:p-7">

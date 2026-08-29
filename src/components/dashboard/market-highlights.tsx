@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, Boxes, Building2, ChevronRight, Flame, Heart, Sparkles, Store, TrendingUp } from "lucide-react";
+import { ArrowRight, Boxes, Building2, ChevronRight, Flame, Heart, MapPin, Sparkles, Store, TrendingUp } from "lucide-react";
 import { RatingBadge } from "@/components/common";
 import { FamilyIcon } from "@/components/family-icon";
 import { useI18n } from "@/lib/i18n";
@@ -38,14 +38,16 @@ export function MarketHighlights() {
     )
     .slice(0, 4);
 
-  /** Recém-aprovados — a prateleira de "acabou de chegar". */
+  /** Os últimos ativos que entraram no sistema — a prateleira de "acabou de chegar". */
   const fresh = [...publicOpps]
-    .filter((o) => isNewAsset(o))
     .sort(
       (a, b) =>
         new Date(b.publishedAt ?? b.createdAt).getTime() - new Date(a.publishedAt ?? a.createdAt).getTime(),
     )
     .slice(0, 4);
+
+  /** Quantos ainda estão dentro da janela de "novo" — é o número do topo da página. */
+  const newCount = publicOpps.filter((o) => isNewAsset(o)).length;
 
   /** Números do mercado em linguagem de vitrine — não é dashboard, é "o que tem na loja". */
   const totalVolume = publicOpps.reduce((a, o) => a + o.volumeTon, 0);
@@ -57,6 +59,7 @@ export function MarketHighlights() {
 
   const topCompanies = [...companies]
     .filter((c) => c.accessGranted)
+    .map((c) => ({ ...c, liveAssets: publicOpps.filter((o) => o.company === c.name).length }))
     .sort((a, b) => b.rating - a.rating || b.dealsCount - a.dealsCount)
     .slice(0, 4);
 
@@ -67,7 +70,7 @@ export function MarketHighlights() {
       {/* Retrato do mercado em 4 números — o "tem isso aqui dentro" pra quem acabou de chegar. */}
       <div className="mb-5 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <MarketStat icon={<Store className="h-[18px] w-[18px]" />} value={String(publicOpps.length)} label="Ativos disponíveis" accent="lime" />
-        <MarketStat icon={<Sparkles className="h-[18px] w-[18px]" />} value={String(fresh.length)} label="Novos no mercado" accent="sky" />
+        <MarketStat icon={<Sparkles className="h-[18px] w-[18px]" />} value={String(newCount)} label="Novos no mercado" accent="sky" />
         <MarketStat icon={<Boxes className="h-[18px] w-[18px]" />} value={`${compact(totalVolume, lang)} t`} label="Volume ofertado" accent="violet" />
         <MarketStat icon={<Building2 className="h-[18px] w-[18px]" />} value={String(countries)} label="Países na rede" accent="amber" />
       </div>
@@ -207,7 +210,7 @@ export function MarketHighlights() {
         })}
       </div>
 
-      {/* Novos no mercado: o que o ADM acabou de aprovar. É a prateleira que dá movimento
+      {/* Ativos recentes: os últimos que entraram no sistema. É a prateleira que dá movimento
           à página — quem volta amanhã encontra coisa diferente aqui. */}
       {fresh.length > 0 && (
         <>
@@ -217,10 +220,16 @@ export function MarketHighlights() {
                 <span className="grid h-9 w-9 place-items-center rounded-full bg-sky-500/10 text-sky-300">
                   <Sparkles className="h-[18px] w-[18px]" />
                 </span>
-                Novos no mercado
+                Ativos recentes
               </h3>
-              <p className="mt-1 text-[0.82rem] text-muted">Ativos que acabaram de ser publicados na rede.</p>
+              <p className="mt-1 text-[0.82rem] text-muted">Os últimos materiais que entraram na rede.</p>
             </div>
+            <Link
+              href="/mercado"
+              className="inline-flex items-center gap-1.5 rounded-pill border border-line-2 bg-surface-2 px-3 py-1.5 text-[0.78rem] font-medium text-muted transition-colors hover:border-lime/40 hover:text-lime-soft"
+            >
+              Ver tudo <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
@@ -243,37 +252,89 @@ export function MarketHighlights() {
               </h3>
               <p className="mt-1 text-[0.82rem] text-muted">Quem está mais bem avaliado na rede MOX.</p>
             </div>
+            <Link
+              href="/mercado"
+              className="inline-flex items-center gap-1.5 rounded-pill border border-line-2 bg-surface-2 px-3 py-1.5 text-[0.78rem] font-medium text-muted transition-colors hover:border-lime/40 hover:text-lime-soft"
+            >
+              Ver a rede <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-            {topCompanies.map((c) => (
-              <Link
+            {topCompanies.map((c, i) => (
+              <motion.div
                 key={c.id}
-                href={`/mercado?empresa=${encodeURIComponent(c.name)}`}
-                className="card-surface spot group flex items-center gap-3 p-3.5 transition-all duration-200 hover:-translate-y-1 hover:shadow-card"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.04, type: "spring", stiffness: 340, damping: 30 }}
               >
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-surface-3 font-display text-sm text-lime-soft">
-                  {c.name.slice(0, 2).toUpperCase()}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[0.9rem] font-medium text-text transition-colors group-hover:text-lime-soft">
-                    {c.name}
-                  </p>
-                  <p className="truncate text-[0.72rem] text-dim">
-                    {[c.city, c.country].filter(Boolean).join(", ")} · {c.dealsCount} negócios
-                  </p>
-                  <div className="mt-1.5 flex items-center gap-1.5">
+                <Link
+                  href={`/mercado?empresa=${encodeURIComponent(c.name)}`}
+                  className="card-surface spot group relative flex h-full flex-col overflow-hidden p-0 transition-all duration-200 hover:-translate-y-1 hover:border-lime/40 hover:shadow-card"
+                >
+                  {/* Faixa de cor do material principal — dá identidade ao card sem precisar de logo. */}
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-x-0 top-0 h-[3px]"
+                    style={{ background: c.families[0] ? familyMeta[c.families[0]].accent : "rgb(var(--accent))" }}
+                  />
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full opacity-[0.12] blur-2xl transition-opacity duration-300 group-hover:opacity-25"
+                    style={{ background: c.families[0] ? familyMeta[c.families[0]].accent : "rgb(var(--accent))" }}
+                  />
+
+                  <div className="flex items-start gap-3 p-4 pb-3">
+                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-surface-3 font-display text-[0.95rem] text-lime-soft ring-1 ring-inset ring-line-2">
+                      {c.name.slice(0, 2).toUpperCase()}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[0.92rem] font-medium leading-snug text-text transition-colors group-hover:text-lime-soft">
+                        {c.name}
+                      </p>
+                      <p className="mt-0.5 flex items-center gap-1 truncate text-[0.72rem] text-dim">
+                        <MapPin className="h-3 w-3 shrink-0" />
+                        {[c.city, c.country].filter(Boolean).join(", ") || "—"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="px-4">
                     <RatingBadge rating={c.rating} size="sm" />
-                    <span className="flex gap-1">
-                      {c.families.slice(0, 3).map((f) => (
-                        <span key={f} style={{ color: familyMeta[f].accent }} title={t(familyMeta[f].key as DictKey)}>
+                  </div>
+
+                  {/* Os dois números que dizem se vale a conversa: o que ela tem hoje e o que já fechou. */}
+                  <div className="mt-3 grid grid-cols-2 gap-px overflow-hidden border-y border-line bg-line">
+                    <span className="flex flex-col items-center bg-surface-2 py-2">
+                      <span className="text-[0.95rem] font-semibold text-text">{c.liveAssets}</span>
+                      <span className="text-[0.66rem] text-dim">no mercado</span>
+                    </span>
+                    <span className="flex flex-col items-center bg-surface-2 py-2">
+                      <span className="text-[0.95rem] font-semibold text-text">{c.dealsCount}</span>
+                      <span className="text-[0.66rem] text-dim">negócios</span>
+                    </span>
+                  </div>
+
+                  <div className="mt-auto flex items-center justify-between gap-2 p-3.5 pt-3">
+                    <span className="flex min-w-0 gap-1.5">
+                      {c.families.slice(0, 4).map((f) => (
+                        <span
+                          key={f}
+                          className="grid h-7 w-7 shrink-0 place-items-center rounded-lg ring-1 ring-inset ring-line-2"
+                          style={{ background: `${familyMeta[f].accent}1a`, color: familyMeta[f].accent }}
+                          title={t(familyMeta[f].key as DictKey)}
+                        >
                           <FamilyIcon family={f} className="h-3.5 w-3.5" />
                         </span>
                       ))}
+                      {c.families.length === 0 && (
+                        <span className="text-[0.72rem] text-dim">Sem material declarado</span>
+                      )}
                     </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-dim transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-lime-soft" />
                   </div>
-                </div>
-              </Link>
+                </Link>
+              </motion.div>
             ))}
           </div>
         </>
@@ -339,9 +400,11 @@ function FreshCard({
         >
           <FamilyIcon family={o.family} className="h-4 w-4" />
         </span>
-        <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-pill bg-sky-400 px-2 py-1 text-[0.66rem] font-semibold text-[#04121b] shadow-card">
-          <Sparkles className="h-3 w-3" /> Novo
-        </span>
+        {isNewAsset(o) && (
+          <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-pill bg-sky-400 px-2 py-1 text-[0.66rem] font-semibold text-[#04121b] shadow-card">
+            <Sparkles className="h-3 w-3" /> Novo
+          </span>
+        )}
       </div>
       <div className="flex flex-1 flex-col p-3.5">
         <h4 className="line-clamp-2 text-[0.92rem] font-medium leading-snug text-text transition-colors group-hover:text-lime-soft">

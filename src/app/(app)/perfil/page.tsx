@@ -24,6 +24,8 @@ import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useData } from "@/lib/store";
 import { DEFAULT_POSITION } from "@/lib/meta";
+import { missingProfileRequirements } from "@/lib/profile-gate";
+import { ProfileCompleteBadge } from "@/components/shell/profile-required";
 import { cn, ratingTone, ratingToneCls } from "@/lib/utils";
 import type { DictKey } from "@/lib/i18n/dictionaries";
 import type { ProfileVisibility } from "@/lib/types";
@@ -65,6 +67,7 @@ export default function ProfilePage() {
 
   if (!user) return null;
 
+  const missing = missingProfileRequirements(user);
   const dealsAsBuyer = deals.filter((d) => d.owner === user.name).length;
   const oppsAsSeller = opportunities.filter((o) => o.ownerName === user.name).length;
   const ratingAvg = user.ratingAvg ?? 0;
@@ -110,6 +113,23 @@ export default function ProfilePage() {
 
   return (
     <div>
+      {missing.length > 0 ? (
+        <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/[0.07] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-[0.9rem] font-medium text-text">
+              Complete os campos abaixo para abrir e anunciar ativos
+            </p>
+            <p className="mt-1 text-[0.8rem] text-muted">
+              Falta: {missing.map((m) => m.label.toLowerCase()).join(", ")}.
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="mb-4">
+          <ProfileCompleteBadge />
+        </div>
+      )}
+
       <PageHeader title={t("profile.title")} subtitle={t("brand.tagline")} />
 
       <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-3">

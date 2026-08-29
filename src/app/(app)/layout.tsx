@@ -72,17 +72,17 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   // Status do próprio usuário (definido pelo ADM no Banco das Empresas) tranca tudo,
   // antes de qualquer outra regra — só "ativo" segue para o sistema.
   const userGate: UserGateStatus | null =
-    !isAdmin && user.status && user.status !== "ativo" ? (user.status as UserGateStatus) : null;
+    !isAdmin && user.status && user.status !== "ativo" && user.status !== "teste"
+      ? (user.status as UserGateStatus)
+      : null;
 
   const gateReason: GateReason | null =
     !isAdmin && company
-      ? company.accountStatus === "teste"
-        ? "pending"
-        : company.accountStatus === "bloqueado"
-          ? "blocked"
-          : company.accountStatus === "suspenso"
-            ? "suspended"
-            : null
+      ? company.accountStatus === "bloqueado"
+        ? "blocked"
+        : company.accountStatus === "suspenso"
+          ? "suspended"
+          : null
       : null;
   const inactive = !isAdmin && company?.accountStatus === "inativo";
 

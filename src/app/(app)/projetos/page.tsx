@@ -37,7 +37,6 @@ import {
 } from "lucide-react";
 import { PageHeader, PipelineBadge, Timestamps, EmptyState } from "@/components/common";
 import { Card, SectionTitle, Field, Input, Select, Textarea, Button, Badge, Progress, ConfirmDialog, buttonCls } from "@/components/ui";
-import { MyAssetsInsights } from "@/components/projetos/my-assets-insights";
 import { AssetBoard } from "@/components/projetos/asset-board";
 import { AdminClientFolders } from "@/components/projetos/admin-client-folders";
 import { FamilyIcon } from "@/components/family-icon";
@@ -129,11 +128,19 @@ export default function ProjectsPage() {
     <div>
       <PageHeader
         title={t("proj.title")}
-        subtitle={t("proj.subtitle")}
-        actions={<Button onClick={() => setEditing("new")}><Plus className="h-4 w-4" /> {t("proj.new")}</Button>}
+        subtitle="Seus ativos e a carteira de cada cliente da rede."
+        actions={
+          <Link href="/oportunidade" className={buttonCls("lime", "md")}>
+            <Plus className="h-4 w-4" /> Novo ativo
+          </Link>
+        }
       />
 
-      {/* ADM: a carteira inteira, com uma pasta por cliente. */}
+      {/* Mesmo sendo ADM, o quadro de cima é o dos ativos DELE — com pastas e etiquetas
+          próprias, igual a qualquer conta. */}
+      <AssetBoard />
+
+      {/* E abaixo, a carteira da operação: uma pasta por cliente. */}
       <AdminClientFolders />
 
       <div className="mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
@@ -177,10 +184,6 @@ export default function ProjectsPage() {
       {/* Rascunhos: cadastro de ativo que ficou pela metade. Fica aqui até a pessoa
           terminar ou decidir excluir — nada se perde por sair no meio do caminho. */}
       <DraftsSection />
-
-      {/* Projetos é onde a pessoa vê tudo que é dela — então é aqui que os números
-          dos ativos dela moram (status na moderação + como o mercado reagiu). */}
-      <MyAssetsInsights />
 
       <AnimatePresence>
         {editing && <ProjectModal project={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}

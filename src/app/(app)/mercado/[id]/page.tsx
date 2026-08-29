@@ -11,6 +11,8 @@ import { Donut } from "@/components/charts";
 import { FamilyIcon } from "@/components/family-icon";
 import { AssetEditModal } from "@/components/mercado/asset-edit-modal";
 import { PublicProfileModal } from "@/components/public-profile-modal";
+import { ProfileRequiredScreen } from "@/components/shell/profile-required";
+import { canTradeAssets } from "@/lib/profile-gate";
 import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -58,6 +60,12 @@ export default function OpportunityDetailPage() {
   }, [o, isOwner, isAdmin, approval, registerOpportunityView]);
   const characterization = o?.projectId ? characterizations.find((c) => c.projectId === o.projectId) : undefined;
   const supplier = o?.company ? companies.find((c) => c.name === o.company) : undefined;
+
+  // Perfil incompleto: a pessoa navega o sistema à vontade, mas a ficha do ativo (com o
+  // contato de quem anunciou) só abre depois que ela se identifica direito.
+  if (!canTradeAssets(user) && !isOwner && !isAdmin) {
+    return <ProfileRequiredScreen action="abrir" />;
+  }
 
   if (!o) {
     return (

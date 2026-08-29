@@ -38,6 +38,8 @@ import {
   Tag,
 } from "lucide-react";
 import { PageHeader } from "@/components/common";
+import { ProfileRequiredScreen } from "@/components/shell/profile-required";
+import { canTradeAssets } from "@/lib/profile-gate";
 import { Card, SectionTitle, Field, Input, Select, Textarea, Button, buttonCls } from "@/components/ui";
 import { FamilyIcon } from "@/components/family-icon";
 import { InfoTip } from "@/components/info-tip";
@@ -581,6 +583,10 @@ export default function OpportunityPage() {
     setOLocation(""); setOInfra([]); setOHasAnalysis(false); setOAnalysis([emptyEntry()]);
     setOTechInfo([]); setODocs([]); setOPriceAvail("sob-consulta"); setOPrice(""); setOPriceUnit(priceUnits[0]);
     setStep(1);
+  }
+
+  if (!canTradeAssets(user)) {
+    return <ProfileRequiredScreen action="anunciar" />;
   }
 
   return (

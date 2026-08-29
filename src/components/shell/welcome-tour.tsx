@@ -7,8 +7,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, Sparkles, X } from "lucide-react";
 import { buttonCls } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
-import { useData } from "@/lib/store";
 import { useNotifications } from "@/lib/notifications";
+import { missingProfileRequirements } from "@/lib/profile-gate";
 import { cn } from "@/lib/utils";
 
 /** Guarda quais contas já receberam os avisos de boas-vindas — uma vez por conta, por navegador. */
@@ -26,20 +26,6 @@ const TOUR = [
   { href: "/projetos", message: "Acompanhe aqui como seus ativos estão indo" },
 ];
 
-/** Quanto do perfil ainda falta preencher pra conta funcionar direito na rede. */
-function missingProfileFields(user: {
-  phone?: string;
-  company?: string;
-  noCompany?: boolean;
-  avatarUrl?: string;
-}) {
-  const missing: string[] = [];
-  if (!user.phone?.trim()) missing.push("telefone");
-  if (!user.company?.trim() && !user.noCompany) missing.push("empresa");
-  if (!user.avatarUrl) missing.push("foto de perfil");
-  return missing;
-}
-
 /**
  * Boas-vindas de quem acabou de entrar: acende os pontinhos da barra lateral uma única vez
  * e, enquanto o perfil estiver incompleto, mostra o aviso pedindo pra terminar o cadastro.
@@ -47,7 +33,6 @@ function missingProfileFields(user: {
  */
 export function WelcomeTour() {
   const { user } = useAuth();
-  const { companies } = useData();
   const { push } = useNotifications();
   const pathname = usePathname();
   const [dismissed, setDismissed] = useState(false);
@@ -74,7 +59,8 @@ export function WelcomeTour() {
     }
   }, [user, isAdmin, push]);
 
-  const missing = useMemo(() => (user ? missingProfileFields(user) : []), [user]);
+  // Mesma regra que libera abrir/anunciar ativo — o aviso some quando a trava sai.
+  const missing = useMemo(() => missingProfileRequirements(user).map((r) => r.label.toLowerCase()), [user]);
 
   if (!user || isAdmin || dismissed || missing.length === 0) return null;
   // Já está no perfil resolvendo? O aviso sai da frente.
@@ -100,7 +86,7 @@ export function WelcomeTour() {
             </span>
             <div>
               <p className="text-[0.9rem] font-medium text-text">
-                Termine de configurar seu perfil para usar o MOX por completo
+                Complete seu perfil para abrir e anunciar ativos
               </p>
               <p className="mt-0.5 text-[0.8rem] text-muted">{label}.</p>
             </div>
