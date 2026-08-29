@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -37,6 +38,8 @@ import {
 import { PageHeader, PipelineBadge, Timestamps, EmptyState } from "@/components/common";
 import { Card, SectionTitle, Field, Input, Select, Textarea, Button, Badge, Progress, ConfirmDialog, buttonCls } from "@/components/ui";
 import { MyAssetsInsights } from "@/components/projetos/my-assets-insights";
+import { AssetBoard } from "@/components/projetos/asset-board";
+import { AdminClientFolders } from "@/components/projetos/admin-client-folders";
 import { FamilyIcon } from "@/components/family-icon";
 import { InfoTip } from "@/components/info-tip";
 import { useToast } from "@/components/toast";
@@ -70,7 +73,9 @@ function moveItem<T extends { id: string }>(list: T[], fromId: string, toId: str
 export default function ProjectsPage() {
   const { t } = useI18n();
   const toast = useToast();
+  const { user } = useAuth();
   const { projects, reorderProjects, deleteProject, restoreTrashItem } = useData();
+  const isAdmin = user?.role === "admin";
 
   const [editing, setEditing] = useState<Project | "new" | null>(null);
   const [viewing, setViewing] = useState<Project | null>(null);
@@ -99,6 +104,27 @@ export default function ProjectsPage() {
     setOverId(null);
   }
 
+  // Usuário comum: Projetos é o quadro dos ativos DELE — pastas, etiquetas e desempenho.
+  // A lista de projetos (MOX-2026-xxxx) some daqui: era estrutura interna da operação e
+  // mostrava o que era dos outros.
+  if (!isAdmin) {
+    return (
+      <div>
+        <PageHeader
+          title={t("proj.title")}
+          subtitle="Seus ativos, do jeito que você organizar — e como cada um está indo."
+          actions={
+            <Link href="/oportunidade" className={buttonCls("lime", "md")}>
+              <Plus className="h-4 w-4" /> Novo ativo
+            </Link>
+          }
+        />
+        <AssetBoard />
+        <DraftsSection />
+      </div>
+    );
+  }
+
   return (
     <div>
       <PageHeader
@@ -106,6 +132,9 @@ export default function ProjectsPage() {
         subtitle={t("proj.subtitle")}
         actions={<Button onClick={() => setEditing("new")}><Plus className="h-4 w-4" /> {t("proj.new")}</Button>}
       />
+
+      {/* ADM: a carteira inteira, com uma pasta por cliente. */}
+      <AdminClientFolders />
 
       <div className="mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2 text-[0.76rem] text-dim">

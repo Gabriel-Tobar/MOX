@@ -19,7 +19,17 @@ export interface UserProfile {
   /** FK para a Company/conta vinculada — texto livre `company` abaixo fica como legado/exibição. */
   companyId?: string;
   company?: string;
+  /**
+   * Cargo do usuário. Toda conta nasce como `DEFAULT_POSITION` ("Comum") e só o ADM muda —
+   * é um rótulo de hierarquia na rede, não algo que a pessoa escolhe pra si.
+   */
   position?: string;
+  /**
+   * A pessoa declarou que não tem empresa? Nesse caso ela usa o MOX como conta individual e
+   * nenhuma empresa é criada/cobrada dela — diferente de `companyId` ausente, que só significa
+   * "ainda não vinculou".
+   */
+  noCompany?: boolean;
   country?: string;
   phone?: string;
   bio?: string;
@@ -267,6 +277,10 @@ export interface Opportunity {
   kind?: ProductKind;
   /** Campos específicos do tipo escolhido — só o bloco correspondente vem preenchido. */
   details?: AssetDetails;
+  /** Etiquetas livres que o dono cria pra organizar os próprios ativos em Projetos. */
+  tags?: string[];
+  /** Pasta (de `AssetFolder`) em que o dono guardou o ativo — ausente = solto na raiz. */
+  folderId?: string;
   family: MaterialFamily;
   volumeTon: number;
   location: string;
@@ -606,6 +620,21 @@ export interface AssetDraft {
   imageUrl?: string;
   projectId?: string;
   step: number;
+  updatedAt: string;
+}
+
+/**
+ * Pasta criada por quem usa pra agrupar os próprios ativos em Projetos. Cada conta vê só
+ * as suas; o ADM tem as dele, que ele usa pra organizar a operação por cliente.
+ */
+export interface AssetFolder {
+  id: string;
+  /** Dono da pasta — cada conta enxerga só as próprias. */
+  ownerId: string;
+  name: string;
+  /** Cor de destaque da pasta (hex), pra bater o olho e achar. */
+  color: string;
+  createdAt: string;
   updatedAt: string;
 }
 

@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { AnimatePresence } from "framer-motion";
-import { ArrowLeft, Building2, Clock, Eye, Flame, FlaskConical, Heart, MessageCircle, Pencil, Star, Trash2, XCircle } from "lucide-react";
+import { ArrowLeft, Building2, Clock, Eye, Flame, FlaskConical, Heart, MessageCircle, Pencil, Star, Trash2, User as UserIcon, XCircle } from "lucide-react";
 import { EmptyState, StageBadge } from "@/components/common";
 import { ConfirmDialog, buttonCls } from "@/components/ui";
 import { Donut } from "@/components/charts";
 import { FamilyIcon } from "@/components/family-icon";
 import { AssetEditModal } from "@/components/mercado/asset-edit-modal";
+import { PublicProfileModal } from "@/components/public-profile-modal";
 import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -35,6 +36,8 @@ export default function OpportunityDetailPage() {
   } = useData();
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  /** Perfil público aberto ao clicar no responsável pelo ativo. */
+  const [profileOf, setProfileOf] = useState<{ id: string; name: string } | null>(null);
 
   const isAdmin = user?.role === "admin";
   const myCompany = companies.find((c) => c.id === user?.companyId);
@@ -221,7 +224,20 @@ export default function OpportunityDetailPage() {
             <div className="grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
               {o.company && <Row label="Empresa" value={o.company} />}
               {o.contact && <Row label="Contato" value={o.contact} />}
-              <Row label="Responsável" value={o.ownerName} />
+              <div className="flex items-center justify-between gap-3 border-b border-line py-2 text-[0.84rem] last:border-0">
+                <span className="shrink-0 text-dim">Responsável</span>
+                {o.ownerId ? (
+                  <button
+                    onClick={() => setProfileOf({ id: o.ownerId, name: o.ownerName })}
+                    className="inline-flex min-w-0 items-center gap-1.5 truncate font-medium text-lime-soft transition-colors hover:text-lime"
+                  >
+                    <UserIcon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{o.ownerName}</span>
+                  </button>
+                ) : (
+                  <span className="truncate text-right text-text">{o.ownerName}</span>
+                )}
+              </div>
               {o.deadline && <Row label="Prazo" value={new Date(o.deadline).toLocaleDateString(localeOf(lang))} />}
               <Row label="Atualizado" value={formatDateTime(o.updatedAt, lang)} />
               {o.projectId && <Row label="Projeto" value={o.projectId} />}
@@ -302,6 +318,13 @@ export default function OpportunityDetailPage() {
 
       <AnimatePresence>
         {editing && <AssetEditModal opportunity={o} onClose={() => setEditing(false)} />}
+        {profileOf && (
+          <PublicProfileModal
+            userId={profileOf.id}
+            fallbackName={profileOf.name}
+            onClose={() => setProfileOf(null)}
+          />
+        )}
       </AnimatePresence>
 
       {deleting && (

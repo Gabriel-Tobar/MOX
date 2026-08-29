@@ -79,6 +79,8 @@ create table if not exists public.profiles (
   interest      text,
   -- Empresa (conta) vinculada — criada no onboarding, aparece no Banco das Empresas.
   company_id    uuid,
+  -- Declarou que não tem empresa? Então usa o MOX como pessoa física.
+  no_company    boolean not null default false,
   -- Avaliação pública do perfil (0-5) — perfis com poucas estrelas aparecem em vermelho no app.
   rating_avg    numeric not null default 0,
   rating_count  int not null default 0,
@@ -96,6 +98,8 @@ alter table public.profiles add column if not exists onboarded boolean not null 
 alter table public.profiles add column if not exists interest text;
 -- Empresa (conta) vinculada ao usuário — criada no onboarding e listada no Banco das Empresas.
 alter table public.profiles add column if not exists company_id uuid;
+-- Conta que declarou não ter empresa (usa o MOX como pessoa física).
+alter table public.profiles add column if not exists no_company boolean not null default false;
 
 drop trigger if exists trg_profiles_updated on public.profiles;
 create trigger trg_profiles_updated

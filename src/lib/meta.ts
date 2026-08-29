@@ -402,3 +402,16 @@ export const priceAvailabilityList: PriceAvailability[] = ["sim", "nao", "sob-co
 
 /** Unidades de preço usadas nas ofertas de minério. */
 export const priceUnits = ["US$/t", "R$/t", "US$/kg", "R$/kg", "US$/lb", "US$/dmt"];
+
+/* ============================================================
+   Cargo do usuário
+   ============================================================ */
+
+/**
+ * Cargo que toda conta nova recebe. Não é escolhido por quem se cadastra — quem promove
+ * alguém a outro cargo é o ADM, no Banco das Empresas.
+ */
+export const DEFAULT_POSITION = "Comum";
+
+/** Cores disponíveis pras pastas de Projetos. */
+export const folderColors = ["#84CC16", "#38BDF8", "#A78BFA", "#FBBF24", "#FB7185", "#34D399"];

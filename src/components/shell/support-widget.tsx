@@ -25,7 +25,6 @@ export function SupportWidget() {
   const { supportTickets, addSupportTicket, replySupportTicket } = useData();
   const toast = useToast();
   const [open, setOpen] = useState(false);
-  const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [reply, setReply] = useState("");
 
@@ -47,9 +46,10 @@ export function SupportWidget() {
 
   function startTicket(e: React.FormEvent) {
     e.preventDefault();
-    if (!user || !subject.trim() || !message.trim()) return;
-    addSupportTicket({ userEmail: user.email, userName: user.name, userRole: user.role, subject: subject.trim(), message: message.trim() });
-    setSubject("");
+    if (!user || !message.trim()) return;
+    const body = message.trim();
+    const subject = body.length > 60 ? `${body.slice(0, 57).trimEnd()}…` : body;
+    addSupportTicket({ userEmail: user.email, userName: user.name, userRole: user.role, subject, message: body });
     setMessage("");
     toast(t("support.sent"), "success");
   }
@@ -103,8 +103,7 @@ export function SupportWidget() {
             {!myTicket ? (
               <form onSubmit={startTicket} className="space-y-3 overflow-y-auto p-4">
                 <p className="text-[0.78rem] text-muted">{t("support.intro")}</p>
-                <Field label={t("support.field.subject")}><Input value={subject} onChange={(e) => setSubject(e.target.value)} required autoFocus /></Field>
-                <Field label={t("support.field.message")}><Textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} required /></Field>
+                <Field label={t("support.field.message")}><Textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={5} required autoFocus /></Field>
                 <button type="submit" className={cn(buttonCls("lime", "md"), "w-full")}>
                   <Send className="h-4 w-4" /> {t("support.send")}
                 </button>

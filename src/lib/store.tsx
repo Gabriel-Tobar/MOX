@@ -13,6 +13,7 @@ import type {
   AdminTask,
   AssetDetails,
   AssetDraft,
+  AssetFolder,
   Characterization,
   ChangelogEntry,
   Closure,
@@ -254,6 +255,17 @@ interface StoreCtx {
   saveDraft: (input: Omit<AssetDraft, "id" | "updatedAt"> & { id?: string }) => AssetDraft;
   deleteDraft: (id: string) => string;
 
+  /** Pastas de organização de ativos em Projetos — cada conta enxerga só as suas. */
+  folders: AssetFolder[];
+  addFolder: (input: { ownerId: string; name: string; color: string }) => AssetFolder;
+  updateFolder: (id: string, patch: Partial<Pick<AssetFolder, "name" | "color">>) => void;
+  /** Apaga a pasta e solta de volta na raiz os ativos que estavam nela. */
+  deleteFolder: (id: string) => void;
+  /** Move um ativo pra uma pasta (ou pra raiz, com `folderId` nulo). */
+  moveAssetToFolder: (opportunityId: string, folderId: string | null) => void;
+  /** Substitui as etiquetas de um ativo. */
+  setAssetTags: (opportunityId: string, tags: string[]) => void;
+
   /** Suporte MOX — thread por usuário; código pronto pra uma IA assumir as respostas no futuro (`from: "ai"`). */
   supportTickets: SupportTicket[];
   addSupportTicket: (input: { userEmail: string; userName: string; userRole: SupportTicket["userRole"]; subject: string; message: string }) => SupportTicket;
@@ -362,6 +374,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [banners, setBanners] = useState<SystemBanner[]>(seedBanners);
   const [categories, setCategories] = useState<MarketCategory[]>(defaultMarketCategories);
   const [drafts, setDrafts] = useState<AssetDraft[]>([]);
+  const [folders, setFolders] = useState<AssetFolder[]>([]);
   const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
   /**
    * Buffer de itens excluídos pra permitir "Desfazer" — só em memória, não persiste entre sessões.
@@ -402,6 +415,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         if (s.banners) setBanners(s.banners);
         if (s.categories) setCategories(s.categories);
         if (s.drafts) setDrafts(s.drafts);
+        if (s.folders) setFolders(s.folders);
         if (s.supportTickets) setSupportTickets(s.supportTickets);
         if (s.comingSoon) setComingSoon(s.comingSoon);
       }
@@ -435,6 +449,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         if (s.banners) setBanners(s.banners);
         if (s.categories) setCategories(s.categories);
         if (s.drafts) setDrafts(s.drafts);
+        if (s.folders) setFolders(s.folders);
         if (s.supportTickets) setSupportTickets(s.supportTickets);
         if (s.comingSoon) setComingSoon(s.comingSoon);
       } catch {
@@ -451,12 +466,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.setItem(
         STORE_KEY,
-        JSON.stringify({ opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, categories, drafts, supportTickets, comingSoon }),
+        JSON.stringify({ opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, categories, drafts, folders, supportTickets, comingSoon }),
       );
     } catch {
       /* localStorage cheio (ex.: muitas imagens de banner em base64) — ignora, estado em memória segue válido */
     }
-  }, [hydrated, opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, categories, drafts, supportTickets, comingSoon]);
+  }, [hydrated, opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, categories, drafts, folders, supportTickets, comingSoon]);
 
   const value = useMemo<StoreCtx>(() => {
     const mkTimeline = (label: string): TimelineEvent[] => [
@@ -1134,6 +1149,40 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         return draft;
       },
 
+      folders,
+
+      addFolder(input) {
+        const ts = now();
+        const folder: AssetFolder = { id: uid(), ownerId: input.ownerId, name: input.name, color: input.color, createdAt: ts, updatedAt: ts };
+        setFolders((l) => [folder, ...l]);
+        return folder;
+      },
+
+      updateFolder(id, patch) {
+        setFolders((l) => l.map((f) => (f.id === id ? { ...f, ...patch, updatedAt: now() } : f)));
+      },
+
+      deleteFolder(id) {
+        setFolders((l) => l.filter((f) => f.id !== id));
+        // Apagar a pasta não pode sumir com os ativos: eles voltam pra raiz.
+        setOpportunities((l) =>
+          l.map((o) => (o.folderId === id ? { ...o, folderId: undefined, updatedAt: now() } : o)),
+        );
+      },
+
+      moveAssetToFolder(opportunityId, folderId) {
+        setOpportunities((l) =>
+          l.map((o) => (o.id === opportunityId ? { ...o, folderId: folderId ?? undefined, updatedAt: now() } : o)),
+        );
+      },
+
+      setAssetTags(opportunityId, tags) {
+        const clean = Array.from(new Set(tags.map((x) => x.trim()).filter(Boolean)));
+        setOpportunities((l) =>
+          l.map((o) => (o.id === opportunityId ? { ...o, tags: clean, updatedAt: now() } : o)),
+        );
+      },
+
       deleteDraft(id) {
         const item = drafts.find((d) => d.id === id);
         setDrafts((l) => l.filter((d) => d.id !== id));
@@ -1216,7 +1265,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         setComingSoon({ ...patch, updatedAt: now() });
       },
     };
-  }, [opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, categories, drafts, supportTickets, comingSoon]);
+  }, [opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, categories, drafts, folders, supportTickets, comingSoon]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

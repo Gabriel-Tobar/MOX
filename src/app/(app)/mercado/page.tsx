@@ -553,18 +553,14 @@ function CategoryShelf({
             whileHover={{ y: -4 }}
             className="card-surface spot group relative min-h-[220px] overflow-hidden p-0 text-left transition-shadow hover:shadow-card"
           >
-            <button onClick={() => onOpen(c.id)} className="absolute inset-0 z-0 h-full w-full text-left">
-              <span className="sr-only">{c.label}</span>
-            </button>
-
             {c.coverImage ? (
               <>
-                <img src={c.coverImage} alt="" className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/10" />
+                <img src={c.coverImage} alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]" />
+                <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/10" />
               </>
             ) : (
               <>
-                <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${c.accent}26, transparent 70%)` }} />
+                <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: `linear-gradient(135deg, ${c.accent}26, transparent 70%)` }} />
                 <span
                   className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full opacity-25 blur-3xl transition-opacity duration-300 group-hover:opacity-40"
                   style={{ background: c.accent }}
@@ -572,6 +568,10 @@ function CategoryShelf({
                 />
               </>
             )}
+
+            <button onClick={() => onOpen(c.id)} className="absolute inset-0 z-[2] h-full w-full cursor-pointer text-left">
+              <span className="sr-only">Abrir categoria {c.label}</span>
+            </button>
 
             {isAdmin && (
               <div className="absolute right-3 top-3 z-10 flex gap-1.5">

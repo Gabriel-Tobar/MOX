@@ -14,6 +14,8 @@ import {
   Star,
   Handshake,
   GitBranch,
+  ShieldCheck,
+  Info,
 } from "lucide-react";
 import { PageHeader, Timestamps } from "@/components/common";
 import { Card, SectionTitle, Field, Input, Textarea, Select, Button, Avatar } from "@/components/ui";
@@ -21,6 +23,7 @@ import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useData } from "@/lib/store";
+import { DEFAULT_POSITION } from "@/lib/meta";
 import { cn, ratingTone, ratingToneCls } from "@/lib/utils";
 import type { DictKey } from "@/lib/i18n/dictionaries";
 import type { ProfileVisibility } from "@/lib/types";
@@ -43,7 +46,6 @@ export default function ProfilePage() {
   const photoRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState("");
-  const [position, setPosition] = useState("");
   const [company, setCompany] = useState("");
   const [country, setCountry] = useState("");
   const [phone, setPhone] = useState("");
@@ -54,7 +56,6 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!user) return;
     setName(user.name);
-    setPosition(user.position ?? "");
     setCompany(user.company ?? "");
     setCountry(user.country ?? "Brasil");
     setPhone(user.phone ?? "");
@@ -72,7 +73,7 @@ export default function ProfilePage() {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     try {
-      await updateProfile({ name, position, company, country, phone, bio, visibility });
+      await updateProfile({ name, company, country, phone, bio, visibility });
       toast(t("profile.saved"), "success");
     } catch (err) {
       // O perfil grava no banco: se não gravou, dizer "salvo" seria mentira.
@@ -144,7 +145,7 @@ export default function ProfilePage() {
               </div>
               <p className="mt-0.5 text-[0.68rem] text-dim">{t("profile.photo.hint")}</p>
               <h3 className="display mt-3 text-xl text-text">{name || user.name}</h3>
-              <p className="text-[0.82rem] text-dim">{position || "—"}{company ? ` · ${company}` : ""}</p>
+              <p className="text-[0.82rem] text-dim">{user.position || DEFAULT_POSITION}{company ? ` · ${company}` : ""}</p>
 
               {/* Nota do perfil */}
               <div className={cn("mt-4 w-full rounded-xl border p-3", ratingCount > 0 ? ratingToneCls[ratingTone(ratingAvg)].ring : "border-line-2", ratingCount > 0 ? ratingToneCls[ratingTone(ratingAvg)].bg : "bg-surface-2")}>
@@ -209,8 +210,13 @@ export default function ProfilePage() {
             <SectionTitle title={t("profile.edit")} />
             <form onSubmit={save} className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label={t("login.name")}><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
-                <Field label={t("profile.position")}><Input value={position} onChange={(e) => setPosition(e.target.value)} placeholder="Ex: Diretor de Operações" /></Field>
+                <Field label={t("login.name")}><Input value={name} onChange={(e) => setName(e.target.value)} required /></Field>
+                <Field label={t("profile.position")} hint="Definido pela MOX — fale com o suporte para alterar.">
+                  <div className="relative">
+                    <Input value={user.position || DEFAULT_POSITION} readOnly disabled className="cursor-not-allowed pr-10 opacity-70" />
+                    <Lock className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-dim" />
+                  </div>
+                </Field>
                 <Field label={t("login.company")}><Input value={company} onChange={(e) => setCompany(e.target.value)} /></Field>
                 <Field label={t("opp.field.country")}>
                   <Select value={country} onChange={(e) => setCountry(e.target.value)}>
@@ -218,7 +224,7 @@ export default function ProfilePage() {
                   </Select>
                 </Field>
               </div>
-              <Field label="Telefone"><Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+55 ..." /></Field>
+              <Field label="Telefone"><Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+55 ..." required /></Field>
               <Field label={t("profile.bio")}><Textarea value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Conte o que sua operação busca ou oferece…" /></Field>
 
               {/* Visibilidade */}
@@ -246,9 +252,137 @@ export default function ProfilePage() {
               <Button type="submit"><Save className="h-4 w-4" /> {t("common.save")}</Button>
             </form>
           </Card>
+
+          <CompanySection />
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Bloco "Minha empresa" do perfil. Quem usa o MOX como pessoa física marca que não tem
+ * empresa e segue a vida; quem tem preenche os dados aqui, e é essa a ficha que o ADM
+ * revisa no Banco das Empresas.
+ */
+function CompanySection() {
+  const { user, updateProfile } = useAuth();
+  const { companies, addCompany, updateCompany } = useData();
+  const toast = useToast();
+
+  const linked = companies.find((c) => c.id === user?.companyId) ?? null;
+
+  const [hasCompany, setHasCompany] = useState(true);
+  const [name, setName] = useState("");
+  const [country, setCountry] = useState("Brasil");
+  const [city, setCity] = useState("");
+  const [contactName, setContactName] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    setHasCompany(!user.noCompany);
+    setName(linked?.name ?? user.company ?? "");
+    setCountry(linked?.country ?? user.country ?? "Brasil");
+    setCity(linked?.city ?? "");
+    setContactName(linked?.contactName ?? user.name);
+    setContactEmail(linked?.contactEmail ?? user.email);
+  }, [user, linked]);
+
+  if (!user) return null;
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!user) return;
+    setBusy(true);
+    try {
+      // Sem empresa: a conta segue como pessoa física e nada é criado no Banco das Empresas.
+      if (!hasCompany) {
+        await updateProfile({ noCompany: true, companyId: undefined, company: undefined });
+        toast("Salvo — sua conta segue como pessoa física.", "success");
+        return;
+      }
+      const clean = name.trim();
+      if (!clean) {
+        toast("Informe o nome da empresa.", "error");
+        return;
+      }
+      if (linked) {
+        updateCompany(linked.id, { name: clean, country, city: city.trim() || undefined, contactName: contactName.trim(), contactEmail: contactEmail.trim() });
+        await updateProfile({ noCompany: false, company: clean });
+      } else {
+        const created = addCompany({ name: clean, type: "ambos", country, contactName: contactName.trim(), contactEmail: contactEmail.trim() });
+        updateCompany(created.id, { city: city.trim() || undefined });
+        await updateProfile({ noCompany: false, company: clean, companyId: created.id });
+      }
+      toast("Dados da empresa salvos.", "success");
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Não foi possível salvar.", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card className="mt-3.5">
+      <SectionTitle title="Minha empresa" hint="Estes são os dados que a MOX usa para verificar sua conta na rede." />
+
+      <form onSubmit={save} className="mt-3 space-y-3.5">
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-line-2 bg-surface-2 p-3">
+          <input
+            type="checkbox"
+            checked={!hasCompany}
+            onChange={(e) => setHasCompany(!e.target.checked)}
+            className="mt-0.5 accent-lime"
+          />
+          <span>
+            <span className="block text-[0.84rem] font-medium text-text">Não tenho empresa</span>
+            <span className="block text-[0.74rem] leading-snug text-dim">
+              Você usa o MOX como pessoa física. Pode preencher isso depois, quando quiser.
+            </span>
+          </span>
+        </label>
+
+        {hasCompany && (
+          <>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Nome da empresa">
+                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex: MOX Materiais Ltda" />
+              </Field>
+              <Field label="Cidade">
+                <Input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Ex: Belo Horizonte" />
+              </Field>
+              <Field label="País">
+                <Select value={country} onChange={(e) => setCountry(e.target.value)}>
+                  {["Brasil", "Chile", "Peru", "Argentina", "México", "Emirados Árabes", "Alemanha", "Portugal"].map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Responsável">
+                <Input value={contactName} onChange={(e) => setContactName(e.target.value)} />
+              </Field>
+            </div>
+            <Field label="E-mail de contato">
+              <Input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} />
+            </Field>
+
+            {linked && (
+              <p className="flex items-start gap-1.5 rounded-xl border border-line-2 bg-surface-2 px-3 py-2.5 text-[0.74rem] leading-relaxed text-dim">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-lime-soft" />
+                Situação na rede: <span className="font-medium text-text">{linked.status === "verificada" ? "Verificada" : linked.status === "suspensa" ? "Suspensa" : "Em validação"}</span>.
+                Alterações passam por uma nova conferência do time MOX.
+              </p>
+            )}
+          </>
+        )}
+
+        <Button type="submit" disabled={busy}>
+          <Save className="h-4 w-4" /> {busy ? "Salvando…" : "Salvar empresa"}
+        </Button>
+      </form>
+    </Card>
   );
 }
 

@@ -11,6 +11,7 @@ import {
 } from "react";
 import type { Role, UserProfile, ProfileVisibility } from "@/lib/types";
 import { getSupabase, supabaseEnabled } from "@/lib/supabase/client";
+import { DEFAULT_POSITION } from "@/lib/meta";
 
 type SupabaseClient = NonNullable<ReturnType<typeof getSupabase>>;
 
@@ -42,6 +43,7 @@ function rowToProfile(row: Record<string, any>): UserProfile {
     companyId: row.company_id ?? undefined,
     company: row.company ?? undefined,
     interest: row.interest ?? undefined,
+    noCompany: Boolean(row.no_company),
     onboarded: Boolean(row.onboarded),
     position: row.position ?? undefined,
     country: row.country ?? undefined,
@@ -66,6 +68,7 @@ function profileToRow(patch: Partial<UserProfile>): Record<string, unknown> {
   if (patch.company !== undefined) row.company = patch.company;
   if (patch.companyId !== undefined) row.company_id = patch.companyId;
   if (patch.interest !== undefined) row.interest = patch.interest;
+  if (patch.noCompany !== undefined) row.no_company = patch.noCompany;
   if (patch.onboarded !== undefined) row.onboarded = patch.onboarded;
   if (patch.position !== undefined) row.position = patch.position;
   if (patch.country !== undefined) row.country = patch.country;
@@ -114,6 +117,7 @@ function makeUser(opts: {
     id: crypto.randomUUID(),
     name,
     email: opts.email.toLowerCase(),
+    position: DEFAULT_POSITION,
     role,
     enabledRoles: enabled,
     company: opts.company,
@@ -148,6 +152,25 @@ export type SignUpResult =
   | { status: "signed-in"; profile: UserProfile }
   | { status: "needs-code"; email: string };
 
+/**
+ * O que uma conta mostra pra rede. Quando `restricted` é true, o dono escolheu perfil
+ * privado: sobram só a reputação e o histórico de negócios, que são públicos por princípio
+ * (é o que sustenta a confiança na rede), sem nome de empresa, telefone ou bio.
+ */
+export interface PublicProfile {
+  id: string;
+  name: string;
+  restricted: boolean;
+  avatarUrl?: string;
+  company?: string;
+  position?: string;
+  country?: string;
+  bio?: string;
+  ratingAvg: number;
+  ratingCount: number;
+  createdAt?: string;
+}
+
 interface AuthCtx {
   user: UserProfile | null;
   loading: boolean;
@@ -178,6 +201,12 @@ interface AuthCtx {
   rateProfile: (stars: number) => void;
   /** Tenta virar ADM informando o e-mail de ADM cadastrado — só funciona se for o e-mail da própria conta logada. */
   claimAdmin: (email: string) => boolean;
+  /**
+   * Busca o perfil público de outra conta pelo id — é o que abre ao clicar no dono de um
+   * ativo. Perfil privado volta com `restricted: true` e só os números públicos
+   * (avaliação e negócios); o resto dos campos vem vazio, não escondido na tela.
+   */
+  getPublicProfile: (userId: string) => Promise<PublicProfile | null>;
   /** ADM: lista todos os perfis cadastrados no banco (vazio em modo demo). */
   adminListUsers: () => Promise<UserProfile[]>;
   /** ADM: edita papel, status e dados de perfil de qualquer usuário pelo id. */
@@ -301,6 +330,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         name: data.name.trim(),
         role: isAdmin ? "admin" : data.role,
         enabledRoles,
+        // Cargo é atribuição do ADM: toda conta entra como "Comum".
+        position: DEFAULT_POSITION,
         company: data.company?.trim() || undefined,
         phone: data.phone?.trim() || undefined,
       };
@@ -486,6 +517,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return ok;
   }, []);
 
+  const getPublicProfile = useCallback<AuthCtx["getPublicProfile"]>(async (userId) => {
+    const sb = getSupabase();
+    if (!sb) {
+      // Modo demo: o único perfil que existe de verdade é o de quem está logado.
+      const me = userRef.current;
+      if (!me || me.id !== userId) return null;
+      return {
+        id: me.id,
+        name: me.name,
+        restricted: me.visibility === "private",
+        avatarUrl: me.avatarUrl,
+        company: me.company,
+        position: me.position,
+        country: me.country,
+        bio: me.bio,
+        ratingAvg: me.ratingAvg ?? 0,
+        ratingCount: me.ratingCount ?? 0,
+        createdAt: me.createdAt,
+      };
+    }
+    const { data, error } = await sb.from("profiles").select("*").eq("id", userId).single();
+    if (error || !data) return null;
+    const prof = rowToProfile(data);
+    const restricted = prof.visibility === "private";
+    return {
+      id: prof.id,
+      name: prof.name,
+      restricted,
+      // Perfil privado só entrega reputação e negócios — o resto nem sai daqui.
+      avatarUrl: restricted ? undefined : prof.avatarUrl,
+      company: restricted ? undefined : prof.company,
+      position: restricted ? undefined : prof.position,
+      country: restricted ? undefined : prof.country,
+      bio: restricted ? undefined : prof.bio,
+      ratingAvg: prof.ratingAvg ?? 0,
+      ratingCount: prof.ratingCount ?? 0,
+      createdAt: restricted ? undefined : prof.createdAt,
+    };
+  }, []);
+
   const adminListUsers = useCallback<AuthCtx["adminListUsers"]>(async () => {
     const sb = getSupabase();
     if (!sb) return [];
@@ -534,6 +605,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       switchRole,
       rateProfile,
       claimAdmin,
+      getPublicProfile,
       adminListUsers,
       adminUpdateUser,
       adminDeleteUser,
@@ -552,6 +624,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       switchRole,
       rateProfile,
       claimAdmin,
+      getPublicProfile,
       adminListUsers,
       adminUpdateUser,
       adminDeleteUser,

@@ -11,6 +11,7 @@ import { AccountGateScreen, InactiveAccountBanner, PlanLockedScreen, UserStatusG
 import { OnboardingGate } from "@/components/shell/onboarding-gate";
 import { EventReminderBanner } from "@/components/shell/event-reminder";
 import { UserAlertBanner } from "@/components/shell/user-alert-banner";
+import { WelcomeTour } from "@/components/shell/welcome-tour";
 import { Mark } from "@/components/brand";
 import { useAuth } from "@/lib/auth";
 import { useData } from "@/lib/store";
@@ -113,6 +114,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         {inactive && !userGate && <InactiveAccountBanner />}
         {isAdmin && <EventReminderBanner />}
         {!isAdmin && !userGate && <UserAlertBanner email={user.email} />}
+        {!userGate && !gateReason && <WelcomeTour />}
         <main className={cn("mx-auto px-4 py-6 sm:px-6 sm:py-8", isAdmin ? "max-w-[1240px]" : "max-w-[1440px]")}>
           {userGate ? (
             <UserStatusGateScreen status={userGate} />

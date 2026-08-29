@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { PageHeader } from "@/components/common";
 import { AdminDashboard } from "@/components/dashboard/admin-dashboard";
 import { useAuth } from "@/lib/auth";
 import { Mark } from "@/components/brand";
@@ -29,10 +28,5 @@ export default function DashboardPage() {
     );
   }
 
-  return (
-    <div>
-      <PageHeader title="Dashboard" subtitle="A operação inteira da MOX em números." />
-      <AdminDashboard />
-    </div>
-  );
+  return <AdminDashboard />;
 }

@@ -7,7 +7,6 @@ import { BookOpen, ChevronLeft, ChevronRight, History, ImagePlus, LifeBuoy, Mess
 import { PageHeader } from "@/components/common";
 import { Card, SectionTitle, Badge, buttonCls, Field, Input, Textarea, ConfirmDialog } from "@/components/ui";
 import { BannerFormModal } from "@/components/shell/banner-modal";
-import { AdminDashboard } from "@/components/dashboard/admin-dashboard";
 import { MarketHighlights } from "@/components/dashboard/market-highlights";
 import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
@@ -155,10 +154,6 @@ export default function InicioPage() {
 
       {/* Vitrine primeiro: quem entra quer ver ativo, não gráfico. */}
       <MarketHighlights />
-
-      {/* Painel de números é coisa de ADM. O usuário comum não vê dashboard em lugar nenhum —
-          o Início dele é catálogo: melhores ativos, novidades e as categorias do Mercado. */}
-      {isAdmin && <AdminDashboard embedded />}
 
       {/* Atualizações / changelog */}
       <Card className="mt-3.5">
