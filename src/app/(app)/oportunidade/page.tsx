@@ -27,6 +27,15 @@ import {
   FlaskConical,
   Plus,
   Video,
+  Cog,
+  Recycle,
+  Mountain,
+  Factory,
+  Ruler,
+  Weight,
+  Truck,
+  ScrollText,
+  Tag,
 } from "lucide-react";
 import { PageHeader } from "@/components/common";
 import { Card, SectionTitle, Field, Input, Select, Textarea, Button, buttonCls } from "@/components/ui";
@@ -39,20 +48,76 @@ import { useI18n } from "@/lib/i18n";
 import { useData } from "@/lib/store";
 import { detectFamily } from "@/lib/classify";
 import { insights } from "@/lib/data/seed";
-import { familyList, familyMeta } from "@/lib/meta";
+import {
+  bulkFormLabel,
+  bulkFormList,
+  familyList,
+  familyMeta,
+  industrySegments,
+  oreAvailabilityLabel,
+  oreAvailabilityList,
+  oreConditionLabel,
+  oreConditionList,
+  oreDocumentTypes,
+  oreInfrastructureLabel,
+  oreInfrastructureList,
+  oreOfferProfileLabel,
+  oreOfferProfileList,
+  oreOriginLabel,
+  oreOriginList,
+  oreTechnicalInfoOptions,
+  oreTypes,
+  priceAvailabilityLabel,
+  priceAvailabilityList,
+  priceUnits,
+  productKindList,
+  productKindMeta,
+  quantityUnitLabel,
+  quantityUnitList,
+} from "@/lib/meta";
 import { money, cn } from "@/lib/utils";
 import type { DictKey } from "@/lib/i18n/dictionaries";
-import type { MaterialFamily } from "@/lib/types";
+import type {
+  AssetDetails,
+  BulkForm,
+  CompositionEntry,
+  MaterialFamily,
+  OreAvailability,
+  OreCondition,
+  OreInfrastructure,
+  OreOfferProfile,
+  OreOrigin,
+  PriceAvailability,
+  ProductKind,
+  QuantityUnit,
+  WasteGrade,
+} from "@/lib/types";
 
 /** Câmbio aproximado só para a estimativa de preço em tela — não é cotação ao vivo. */
 const USD_BRL = 5.1;
 
 const STEPS = [
-  { n: 1, label: "Básico" },
-  { n: 2, label: "Caracterização" },
-  { n: 3, label: "Documentos" },
-  { n: 4, label: "Revisão" },
+  { n: 1, label: "Tipo" },
+  { n: 2, label: "Básico" },
+  { n: 3, label: "Detalhes" },
+  { n: 4, label: "Documentos" },
+  { n: 5, label: "Revisão" },
 ] as const;
+
+const LAST_STEP = STEPS.length;
+
+/** Ícone de cada tipo de produto — casa com `productKindMeta[kind].icon`. */
+const kindIcons = { Cog, Recycle, Mountain } as const;
+
+/** Linha vazia de caracterização (elemento / teor / unidade). */
+function emptyEntry(unit = "%"): CompositionEntry {
+  return { label: "", value: "", unit };
+}
+
+/** Faixa granulométrica vazia — o mesmo resíduo sai da planta em várias delas. */
+function emptyGrade(): WasteGrade {
+  return { id: Math.random().toString(36).slice(2), granulometry: "", concentration: "", weight: "" };
+}
 
 export default function OpportunityPage() {
   const { t, lang } = useI18n();
@@ -69,7 +134,10 @@ export default function OpportunityPage() {
 
   const [step, setStep] = useState(1);
 
-  // Passo 1 — Básico
+  // Passo 1 — Tipo de produto: é ele que decide quais campos aparecem no passo 3.
+  const [kind, setKind] = useState<ProductKind>("ativo");
+
+  // Passo 2 — Básico
   const [company, setCompany] = useState("");
   const [contact, setContact] = useState("");
   const [contactPhone, setContactPhone] = useState("");
@@ -85,7 +153,7 @@ export default function OpportunityPage() {
   const [familyTouched, setFamilyTouched] = useState(false);
   const [autoClassified, setAutoClassified] = useState(false);
 
-  // Passo 2 — Caracterização (opcional)
+  // Passo 3 — Caracterização geral (opcional, vale pra qualquer tipo)
   const [purityPct, setPurityPct] = useState("");
   const [contamination, setContamination] = useState("");
   const [subcomponents, setSubcomponents] = useState("");
@@ -93,7 +161,52 @@ export default function OpportunityPage() {
   const [comments, setComments] = useState("");
   const [composition, setComposition] = useState<{ label: string; pct: number }[]>([{ label: "", pct: 0 }]);
 
-  // Passo 3 — Documentos
+  // Passo 3 — RESÍDUO
+  const [wMaterialName, setWMaterialName] = useState("");
+  const [wProcess, setWProcess] = useState("");
+  const [wSegment, setWSegment] = useState("");
+  const [wGenerator, setWGenerator] = useState("");
+  const [wComposition, setWComposition] = useState<CompositionEntry[]>([emptyEntry()]);
+  const [wGranulometry, setWGranulometry] = useState("");
+  const [wGrades, setWGrades] = useState<WasteGrade[]>([emptyGrade()]);
+  const [wSpotQty, setWSpotQty] = useState("");
+  const [wMonthlyQty, setWMonthlyQty] = useState("");
+  const [wQtyUnit, setWQtyUnit] = useState<QuantityUnit>("t");
+  const [wCity, setWCity] = useState("");
+  const [wState, setWState] = useState("");
+  const [wTargetPrice, setWTargetPrice] = useState("");
+  const [wBulkForm, setWBulkForm] = useState<BulkForm>("granel");
+
+  // Passo 3 — ATIVO (equipamento)
+  const [eName, setEName] = useState("");
+  const [eNameplateUrl, setENameplateUrl] = useState("");
+  const [eSpecs, setESpecs] = useState("");
+  const [eLocation, setELocation] = useState("");
+  const [eDimensions, setEDimensions] = useState("");
+  const [eWeight, setEWeight] = useState("");
+  const [eProcess, setEProcess] = useState("");
+  const [eCompany, setECompany] = useState("");
+
+  // Passo 3 — MINÉRIO
+  const [oType, setOType] = useState(oreTypes[0]);
+  const [oTypeOther, setOTypeOther] = useState("");
+  const [oCondition, setOCondition] = useState<OreCondition>("beneficiado");
+  const [oOrigin, setOOrigin] = useState<OreOrigin>("mina-operacao");
+  const [oQuantity, setOQuantity] = useState("");
+  const [oQtyUnit, setOQtyUnit] = useState<QuantityUnit>("t");
+  const [oAvailability, setOAvailability] = useState<OreAvailability>("imediata");
+  const [oOfferProfile, setOOfferProfile] = useState<OreOfferProfile>("lote-unico");
+  const [oLocation, setOLocation] = useState("");
+  const [oInfra, setOInfra] = useState<OreInfrastructure[]>([]);
+  const [oHasAnalysis, setOHasAnalysis] = useState(false);
+  const [oAnalysis, setOAnalysis] = useState<CompositionEntry[]>([emptyEntry()]);
+  const [oTechInfo, setOTechInfo] = useState<string[]>([]);
+  const [oDocs, setODocs] = useState<{ id: string; type: string; name: string }[]>([]);
+  const [oPriceAvail, setOPriceAvail] = useState<PriceAvailability>("sob-consulta");
+  const [oPrice, setOPrice] = useState("");
+  const [oPriceUnit, setOPriceUnit] = useState(priceUnits[0]);
+
+  // Passo 4 — Documentos
   const [imageUrl, setImageUrl] = useState("");
   const [videoUrl, setVideoUrl] = useState("");
   const [videoBusy, setVideoBusy] = useState(false);
@@ -102,6 +215,61 @@ export default function OpportunityPage() {
 
   const [created, setCreated] = useState<{ oppId: string; projId: string } | null>(null);
 
+  /** Recoloca no formulário os campos específicos guardados num rascunho. */
+  function restoreDetails(k: ProductKind, details?: AssetDetails) {
+    if (!details) return;
+    if (k === "residuo" && details.waste) {
+      const w = details.waste;
+      setWMaterialName(w.materialName ?? "");
+      setWProcess(w.process ?? "");
+      setWSegment(w.segment ?? "");
+      setWGenerator(w.generatorCompany ?? "");
+      setWComposition(w.composition?.length ? w.composition : [emptyEntry()]);
+      setWGranulometry(w.granulometry ?? "");
+      setWGrades(w.grades?.length ? w.grades : [emptyGrade()]);
+      setWSpotQty(w.spotQuantity ?? "");
+      setWMonthlyQty(w.monthlyQuantity ?? "");
+      setWQtyUnit(w.quantityUnit ?? "t");
+      setWCity(w.city ?? "");
+      setWState(w.state ?? "");
+      setWTargetPrice(w.targetPrice ?? "");
+      setWBulkForm(w.bulkForm ?? "granel");
+      return;
+    }
+    if (k === "minerio" && details.ore) {
+      const o = details.ore;
+      setOType(o.oreType ?? oreTypes[0]);
+      setOTypeOther(o.oreTypeOther ?? "");
+      setOCondition(o.condition ?? "beneficiado");
+      setOOrigin(o.origin ?? "mina-operacao");
+      setOQuantity(o.quantity ?? "");
+      setOQtyUnit(o.quantityUnit ?? "t");
+      setOAvailability(o.availability ?? "imediata");
+      setOOfferProfile(o.offerProfile ?? "lote-unico");
+      setOLocation(o.location ?? "");
+      setOInfra(o.infrastructure ?? []);
+      setOHasAnalysis(Boolean(o.hasChemicalAnalysis));
+      setOAnalysis(o.analysis?.length ? o.analysis : [emptyEntry()]);
+      setOTechInfo(o.technicalInfo ?? []);
+      setODocs(o.documents ?? []);
+      setOPriceAvail(o.priceAvailability ?? "sob-consulta");
+      setOPrice(o.price ?? "");
+      setOPriceUnit(o.priceUnit ?? priceUnits[0]);
+      return;
+    }
+    if (details.equipment) {
+      const e = details.equipment;
+      setEName(e.equipmentName ?? "");
+      setENameplateUrl(e.nameplateUrl ?? "");
+      setESpecs(e.technicalSpecs ?? "");
+      setELocation(e.currentLocation ?? "");
+      setEDimensions(e.dimensions ?? "");
+      setEWeight(e.weight ?? "");
+      setEProcess(e.usedInProcess ?? "");
+      setECompany(e.usedByCompany ?? "");
+    }
+  }
+
   // Retomando um rascunho? Preenche o formulário uma vez, ao abrir a página.
   useEffect(() => {
     if (!resumeDraftId) return;
@@ -109,6 +277,8 @@ export default function OpportunityPage() {
     if (!draft) return;
     draftIdRef.current = draft.id;
     setTitle(draft.title);
+    if (draft.kind) setKind(draft.kind);
+    restoreDetails(draft.kind ?? "ativo", draft.details);
     setFamily(draft.family);
     setFamilyTouched(true);
     setCompany(draft.company);
@@ -122,7 +292,7 @@ export default function OpportunityPage() {
     if (draft.notes) setNotes(draft.notes);
     if (draft.imageUrl) setImageUrl(draft.imageUrl);
     if (draft.projectId) setProjectMode(draft.projectId);
-    setStep(Math.min(3, Math.max(1, draft.step)));
+    setStep(Math.min(LAST_STEP - 1, Math.max(1, draft.step)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resumeDraftId]);
 
@@ -135,6 +305,8 @@ export default function OpportunityPage() {
         id: draftIdRef.current ?? undefined,
         ownerId: user?.id ?? "me",
         title: title.trim(),
+        kind,
+        details: buildDetails(),
         family,
         company: company.trim(),
         contact: contact.trim(),
@@ -153,7 +325,7 @@ export default function OpportunityPage() {
     }, 1200);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [title, family, company, contact, contactPhone, volume, location, country, value, description, notes, imageUrl, projectMode, step, created]);
+  }, [title, kind, family, company, contact, contactPhone, volume, location, country, value, description, notes, imageUrl, projectMode, step, created]);
 
   // Classificação automática de materiais (blueprint V3) — detecta a família
   // pelo texto do título/descrição, sem sobrepor uma escolha manual do usuário.
@@ -256,12 +428,82 @@ export default function OpportunityPage() {
     setComposition((rows) => rows.filter((_, idx) => idx !== i));
   }
 
+  /** Monta o bloco de detalhes do tipo escolhido — só o que a pessoa realmente preencheu. */
+  function buildDetails(): AssetDetails | undefined {
+    if (kind === "residuo") {
+      const rows = wComposition.filter((r) => r.label.trim());
+      const grades = wGrades.filter((g) => g.granulometry.trim() || g.concentration.trim() || g.weight.trim());
+      return {
+        waste: {
+          materialName: wMaterialName.trim() || undefined,
+          process: wProcess.trim() || undefined,
+          segment: wSegment || undefined,
+          generatorCompany: wGenerator.trim() || undefined,
+          composition: rows.length ? rows : undefined,
+          granulometry: wGranulometry.trim() || undefined,
+          grades: grades.length ? grades : undefined,
+          spotQuantity: wSpotQty.trim() || undefined,
+          monthlyQuantity: wMonthlyQty.trim() || undefined,
+          quantityUnit: wQtyUnit,
+          city: wCity.trim() || undefined,
+          state: wState.trim() || undefined,
+          targetPrice: wTargetPrice.trim() || undefined,
+          bulkForm: wBulkForm,
+        },
+      };
+    }
+    if (kind === "minerio") {
+      const rows = oHasAnalysis ? oAnalysis.filter((r) => r.label.trim()) : [];
+      return {
+        ore: {
+          oreType: oType,
+          oreTypeOther: oType === "Outros" ? oTypeOther.trim() || undefined : undefined,
+          condition: oCondition,
+          origin: oOrigin,
+          quantity: oQuantity.trim() || undefined,
+          quantityUnit: oQtyUnit,
+          availability: oAvailability,
+          offerProfile: oOfferProfile,
+          location: oLocation.trim() || undefined,
+          infrastructure: oInfra.length ? oInfra : undefined,
+          hasChemicalAnalysis: oHasAnalysis,
+          analysis: rows.length ? rows : undefined,
+          technicalInfo: oTechInfo.length ? oTechInfo : undefined,
+          documents: oDocs.length ? oDocs : undefined,
+          priceAvailability: oPriceAvail,
+          price: oPriceAvail === "sim" ? oPrice.trim() || undefined : undefined,
+          priceUnit: oPriceAvail === "sim" ? oPriceUnit : undefined,
+        },
+      };
+    }
+    return {
+      equipment: {
+        equipmentName: eName.trim() || undefined,
+        nameplateUrl: eNameplateUrl || undefined,
+        technicalSpecs: eSpecs.trim() || undefined,
+        currentLocation: eLocation.trim() || undefined,
+        dimensions: eDimensions.trim() || undefined,
+        weight: eWeight.trim() || undefined,
+        usedInProcess: eProcess.trim() || undefined,
+        usedByCompany: eCompany.trim() || undefined,
+      },
+    };
+  }
+
+  /** Liga/desliga um item de lista de múltipla escolha (infraestrutura, informações técnicas). */
+  function toggleIn<T>(list: T[], setList: (v: T[]) => void, item: T) {
+    setList(list.includes(item) ? list.filter((i) => i !== item) : [...list, item]);
+  }
+
   function goNext() {
-    if (step === 1) {
+    if (step === 2) {
       if (!title.trim()) return toast(t("opp.field.title"), "error");
       if (!company.trim()) return toast(t("opp.field.company"), "error");
     }
-    setStep((s) => Math.min(4, s + 1));
+    if (step === 3 && kind === "minerio" && oType === "Outros" && !oTypeOther.trim()) {
+      return toast("Descreva qual é o minério.", "error");
+    }
+    setStep((s) => Math.min(LAST_STEP, s + 1));
   }
   function goBack() {
     setStep((s) => Math.max(1, s - 1));
@@ -273,6 +515,8 @@ export default function OpportunityPage() {
 
     const { opportunity, project } = addOpportunityWithProject({
       title: title.trim(),
+      kind,
+      details: buildDetails(),
       family,
       company: company.trim(),
       contact: contact.trim(),
@@ -325,6 +569,17 @@ export default function OpportunityPage() {
     setProjectMode("new"); setFamilyTouched(false); setAutoClassified(false);
     setPurityPct(""); setContamination(""); setSubcomponents(""); setMarkets(""); setComments("");
     setComposition([{ label: "", pct: 0 }]);
+    setKind("ativo");
+    setWMaterialName(""); setWProcess(""); setWSegment(""); setWGenerator("");
+    setWComposition([emptyEntry()]); setWGranulometry(""); setWGrades([emptyGrade()]);
+    setWSpotQty(""); setWMonthlyQty(""); setWQtyUnit("t"); setWCity(""); setWState("");
+    setWTargetPrice(""); setWBulkForm("granel");
+    setEName(""); setENameplateUrl(""); setESpecs(""); setELocation("");
+    setEDimensions(""); setEWeight(""); setEProcess(""); setECompany("");
+    setOType(oreTypes[0]); setOTypeOther(""); setOCondition("beneficiado"); setOOrigin("mina-operacao");
+    setOQuantity(""); setOQtyUnit("t"); setOAvailability("imediata"); setOOfferProfile("lote-unico");
+    setOLocation(""); setOInfra([]); setOHasAnalysis(false); setOAnalysis([emptyEntry()]);
+    setOTechInfo([]); setODocs([]); setOPriceAvail("sob-consulta"); setOPrice(""); setOPriceUnit(priceUnits[0]);
     setStep(1);
   }
 
@@ -360,9 +615,50 @@ export default function OpportunityPage() {
 
       <Stepper step={step} />
 
-      {step < 4 ? (
+      {step < LAST_STEP ? (
         <div className="mx-auto max-w-2xl space-y-3.5">
           {step === 1 && (
+            <Card spotlight={false}>
+              <SectionTitle
+                title="O que você vai cadastrar?"
+                hint="A escolha define quais informações o formulário vai pedir a seguir."
+              />
+              <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                {productKindList.map((k) => {
+                  const meta = productKindMeta[k];
+                  const Icon = kindIcons[meta.icon as keyof typeof kindIcons];
+                  const active = kind === k;
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setKind(k)}
+                      className={cn(
+                        "flex flex-col items-start gap-2.5 rounded-2xl border p-4 text-left transition-colors",
+                        active
+                          ? "border-lime/50 bg-lime/[0.07]"
+                          : "border-line-2 bg-surface-2 hover:border-line-2 hover:bg-surface-3",
+                      )}
+                    >
+                      <span
+                        className="grid h-10 w-10 place-items-center rounded-xl"
+                        style={{ backgroundColor: `${meta.accent}1F`, color: meta.accent }}
+                      >
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      <span className="flex items-center gap-1.5 text-[0.92rem] font-medium text-text">
+                        {meta.label}
+                        {active && <Check className="h-3.5 w-3.5 text-lime-soft" />}
+                      </span>
+                      <span className="text-[0.76rem] leading-snug text-dim">{meta.description}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </Card>
+          )}
+
+          {step === 2 && (
             <>
               <Card spotlight={false}>
                 <SectionTitle title={t("opp.section.identify")} />
@@ -456,7 +752,63 @@ export default function OpportunityPage() {
             </>
           )}
 
-          {step === 2 && (
+          {step === 3 && (
+            <>
+            {kind === "residuo" && (
+              <WasteFields
+                materialName={wMaterialName} setMaterialName={setWMaterialName}
+                process={wProcess} setProcess={setWProcess}
+                segment={wSegment} setSegment={setWSegment}
+                generator={wGenerator} setGenerator={setWGenerator}
+                composition={wComposition} setComposition={setWComposition}
+                granulometry={wGranulometry} setGranulometry={setWGranulometry}
+                grades={wGrades} setGrades={setWGrades}
+                spotQty={wSpotQty} setSpotQty={setWSpotQty}
+                monthlyQty={wMonthlyQty} setMonthlyQty={setWMonthlyQty}
+                qtyUnit={wQtyUnit} setQtyUnit={setWQtyUnit}
+                city={wCity} setCity={setWCity}
+                state={wState} setState={setWState}
+                targetPrice={wTargetPrice} setTargetPrice={setWTargetPrice}
+                bulkForm={wBulkForm} setBulkForm={setWBulkForm}
+              />
+            )}
+
+            {kind === "ativo" && (
+              <EquipmentFields
+                name={eName} setName={setEName}
+                nameplateUrl={eNameplateUrl} setNameplateUrl={setENameplateUrl}
+                specs={eSpecs} setSpecs={setESpecs}
+                location={eLocation} setLocation={setELocation}
+                dimensions={eDimensions} setDimensions={setEDimensions}
+                weight={eWeight} setWeight={setEWeight}
+                process={eProcess} setProcess={setEProcess}
+                company={eCompany} setCompany={setECompany}
+                onError={(m) => toast(m, "error")}
+              />
+            )}
+
+            {kind === "minerio" && (
+              <OreFields
+                type={oType} setType={setOType}
+                typeOther={oTypeOther} setTypeOther={setOTypeOther}
+                condition={oCondition} setCondition={setOCondition}
+                origin={oOrigin} setOrigin={setOOrigin}
+                quantity={oQuantity} setQuantity={setOQuantity}
+                qtyUnit={oQtyUnit} setQtyUnit={setOQtyUnit}
+                availability={oAvailability} setAvailability={setOAvailability}
+                offerProfile={oOfferProfile} setOfferProfile={setOOfferProfile}
+                location={oLocation} setLocation={setOLocation}
+                infra={oInfra} toggleInfra={(i) => toggleIn(oInfra, setOInfra, i)}
+                hasAnalysis={oHasAnalysis} setHasAnalysis={setOHasAnalysis}
+                analysis={oAnalysis} setAnalysis={setOAnalysis}
+                techInfo={oTechInfo} toggleTechInfo={(i) => toggleIn(oTechInfo, setOTechInfo, i)}
+                docs={oDocs} setDocs={setODocs}
+                priceAvail={oPriceAvail} setPriceAvail={setOPriceAvail}
+                price={oPrice} setPrice={setOPrice}
+                priceUnit={oPriceUnit} setPriceUnit={setOPriceUnit}
+              />
+            )}
+
             <Card spotlight={false}>
               <div className="mb-1 flex items-center gap-2.5">
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-lime/10 text-lime-soft"><FlaskConical className="h-[18px] w-[18px]" /></span>
@@ -493,9 +845,10 @@ export default function OpportunityPage() {
                 )}
               </div>
             </Card>
+            </>
           )}
 
-          {step === 3 && (
+          {step === 4 && (
             <>
               <Card spotlight={false}>
                 <SectionTitle title="Foto de capa" hint="Aparece nos cards do Mercado e no topo da página da oportunidade." />
@@ -598,7 +951,7 @@ export default function OpportunityPage() {
               onClick={goNext}
               className={cn(buttonCls("lime", "md"))}
             >
-              Avançar <ChevronRight className="h-4 w-4" />
+              {step === LAST_STEP - 1 ? "Revisar" : "Avançar"} <ChevronRight className="h-4 w-4" />
             </button>
           </div>
         </div>
@@ -609,6 +962,7 @@ export default function OpportunityPage() {
             <Card spotlight={false}>
               <SectionTitle title="Resumo" />
               <div className="space-y-1.5 text-[0.84rem]">
+                <ReviewRow label="Tipo de produto" value={productKindMeta[kind].label} />
                 <ReviewRow label={t("opp.field.company")} value={company || "—"} />
                 <ReviewRow label={t("opp.field.contact")} value={contact || "—"} />
                 <ReviewRow label={t("opp.field.title")} value={title || "—"} />
@@ -618,6 +972,8 @@ export default function OpportunityPage() {
                 <ReviewRow label={t("opp.field.value")} value={value ? money(Number(value), lang) : "—"} />
               </div>
             </Card>
+            <KindReview kind={kind} details={buildDetails()} />
+
             {(purityPct || contamination || subcomponents || comments.trim() || composition.some((r) => r.label.trim())) && (
               <Card spotlight={false}>
                 <SectionTitle title="Caracterização" />
@@ -664,6 +1020,7 @@ export default function OpportunityPage() {
                 <ScoreRing value={score} />
               </div>
               <div className="mt-4 space-y-2.5">
+                <PreviewLine icon={<Tag className="h-4 w-4" />} label={productKindMeta[kind].label} />
                 <PreviewLine icon={<FamilyIcon family={family} className="h-4 w-4" />} label={t(familyMeta[family].key as DictKey)} />
                 <PreviewLine icon={<Boxes className="h-4 w-4" />} label={`${volume || 0} t · ${value ? money(Number(value), lang) : "—"}`} />
                 <PreviewLine icon={<Building2 className="h-4 w-4" />} label={company || "—"} />
@@ -680,6 +1037,504 @@ export default function OpportunityPage() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/* ============================================================
+   Campos por tipo de produto
+   ============================================================ */
+
+/**
+ * RESÍDUO — o que a indústria precisa saber pra avaliar um material de processo:
+ * de onde ele sai, do que é feito e em que volume aparece.
+ */
+function WasteFields(p: {
+  materialName: string; setMaterialName: (v: string) => void;
+  process: string; setProcess: (v: string) => void;
+  segment: string; setSegment: (v: string) => void;
+  generator: string; setGenerator: (v: string) => void;
+  composition: CompositionEntry[]; setComposition: (v: CompositionEntry[]) => void;
+  granulometry: string; setGranulometry: (v: string) => void;
+  grades: WasteGrade[]; setGrades: (v: WasteGrade[]) => void;
+  spotQty: string; setSpotQty: (v: string) => void;
+  monthlyQty: string; setMonthlyQty: (v: string) => void;
+  qtyUnit: QuantityUnit; setQtyUnit: (v: QuantityUnit) => void;
+  city: string; setCity: (v: string) => void;
+  state: string; setState: (v: string) => void;
+  targetPrice: string; setTargetPrice: (v: string) => void;
+  bulkForm: BulkForm; setBulkForm: (v: BulkForm) => void;
+}) {
+  return (
+    <>
+      <Card spotlight={false}>
+        <KindHeader icon={<Recycle className="h-[18px] w-[18px]" />} title="Identificação do resíduo" hint="Como o material é chamado e de onde ele vem." />
+        <div className="mt-3 space-y-4">
+          <Field label="Nomenclatura do material">
+            <Input value={p.materialName} onChange={(e) => p.setMaterialName(e.target.value)} placeholder="Ex: Pó de aciaria elétrica (PAE)" />
+          </Field>
+          <Field label="Qual processo industrial o gera?">
+            <Textarea value={p.process} onChange={(e) => p.setProcess(e.target.value)} placeholder="Ex: Filtragem de gases do forno elétrico a arco" />
+          </Field>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Segmento industrial">
+              <Select value={p.segment} onChange={(e) => p.setSegment(e.target.value)}>
+                <option value="">Selecione…</option>
+                {industrySegments.map((seg) => <option key={seg} value={seg}>{seg}</option>)}
+              </Select>
+            </Field>
+            <Field label="Nome da empresa geradora">
+              <Input value={p.generator} onChange={(e) => p.setGenerator(e.target.value)} placeholder="Ex: Siderúrgica Vale do Aço" />
+            </Field>
+          </div>
+        </div>
+      </Card>
+
+      <Card spotlight={false}>
+        <KindHeader icon={<FlaskConical className="h-[18px] w-[18px]" />} title="Caracterização" hint="Elementos presentes, teores e granulometria do material." />
+        <div className="mt-3">
+          <EntryTable
+            rows={p.composition}
+            onChange={p.setComposition}
+            labelPlaceholder="Ex: Zn"
+            addLabel="Adicionar elemento"
+          />
+        </div>
+        <div className="mt-4">
+          <Field label="Granulometria do material" hint="Faixa geral — variações por faixa entram na tabela abaixo.">
+            <Input value={p.granulometry} onChange={(e) => p.setGranulometry(e.target.value)} placeholder="Ex: 0 a 5 mm, passante em 200 mesh" />
+          </Field>
+        </div>
+      </Card>
+
+      <Card spotlight={false}>
+        <KindHeader
+          icon={<Boxes className="h-[18px] w-[18px]" />}
+          title="Variações do mesmo resíduo"
+          hint="O mesmo material pode sair em granulometrias diferentes, com peso e concentração próprios de cada faixa."
+        />
+        <div className="mt-3 space-y-2">
+          {p.grades.map((g, i) => (
+            <div key={g.id} className="grid grid-cols-1 gap-2 rounded-xl border border-line-2 bg-surface-2 p-2.5 sm:grid-cols-[1fr_1fr_1fr_auto]">
+              <Input value={g.granulometry} onChange={(e) => p.setGrades(p.grades.map((r, j) => (j === i ? { ...r, granulometry: e.target.value } : r)))} placeholder="Granulometria (ex: 0-5 mm)" />
+              <Input value={g.concentration} onChange={(e) => p.setGrades(p.grades.map((r, j) => (j === i ? { ...r, concentration: e.target.value } : r)))} placeholder="Concentração (ex: 22% Zn)" />
+              <Input value={g.weight} onChange={(e) => p.setGrades(p.grades.map((r, j) => (j === i ? { ...r, weight: e.target.value } : r)))} placeholder="Peso (ex: 120 t)" />
+              <button
+                type="button"
+                onClick={() => p.setGrades(p.grades.length > 1 ? p.grades.filter((_, j) => j !== i) : [emptyGrade()])}
+                className="grid h-9 w-9 shrink-0 place-items-center justify-self-end rounded-lg text-dim hover:text-rose-300"
+                aria-label="Remover variação"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+        <button type="button" onClick={() => p.setGrades([...p.grades, emptyGrade()])} className="mt-2 inline-flex items-center gap-1.5 text-[0.78rem] text-muted hover:text-lime-soft">
+          <Plus className="h-3.5 w-3.5" /> Adicionar variação
+        </button>
+      </Card>
+
+      <Card spotlight={false}>
+        <KindHeader icon={<Factory className="h-[18px] w-[18px]" />} title="Volume, local e comercial" hint="Quanto existe hoje, quanto é gerado por mês e o que se espera receber." />
+        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label="Quantidade spot" hint="O que está disponível agora.">
+            <Input value={p.spotQty} onChange={(e) => p.setSpotQty(e.target.value)} placeholder="Ex: 500" />
+          </Field>
+          <Field label="Geração mensal" hint="Quanto o processo gera por mês.">
+            <Input value={p.monthlyQty} onChange={(e) => p.setMonthlyQty(e.target.value)} placeholder="Ex: 80" />
+          </Field>
+          <Field label="Unidade das quantidades">
+            <Select value={p.qtyUnit} onChange={(e) => p.setQtyUnit(e.target.value as QuantityUnit)}>
+              {quantityUnitList.map((u) => <option key={u} value={u}>{quantityUnitLabel[u]}</option>)}
+            </Select>
+          </Field>
+          <Field label="Forma de entrega">
+            <Select value={p.bulkForm} onChange={(e) => p.setBulkForm(e.target.value as BulkForm)}>
+              {bulkFormList.map((b) => <option key={b} value={b}>{bulkFormLabel[b]}</option>)}
+            </Select>
+          </Field>
+          <Field label="Cidade">
+            <Input value={p.city} onChange={(e) => p.setCity(e.target.value)} placeholder="Ex: Ipatinga" />
+          </Field>
+          <Field label="Estado">
+            <Input value={p.state} onChange={(e) => p.setState(e.target.value)} placeholder="Ex: MG" />
+          </Field>
+        </div>
+        <div className="mt-4">
+          <Field label="Valor pretendido">
+            <Input value={p.targetPrice} onChange={(e) => p.setTargetPrice(e.target.value)} placeholder="Ex: R$ 450/t" />
+          </Field>
+        </div>
+      </Card>
+    </>
+  );
+}
+
+/**
+ * ATIVO — equipamento. A plaqueta de identificação é o campo mais valioso: hoje ela é só
+ * uma foto anexada, e é dela que a IA vai extrair marca, modelo e potência mais pra frente.
+ */
+function EquipmentFields(p: {
+  name: string; setName: (v: string) => void;
+  nameplateUrl: string; setNameplateUrl: (v: string) => void;
+  specs: string; setSpecs: (v: string) => void;
+  location: string; setLocation: (v: string) => void;
+  dimensions: string; setDimensions: (v: string) => void;
+  weight: string; setWeight: (v: string) => void;
+  process: string; setProcess: (v: string) => void;
+  company: string; setCompany: (v: string) => void;
+  onError: (message: string) => void;
+}) {
+  const plateRef = useRef<HTMLInputElement>(null);
+
+  function onPickPlate(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return p.onError("Envie uma imagem da plaqueta.");
+    if (file.size > 5 * 1024 * 1024) return p.onError("A foto precisa ter no máximo 5MB.");
+    const reader = new FileReader();
+    reader.onload = () => p.setNameplateUrl(String(reader.result));
+    reader.readAsDataURL(file);
+  }
+
+  return (
+    <>
+      <Card spotlight={false}>
+        <KindHeader icon={<Cog className="h-[18px] w-[18px]" />} title="Identificação do equipamento" hint="O nome e a plaqueta são o que identificam a máquina." />
+        <div className="mt-3">
+          <Field label="Nome do equipamento">
+            <Input value={p.name} onChange={(e) => p.setName(e.target.value)} placeholder="Ex: Transformador a óleo 1.500 kVA" />
+          </Field>
+        </div>
+        <div className="mt-4">
+          <Field label="Foto da plaqueta de identificação" hint="Precisa estar legível — em breve a IA lê a plaqueta e preenche as características pra você aprovar.">
+            <input ref={plateRef} type="file" accept="image/*" onChange={onPickPlate} className="hidden" />
+            {p.nameplateUrl ? (
+              <div className="relative overflow-hidden rounded-xl border border-line-2">
+                <img src={p.nameplateUrl} alt="Plaqueta de identificação" className="h-44 w-full object-contain bg-surface-3" />
+                <div className="absolute inset-x-0 bottom-0 flex justify-end gap-1.5 bg-gradient-to-t from-black/60 to-transparent p-2">
+                  <button type="button" onClick={() => plateRef.current?.click()} className="rounded-lg bg-surface/90 px-2.5 py-1 text-[0.72rem] font-medium text-text hover:bg-surface">Trocar</button>
+                  <button type="button" onClick={() => p.setNameplateUrl("")} className="rounded-lg bg-surface/90 px-2.5 py-1 text-[0.72rem] font-medium text-rose-300 hover:bg-surface">Remover</button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => plateRef.current?.click()}
+                className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-line-2 bg-surface-2 py-8 text-dim transition-colors hover:border-lime/40 hover:text-lime-soft"
+              >
+                <ScanSearch className="h-5 w-5" />
+                <span className="text-[0.78rem]">Enviar foto da plaqueta</span>
+              </button>
+            )}
+          </Field>
+        </div>
+      </Card>
+
+      <Card spotlight={false}>
+        <KindHeader icon={<ScrollText className="h-[18px] w-[18px]" />} title="Características técnicas" hint="Escreva o que souber — potência, tensão, ano, estado de conservação." />
+        <div className="mt-3">
+          <Field label="Características técnicas">
+            <Textarea
+              value={p.specs}
+              onChange={(e) => p.setSpecs(e.target.value)}
+              placeholder="Ex: 1.500 kVA, 13,8 kV / 380 V, fabricação 2015, isolação a óleo mineral, em operação até 2024…"
+            />
+          </Field>
+        </div>
+        <p className="mt-2.5 flex items-start gap-1.5 rounded-xl border border-line-2 bg-surface-2 px-3 py-2.5 text-[0.74rem] leading-relaxed text-dim">
+          <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-lime-soft" />
+          Em breve: a IA lê a foto da plaqueta, busca os dados do equipamento e traz tudo preenchido aqui pra você conferir e aprovar.
+        </p>
+      </Card>
+
+      <Card spotlight={false}>
+        <KindHeader icon={<Ruler className="h-[18px] w-[18px]" />} title="Local, porte e histórico" hint="Onde está, quanto ocupa e onde era usado." />
+        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label="Onde o equipamento está">
+            <IconInput icon={<MapPin className="h-[18px] w-[18px]" />} value={p.location} onChange={p.setLocation} placeholder="Ex: Pátio da unidade de Betim, MG" />
+          </Field>
+          <Field label="Dimensões" hint="Comprimento x largura x altura.">
+            <IconInput icon={<Ruler className="h-[18px] w-[18px]" />} value={p.dimensions} onChange={p.setDimensions} placeholder="Ex: 2,4 x 1,6 x 2,1 m" />
+          </Field>
+          <Field label="Peso">
+            <IconInput icon={<Weight className="h-[18px] w-[18px]" />} value={p.weight} onChange={p.setWeight} placeholder="Ex: 4.200 kg" />
+          </Field>
+          <Field label="Empresa onde era utilizado">
+            <IconInput icon={<Building2 className="h-[18px] w-[18px]" />} value={p.company} onChange={p.setCompany} placeholder="Ex: Fiat Automóveis" />
+          </Field>
+        </div>
+        <div className="mt-4">
+          <Field label="Processo em que era utilizado">
+            <Textarea value={p.process} onChange={(e) => p.setProcess(e.target.value)} placeholder="Ex: Alimentação da linha de pintura, operando 16h/dia" />
+          </Field>
+        </div>
+      </Card>
+    </>
+  );
+}
+
+/**
+ * MINÉRIO — oferta mineral. Além do tipo e da condição do material, o que decide a conversa
+ * é a análise química (teor por elemento), a logística disponível e a expectativa de preço.
+ */
+function OreFields(p: {
+  type: string; setType: (v: string) => void;
+  typeOther: string; setTypeOther: (v: string) => void;
+  condition: OreCondition; setCondition: (v: OreCondition) => void;
+  origin: OreOrigin; setOrigin: (v: OreOrigin) => void;
+  quantity: string; setQuantity: (v: string) => void;
+  qtyUnit: QuantityUnit; setQtyUnit: (v: QuantityUnit) => void;
+  availability: OreAvailability; setAvailability: (v: OreAvailability) => void;
+  offerProfile: OreOfferProfile; setOfferProfile: (v: OreOfferProfile) => void;
+  location: string; setLocation: (v: string) => void;
+  infra: OreInfrastructure[]; toggleInfra: (v: OreInfrastructure) => void;
+  hasAnalysis: boolean; setHasAnalysis: (v: boolean) => void;
+  analysis: CompositionEntry[]; setAnalysis: (v: CompositionEntry[]) => void;
+  techInfo: string[]; toggleTechInfo: (v: string) => void;
+  docs: { id: string; type: string; name: string }[]; setDocs: (v: { id: string; type: string; name: string }[]) => void;
+  priceAvail: PriceAvailability; setPriceAvail: (v: PriceAvailability) => void;
+  price: string; setPrice: (v: string) => void;
+  priceUnit: string; setPriceUnit: (v: string) => void;
+}) {
+  const docRef = useRef<HTMLInputElement>(null);
+  const [docType, setDocType] = useState(oreDocumentTypes[0]);
+
+  function onPickDocs(e: React.ChangeEvent<HTMLInputElement>) {
+    const picked = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (!picked.length) return;
+    p.setDocs([
+      ...p.docs,
+      ...picked.map((f) => ({ id: Math.random().toString(36).slice(2), type: docType, name: f.name })),
+    ]);
+  }
+
+  return (
+    <>
+      <Card spotlight={false}>
+        <KindHeader icon={<Mountain className="h-[18px] w-[18px]" />} title="Material" hint="Qual é o minério e em que condição ele está." />
+        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label="Tipo de minério">
+            <Select value={p.type} onChange={(e) => p.setType(e.target.value)}>
+              {oreTypes.map((o) => <option key={o} value={o}>{o}</option>)}
+            </Select>
+          </Field>
+          {p.type === "Outros" && (
+            <Field label="Qual minério?">
+              <Input value={p.typeOther} onChange={(e) => p.setTypeOther(e.target.value)} placeholder="Ex: Vanádio" />
+            </Field>
+          )}
+          <Field label="Condição">
+            <Select value={p.condition} onChange={(e) => p.setCondition(e.target.value as OreCondition)}>
+              {oreConditionList.map((c) => <option key={c} value={c}>{oreConditionLabel[c]}</option>)}
+            </Select>
+          </Field>
+          <Field label="Origem">
+            <Select value={p.origin} onChange={(e) => p.setOrigin(e.target.value as OreOrigin)}>
+              {oreOriginList.map((o) => <option key={o} value={o}>{oreOriginLabel[o]}</option>)}
+            </Select>
+          </Field>
+        </div>
+      </Card>
+
+      <Card spotlight={false}>
+        <KindHeader icon={<Truck className="h-[18px] w-[18px]" />} title="Disponibilidade e logística" hint="Quanto existe, quando sai e como escoa." />
+        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label="Quantidade disponível">
+            <Input value={p.quantity} onChange={(e) => p.setQuantity(e.target.value)} placeholder="Ex: 12.000" />
+          </Field>
+          <Field label="Unidade">
+            <Select value={p.qtyUnit} onChange={(e) => p.setQtyUnit(e.target.value as QuantityUnit)}>
+              {quantityUnitList.map((u) => <option key={u} value={u}>{quantityUnitLabel[u]}</option>)}
+            </Select>
+          </Field>
+          <Field label="Disponibilidade">
+            <Select value={p.availability} onChange={(e) => p.setAvailability(e.target.value as OreAvailability)}>
+              {oreAvailabilityList.map((a) => <option key={a} value={a}>{oreAvailabilityLabel[a]}</option>)}
+            </Select>
+          </Field>
+          <Field label="Perfil de oferta">
+            <Select value={p.offerProfile} onChange={(e) => p.setOfferProfile(e.target.value as OreOfferProfile)}>
+              {oreOfferProfileList.map((o) => <option key={o} value={o}>{oreOfferProfileLabel[o]}</option>)}
+            </Select>
+          </Field>
+        </div>
+        <div className="mt-4">
+          <Field label="Localização">
+            <IconInput icon={<MapPin className="h-[18px] w-[18px]" />} value={p.location} onChange={p.setLocation} placeholder="Ex: Araxá, MG" />
+          </Field>
+        </div>
+        <div className="mt-4">
+          <span className="mb-2 block text-[0.78rem] font-medium text-muted">Infraestrutura disponível</span>
+          <div className="flex flex-wrap gap-2">
+            {oreInfrastructureList.map((i) => (
+              <CheckChip key={i} label={oreInfrastructureLabel[i]} active={p.infra.includes(i)} onClick={() => p.toggleInfra(i)} />
+            ))}
+          </div>
+        </div>
+      </Card>
+
+      <Card spotlight={false}>
+        <KindHeader icon={<FlaskConical className="h-[18px] w-[18px]" />} title="Composição conhecida" hint="Teor por elemento — é o que o comprador olha primeiro." />
+        <div className="mt-3">
+          <span className="mb-2 block text-[0.78rem] font-medium text-muted">Você possui análise química?</span>
+          <div className="flex gap-2">
+            <CheckChip label="Sim" active={p.hasAnalysis} onClick={() => p.setHasAnalysis(true)} />
+            <CheckChip label="Não" active={!p.hasAnalysis} onClick={() => p.setHasAnalysis(false)} />
+          </div>
+        </div>
+        {p.hasAnalysis && (
+          <div className="mt-4">
+            <EntryTable
+              rows={p.analysis}
+              onChange={p.setAnalysis}
+              labelPlaceholder="Ex: Nd"
+              addLabel="Adicionar elemento"
+            />
+          </div>
+        )}
+      </Card>
+
+      <Card spotlight={false}>
+        <KindHeader icon={<ScrollText className="h-[18px] w-[18px]" />} title="Informações técnicas" hint="Marque tudo o que você já tem em mãos e anexe os documentos." />
+        <div className="mt-3 flex flex-wrap gap-2">
+          {oreTechnicalInfoOptions.map((o) => (
+            <CheckChip key={o} label={o} active={p.techInfo.includes(o)} onClick={() => p.toggleTechInfo(o)} />
+          ))}
+        </div>
+
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+          <Select value={docType} onChange={(e) => setDocType(e.target.value)} className="sm:max-w-[240px]">
+            {oreDocumentTypes.map((d) => <option key={d} value={d}>{d}</option>)}
+          </Select>
+          <button type="button" onClick={() => docRef.current?.click()} className={cn(buttonCls("ghost", "md"), "justify-center")}>
+            <UploadCloud className="h-4 w-4" /> Adicionar documento
+          </button>
+          <input ref={docRef} type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,image/*" className="hidden" onChange={onPickDocs} />
+        </div>
+
+        {p.docs.length > 0 && (
+          <div className="mt-3 space-y-1.5">
+            {p.docs.map((d) => (
+              <div key={d.id} className="flex items-center gap-2.5 rounded-xl border border-line-2 bg-surface-2 px-3 py-2">
+                <FileText className="h-4 w-4 shrink-0 text-lime-soft" />
+                <span className="min-w-0 flex-1 truncate text-[0.8rem] text-text">{d.name}</span>
+                <span className="shrink-0 rounded-lg bg-surface-3 px-2 py-0.5 text-[0.7rem] text-muted">{d.type}</span>
+                <button type="button" onClick={() => p.setDocs(p.docs.filter((x) => x.id !== d.id))} className="text-dim hover:text-rose-300" aria-label="Remover documento">
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <Card spotlight={false}>
+        <KindHeader icon={<Tag className="h-[18px] w-[18px]" />} title="Expectativa comercial" hint="Se já existe um preço, ele acelera a conversa." />
+        <div className="mt-3">
+          <span className="mb-2 block text-[0.78rem] font-medium text-muted">Preço disponível?</span>
+          <div className="flex flex-wrap gap-2">
+            {priceAvailabilityList.map((v) => (
+              <CheckChip key={v} label={priceAvailabilityLabel[v]} active={p.priceAvail === v} onClick={() => p.setPriceAvail(v)} />
+            ))}
+          </div>
+        </div>
+        {p.priceAvail === "sim" && (
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Preço">
+              <Input value={p.price} onChange={(e) => p.setPrice(e.target.value)} placeholder="Ex: 1.850" />
+            </Field>
+            <Field label="Unidade">
+              <Select value={p.priceUnit} onChange={(e) => p.setPriceUnit(e.target.value)}>
+                {priceUnits.map((u) => <option key={u} value={u}>{u}</option>)}
+              </Select>
+            </Field>
+          </div>
+        )}
+      </Card>
+    </>
+  );
+}
+
+/* ---------- peças compartilhadas entre os três tipos ---------- */
+
+function KindHeader({ icon, title, hint }: { icon: React.ReactNode; title: string; hint?: string }) {
+  return (
+    <div className="mb-1 flex items-center gap-2.5">
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-lime/10 text-lime-soft">{icon}</span>
+      <SectionTitle title={title} hint={hint} />
+    </div>
+  );
+}
+
+/** Chip de marcar/desmarcar — usado nas listas de múltipla escolha e nos sim/não. */
+function CheckChip({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-pill border px-3 py-1.5 text-[0.78rem] transition-colors",
+        active
+          ? "border-lime/45 bg-lime/10 text-lime-soft"
+          : "border-line-2 bg-surface-2 text-muted hover:text-text",
+      )}
+    >
+      {active && <Check className="h-3.5 w-3.5" />}
+      {label}
+    </button>
+  );
+}
+
+/**
+ * Tabela elemento / teor / unidade — a mesma estrutura serve pra caracterização de resíduo
+ * e pra análise química de minério, então vive num componente só.
+ */
+function EntryTable({
+  rows,
+  onChange,
+  labelPlaceholder,
+  addLabel,
+}: {
+  rows: CompositionEntry[];
+  onChange: (rows: CompositionEntry[]) => void;
+  labelPlaceholder: string;
+  addLabel: string;
+}) {
+  const units = ["%", "ppm", "g/t", "mg/kg"];
+  return (
+    <div>
+      <div className="hidden gap-2 px-1 pb-1.5 text-[0.7rem] uppercase tracking-wide text-dim sm:grid sm:grid-cols-[1fr_1fr_120px_36px]">
+        <span>Elemento / componente</span>
+        <span>Teor</span>
+        <span>Unidade</span>
+        <span />
+      </div>
+      <div className="space-y-2">
+        {rows.map((r, i) => (
+          <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_120px_36px]">
+            <Input value={r.label} onChange={(e) => onChange(rows.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} placeholder={labelPlaceholder} />
+            <Input value={r.value} onChange={(e) => onChange(rows.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} placeholder="Ex: 1,2" />
+            <Select value={r.unit} onChange={(e) => onChange(rows.map((x, j) => (j === i ? { ...x, unit: e.target.value } : x)))}>
+              {units.map((u) => <option key={u} value={u}>{u}</option>)}
+            </Select>
+            <button
+              type="button"
+              onClick={() => onChange(rows.length > 1 ? rows.filter((_, j) => j !== i) : [emptyEntry()])}
+              className="grid h-9 w-9 shrink-0 place-items-center justify-self-end rounded-lg text-dim hover:text-rose-300"
+              aria-label="Remover linha"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        ))}
+      </div>
+      <button type="button" onClick={() => onChange([...rows, emptyEntry(rows[rows.length - 1]?.unit ?? "%")])} className="mt-2 inline-flex items-center gap-1.5 text-[0.78rem] text-muted hover:text-lime-soft">
+        <Plus className="h-3.5 w-3.5" /> {addLabel}
+      </button>
     </div>
   );
 }
@@ -708,6 +1563,85 @@ function Stepper({ step }: { step: number }) {
         </div>
       ))}
     </div>
+  );
+}
+
+/**
+ * Recapitulação dos campos específicos do tipo escolhido, na tela de Revisão.
+ * Só mostra o que foi realmente preenchido — quem pulou o passo não vê um card vazio.
+ */
+function KindReview({ kind, details }: { kind: ProductKind; details?: AssetDetails }) {
+  const rows: { label: string; value: string }[] = [];
+
+  if (kind === "residuo" && details?.waste) {
+    const w = details.waste;
+    const qty = w.quantityUnit ? quantityUnitLabel[w.quantityUnit].replace(/ .*/, "") : "";
+    if (w.materialName) rows.push({ label: "Nomenclatura", value: w.materialName });
+    if (w.process) rows.push({ label: "Processo gerador", value: w.process });
+    if (w.segment) rows.push({ label: "Segmento", value: w.segment });
+    if (w.generatorCompany) rows.push({ label: "Empresa geradora", value: w.generatorCompany });
+    if (w.granulometry) rows.push({ label: "Granulometria", value: w.granulometry });
+    if (w.composition?.length) {
+      rows.push({ label: "Caracterização", value: w.composition.map((c) => `${c.label} ${c.value}${c.unit}`).join(" · ") });
+    }
+    if (w.grades?.length) rows.push({ label: "Variações", value: `${w.grades.length} faixa(s) de granulometria` });
+    if (w.spotQuantity) rows.push({ label: "Quantidade spot", value: `${w.spotQuantity} ${qty}` });
+    if (w.monthlyQuantity) rows.push({ label: "Geração mensal", value: `${w.monthlyQuantity} ${qty}` });
+    if (w.city || w.state) rows.push({ label: "Cidade / Estado", value: [w.city, w.state].filter(Boolean).join(" / ") });
+    if (w.bulkForm) rows.push({ label: "Forma de entrega", value: bulkFormLabel[w.bulkForm] });
+    if (w.targetPrice) rows.push({ label: "Valor pretendido", value: w.targetPrice });
+  }
+
+  if (kind === "ativo" && details?.equipment) {
+    const e = details.equipment;
+    if (e.equipmentName) rows.push({ label: "Equipamento", value: e.equipmentName });
+    if (e.nameplateUrl) rows.push({ label: "Plaqueta", value: "Foto anexada" });
+    if (e.technicalSpecs) rows.push({ label: "Características", value: e.technicalSpecs });
+    if (e.currentLocation) rows.push({ label: "Local do equipamento", value: e.currentLocation });
+    if (e.dimensions) rows.push({ label: "Dimensões", value: e.dimensions });
+    if (e.weight) rows.push({ label: "Peso", value: e.weight });
+    if (e.usedInProcess) rows.push({ label: "Processo de uso", value: e.usedInProcess });
+    if (e.usedByCompany) rows.push({ label: "Empresa de uso", value: e.usedByCompany });
+  }
+
+  if (kind === "minerio" && details?.ore) {
+    const o = details.ore;
+    const qty = o.quantityUnit ? quantityUnitLabel[o.quantityUnit].replace(/ .*/, "") : "";
+    rows.push({ label: "Tipo de minério", value: o.oreType === "Outros" ? o.oreTypeOther || "Outros" : o.oreType ?? "—" });
+    if (o.condition) rows.push({ label: "Condição", value: oreConditionLabel[o.condition] });
+    if (o.origin) rows.push({ label: "Origem", value: oreOriginLabel[o.origin] });
+    if (o.quantity) rows.push({ label: "Quantidade", value: `${o.quantity} ${qty}` });
+    if (o.availability) rows.push({ label: "Disponibilidade", value: oreAvailabilityLabel[o.availability] });
+    if (o.offerProfile) rows.push({ label: "Perfil de oferta", value: oreOfferProfileLabel[o.offerProfile] });
+    if (o.location) rows.push({ label: "Localização", value: o.location });
+    if (o.infrastructure?.length) {
+      rows.push({ label: "Infraestrutura", value: o.infrastructure.map((i) => oreInfrastructureLabel[i]).join(", ") });
+    }
+    rows.push({ label: "Análise química", value: o.hasChemicalAnalysis ? "Sim" : "Não" });
+    if (o.analysis?.length) {
+      rows.push({ label: "Teores", value: o.analysis.map((c) => `${c.label} ${c.value}${c.unit}`).join(" · ") });
+    }
+    if (o.technicalInfo?.length) rows.push({ label: "Informações técnicas", value: o.technicalInfo.join(", ") });
+    if (o.documents?.length) rows.push({ label: "Documentos", value: `${o.documents.length} anexo(s)` });
+    if (o.priceAvailability) {
+      rows.push({
+        label: "Preço",
+        value: o.priceAvailability === "sim" ? `${o.price ?? "—"} ${o.priceUnit ?? ""}`.trim() : priceAvailabilityLabel[o.priceAvailability],
+      });
+    }
+  }
+
+  if (!rows.length) return null;
+
+  return (
+    <Card spotlight={false}>
+      <SectionTitle title={`Detalhes — ${productKindMeta[kind].label}`} />
+      <div className="space-y-1.5 text-[0.84rem]">
+        {rows.map((r) => (
+          <ReviewRow key={r.label} label={r.label} value={r.value} />
+        ))}
+      </div>
+    </Card>
   );
 }
 

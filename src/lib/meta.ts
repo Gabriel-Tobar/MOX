@@ -1,4 +1,19 @@
-import type { LeadStage, MarketCategory, MaterialFamily, Plan, ToolKey } from "@/lib/types";
+import type {
+  BulkForm,
+  LeadStage,
+  MarketCategory,
+  MaterialFamily,
+  OreAvailability,
+  OreCondition,
+  OreInfrastructure,
+  OreOfferProfile,
+  OreOrigin,
+  Plan,
+  PriceAvailability,
+  ProductKind,
+  QuantityUnit,
+  ToolKey,
+} from "@/lib/types";
 import type { DictKey } from "@/lib/i18n/dictionaries";
 
 /** Rótulo de cada plano comercial. */
@@ -197,3 +212,193 @@ export const familyList: MaterialFamily[] = [
   "planta",
   "cabos",
 ];
+
+
+/* ============================================================
+   Tipo de produto — listas do formulário de cadastro
+   ============================================================ */
+
+/**
+ * Os três tipos de produto do MOX. A escolha aqui é a primeira coisa do cadastro:
+ * é ela que decide quais campos aparecem depois.
+ */
+export const productKindMeta: Record<
+  ProductKind,
+  { label: string; description: string; icon: string; accent: string }
+> = {
+  ativo: {
+    label: "Ativo",
+    description: "Equipamento ou máquina industrial — com plaqueta, dimensões e histórico de uso.",
+    icon: "Cog",
+    accent: "#B79CF0",
+  },
+  residuo: {
+    label: "Resíduo",
+    description: "Material gerado por processo industrial — com caracterização e geração mensal.",
+    icon: "Recycle",
+    accent: "#66E0A3",
+  },
+  minerio: {
+    label: "Minério",
+    description: "Minério, concentrado ou rejeito — com teores, origem e infraestrutura logística.",
+    icon: "Mountain",
+    accent: "#E8A76B",
+  },
+};
+
+export const productKindList: ProductKind[] = ["ativo", "residuo", "minerio"];
+
+/** Cadastro antigo (sem tipo) é equipamento — era o único que existia antes da separação. */
+export function productKindOf(o: { kind?: ProductKind }): ProductKind {
+  return o.kind ?? "ativo";
+}
+
+/** Unidades de quantidade aceitas — minério também mede em volume. */
+export const quantityUnitLabel: Record<QuantityUnit, string> = {
+  t: "Toneladas (t)",
+  kg: "Quilos (kg)",
+  m3: "Metros cúbicos (m³)",
+};
+
+export const quantityUnitList: QuantityUnit[] = ["t", "kg", "m3"];
+
+/** Como o resíduo é entregue. */
+export const bulkFormLabel: Record<BulkForm, string> = {
+  granel: "A granel",
+  bags: "Big bags",
+  outro: "Outro",
+};
+
+export const bulkFormList: BulkForm[] = ["granel", "bags", "outro"];
+
+/** Segmentos industriais mais comuns na geração de resíduo — a lista é sugestão, não trava. */
+export const industrySegments = [
+  "Siderurgia",
+  "Metalurgia",
+  "Mineração",
+  "Cimento",
+  "Química e petroquímica",
+  "Papel e celulose",
+  "Alimentos e bebidas",
+  "Automotiva",
+  "Energia",
+  "Eletroeletrônica",
+  "Construção civil",
+  "Saneamento",
+  "Outro",
+];
+
+/** Tipos de minério do menu suspenso (na ordem pedida pela operação). */
+export const oreTypes = [
+  "Terras raras",
+  "Lítio",
+  "Nióbio",
+  "Grafita",
+  "Níquel",
+  "Cobre",
+  "Cobalto",
+  "Manganês",
+  "Fosfato",
+  "Titânio",
+  "Tungstênio",
+  "Outros",
+];
+
+export const oreConditionLabel: Record<OreCondition, string> = {
+  beneficiado: "Minério beneficiado",
+  concentrado: "Concentrado",
+  rejeito: "Rejeito",
+  "rejeito-beneficiamento": "Rejeito de beneficiamento",
+  stockpile: "Stockpile",
+  intermediario: "Produto intermediário",
+  outro: "Outro",
+};
+
+export const oreConditionList: OreCondition[] = [
+  "beneficiado",
+  "concentrado",
+  "rejeito",
+  "rejeito-beneficiamento",
+  "stockpile",
+  "intermediario",
+  "outro",
+];
+
+export const oreOriginLabel: Record<OreOrigin, string> = {
+  "mina-operacao": "Mina em operação",
+  projeto: "Projeto mineral",
+  estoque: "Estoque",
+  rejeito: "Rejeito",
+  subproduto: "Subproduto",
+  outra: "Outra",
+};
+
+export const oreOriginList: OreOrigin[] = ["mina-operacao", "projeto", "estoque", "rejeito", "subproduto", "outra"];
+
+export const oreAvailabilityLabel: Record<OreAvailability, string> = {
+  imediata: "Imediata",
+  semanas: "Em semanas",
+  meses: "Em meses",
+  recorrente: "Recorrente",
+};
+
+export const oreAvailabilityList: OreAvailability[] = ["imediata", "semanas", "meses", "recorrente"];
+
+export const oreOfferProfileLabel: Record<OreOfferProfile, string> = {
+  "lote-unico": "Lote único",
+  mensal: "Mensal",
+  anual: "Anual",
+  "sob-consulta": "Sob consulta",
+};
+
+export const oreOfferProfileList: OreOfferProfile[] = ["lote-unico", "mensal", "anual", "sob-consulta"];
+
+export const oreInfrastructureLabel: Record<OreInfrastructure, string> = {
+  rodoviaria: "Rodoviária",
+  ferroviaria: "Ferroviária",
+  portuaria: "Portuária",
+  nenhuma: "Nenhuma",
+  outra: "Outra",
+};
+
+export const oreInfrastructureList: OreInfrastructure[] = [
+  "rodoviaria",
+  "ferroviaria",
+  "portuaria",
+  "nenhuma",
+  "outra",
+];
+
+/** Checklist "quais informações técnicas você possui?" (minério). */
+export const oreTechnicalInfoOptions = [
+  "Análise química",
+  "Mineralogia",
+  "Granulometria",
+  "Umidade",
+  "Densidade",
+  "Análise de elementos traço",
+  "Testes metalúrgicos",
+  "Recuperação metalúrgica",
+  "Outros",
+];
+
+/** Tipos de documento técnico que o vendedor de minério pode anexar. */
+export const oreDocumentTypes = [
+  "Laudo laboratorial",
+  "Certificado de análise",
+  "Relatório geológico",
+  "Teste metalúrgico",
+  "Ficha técnica",
+  "Outro",
+];
+
+export const priceAvailabilityLabel: Record<PriceAvailability, string> = {
+  sim: "Sim",
+  nao: "Não",
+  "sob-consulta": "Sob consulta",
+};
+
+export const priceAvailabilityList: PriceAvailability[] = ["sim", "nao", "sob-consulta"];
+
+/** Unidades de preço usadas nas ofertas de minério. */
+export const priceUnits = ["US$/t", "R$/t", "US$/kg", "R$/kg", "US$/lb", "US$/dmt"];

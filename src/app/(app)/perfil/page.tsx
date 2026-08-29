@@ -69,10 +69,15 @@ export default function ProfilePage() {
   const ratingAvg = user.ratingAvg ?? 0;
   const ratingCount = user.ratingCount ?? 0;
 
-  function save(e: React.FormEvent) {
+  async function save(e: React.FormEvent) {
     e.preventDefault();
-    updateProfile({ name, position, company, country, phone, bio, visibility });
-    toast(t("profile.saved"), "success");
+    try {
+      await updateProfile({ name, position, company, country, phone, bio, visibility });
+      toast(t("profile.saved"), "success");
+    } catch (err) {
+      // O perfil grava no banco: se não gravou, dizer "salvo" seria mentira.
+      toast(err instanceof Error ? err.message : t("login.err.generic"), "error");
+    }
   }
 
   function onPickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
@@ -82,16 +87,24 @@ export default function ProfilePage() {
     if (!file.type.startsWith("image/")) return toast(t("login.err.generic"), "error");
     if (file.size > 4 * 1024 * 1024) return toast(t("login.err.generic"), "error");
     const reader = new FileReader();
-    reader.onload = () => {
-      updateProfile({ avatarUrl: String(reader.result) });
-      toast(t("profile.saved"), "success");
+    reader.onload = async () => {
+      try {
+        await updateProfile({ avatarUrl: String(reader.result) });
+        toast(t("profile.saved"), "success");
+      } catch (err) {
+        toast(err instanceof Error ? err.message : t("login.err.generic"), "error");
+      }
     };
     reader.readAsDataURL(file);
   }
 
-  function removePhoto() {
-    updateProfile({ avatarUrl: undefined });
-    toast(t("profile.photo.remove"), "info");
+  async function removePhoto() {
+    try {
+      await updateProfile({ avatarUrl: undefined });
+      toast(t("profile.photo.remove"), "info");
+    } catch (err) {
+      toast(err instanceof Error ? err.message : t("login.err.generic"), "error");
+    }
   }
 
   return (

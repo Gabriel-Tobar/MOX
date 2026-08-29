@@ -27,7 +27,34 @@ Se no futuro você quiser tirar o Supabase e usar só o Postgres do Railway, dá
    - **Project URL**
    - **anon public key**
 
-### 2. Ligar login com Google
+### 2. Código de confirmação por e-mail (obrigatório)
+
+Ao criar a conta, o app pede um **código de 6 dígitos** enviado por e-mail (tela "Confirme seu e-mail").
+Por padrão o Supabase manda um **link** de confirmação em vez de um código — sem o ajuste abaixo,
+o e-mail chega com um link e a pessoa não tem código nenhum pra digitar.
+
+1. No painel do Supabase: **Authentication → Providers → Email** → mantenha **Confirm email** ligado.
+   (Se você desligar, o app pula a tela de código e entra direto — também funciona.)
+2. Em **Authentication → Emails → Templates → Confirm signup**, troque o corpo do e-mail para usar
+   o token em vez da URL. O mínimo é:
+
+   ```html
+   <h2>Confirme seu cadastro na MOX</h2>
+   <p>Seu código de confirmação é:</p>
+   <p style="font-size:28px;letter-spacing:6px;font-weight:700">{{ .Token }}</p>
+   <p>Ele expira em 1 hora.</p>
+   ```
+
+   O que importa é usar `{{ .Token }}` (o código de 6 dígitos). `{{ .ConfirmationURL }}` continua
+   funcionando se você quiser oferecer as duas formas, mas o app só lê o código.
+3. Em **Authentication → Rate Limits**, confira o limite de e-mails. O SMTP nativo do Supabase é
+   limitado (poucos e-mails por hora) e serve só pra teste — pra produção, configure um SMTP próprio
+   em **Project Settings → Authentication → SMTP Settings**.
+
+> Sem Supabase configurado (modo demo), nenhum e-mail é enviado: a tela de código aparece do mesmo
+> jeito e qualquer código de 6 dígitos confirma a conta.
+
+### 3. Ligar login com Google
 
 1. No [Google Cloud Console](https://console.cloud.google.com/), crie (ou reuse) um projeto → **APIs & Services → Credentials → Create Credentials → OAuth client ID**.
 2. Tipo de aplicação: **Web application**.
@@ -38,7 +65,7 @@ Se no futuro você quiser tirar o Supabase e usar só o Postgres do Railway, dá
 
 Login por e-mail/senha já funciona sem nenhum passo extra (é o padrão do Supabase Auth).
 
-### 3. Publicar o app no Railway
+### 4. Publicar o app no Railway
 
 1. No [Railway](https://railway.app), **New Project → Deploy from GitHub repo** e selecione este repositório.
 2. Railway detecta o Next.js automaticamente (build `npm run build`, start `npm start`).
@@ -50,11 +77,11 @@ Login por e-mail/senha já funciona sem nenhum passo extra (é o padrão do Supa
 4. Deploy. Assim que subir, o app já sai do modo demo automaticamente — essas duas variáveis são o único gatilho (ver `src/lib/supabase/client.ts`).
 5. Volte no Supabase → **Authentication → URL Configuration** e confirme que a Site URL bate com o domínio que o Railway gerou (ou seu domínio próprio, se você apontar um).
 
-### 4. Primeiro acesso como ADM
+### 5. Primeiro acesso como ADM
 
 O e-mail de administrador é fixo no código (`ADMIN_EMAILS` em `src/lib/auth/index.tsx`, hoje `admin@elementos.com` / `adm@elementos.com`). Cadastre-se com um desses e-mails para cair direto como ADM, ou me peça para trocar por um e-mail real seu antes do deploy final.
 
-### 5. Subir o código para o GitHub
+### 6. Subir o código para o GitHub
 
 1. Crie um repositório vazio (sem README/licença) em [github.com/new](https://github.com/new).
 2. No terminal, dentro da pasta do projeto:
@@ -65,7 +92,7 @@ O e-mail de administrador é fixo no código (`ADMIN_EMAILS` em `src/lib/auth/in
    ```
 3. No Railway, use **Deploy from GitHub repo** apontando pra esse repositório (passo 3 acima já cobre o resto).
 
-### 6. Integrações futuras — WhatsApp e IA (OpenAI)
+### 7. Integrações futuras — WhatsApp e IA (OpenAI)
 
 O app já está preparado no modelo de dados pra essas duas frentes, mas nenhuma das duas está ligada ainda (é código futuro, não algo que já roda):
 

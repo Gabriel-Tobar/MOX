@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import type { Role, UserProfile, ProfileVisibility } from "@/lib/types";
@@ -18,7 +19,7 @@ const SESSION_KEY = "elementos.session";
 const ADMIN_EMAILS = ["tobar.s.gabriell@gmail.com"];
 
 export class AuthError extends Error {
-  code: "email" | "password" | "name" | "credentials" | "generic";
+  code: "email" | "password" | "name" | "credentials" | "code" | "generic";
   constructor(code: AuthError["code"], message?: string) {
     super(message ?? code);
     this.code = code;
@@ -38,7 +39,10 @@ function rowToProfile(row: Record<string, any>): UserProfile {
     avatarUrl: row.avatar_url ?? undefined,
     role: row.role,
     enabledRoles: row.enabled_roles?.length ? row.enabled_roles : [row.role],
+    companyId: row.company_id ?? undefined,
     company: row.company ?? undefined,
+    interest: row.interest ?? undefined,
+    onboarded: Boolean(row.onboarded),
     position: row.position ?? undefined,
     country: row.country ?? undefined,
     phone: row.phone ?? undefined,
@@ -60,6 +64,9 @@ function profileToRow(patch: Partial<UserProfile>): Record<string, unknown> {
   if (patch.role !== undefined) row.role = patch.role;
   if (patch.enabledRoles !== undefined) row.enabled_roles = patch.enabledRoles;
   if (patch.company !== undefined) row.company = patch.company;
+  if (patch.companyId !== undefined) row.company_id = patch.companyId;
+  if (patch.interest !== undefined) row.interest = patch.interest;
+  if (patch.onboarded !== undefined) row.onboarded = patch.onboarded;
   if (patch.position !== undefined) row.position = patch.position;
   if (patch.country !== undefined) row.country = patch.country;
   if (patch.phone !== undefined) row.phone = patch.phone;
@@ -69,6 +76,16 @@ function profileToRow(patch: Partial<UserProfile>): Record<string, unknown> {
   if (patch.ratingAvg !== undefined) row.rating_avg = patch.ratingAvg;
   if (patch.ratingCount !== undefined) row.rating_count = patch.ratingCount;
   return row;
+}
+
+/** Perfil guardado no navegador (modo demo) — null se não houver ou estiver corrompido. */
+function readSavedProfile(): UserProfile | null {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    return raw ? (JSON.parse(raw) as UserProfile) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Modo demo (sem Supabase): fabrica um perfil só em memória/localStorage. */
@@ -111,6 +128,26 @@ function makeUser(opts: {
   };
 }
 
+/**
+ * Dados do cadastro que ficam guardados enquanto a pessoa digita o código do e-mail —
+ * o perfil só é completado depois que o código confirma a conta.
+ */
+export interface PendingSignup {
+  name: string;
+  email: string;
+  role: Role;
+  company?: string;
+  phone?: string;
+}
+
+/**
+ * Resultado de `signUp`: ou a conta já entrou direto (modo demo / confirmação desligada),
+ * ou o Supabase mandou um código de 6 dígitos por e-mail e estamos esperando ele.
+ */
+export type SignUpResult =
+  | { status: "signed-in"; profile: UserProfile }
+  | { status: "needs-code"; email: string };
+
 interface AuthCtx {
   user: UserProfile | null;
   loading: boolean;
@@ -123,11 +160,19 @@ interface AuthCtx {
     role: Role;
     company?: string;
     phone?: string;
-  }) => Promise<UserProfile>;
+  }) => Promise<SignUpResult>;
+  /**
+   * Confirma o cadastro com o código de 6 dígitos que chegou por e-mail e completa o
+   * perfil com o que foi digitado no formulário. Só então a conta existe de verdade.
+   */
+  verifyEmailCode: (code: string, pending: PendingSignup) => Promise<UserProfile>;
+  /** Manda outro código pro mesmo e-mail (quando o primeiro não chegou ou expirou). */
+  resendEmailCode: (email: string) => Promise<void>;
   signInWithGoogle: (role: Role) => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
-  updateProfile: (patch: Partial<UserProfile>) => void;
+  /** Salva o patch no perfil (local + banco). Resolve só depois que o banco confirmou. */
+  updateProfile: (patch: Partial<UserProfile>) => Promise<void>;
   switchRole: (role: Role) => void;
   /** Simula uma avaliação recebida no perfil (demo: soma à média pública). */
   rateProfile: (stars: number) => void;
@@ -146,6 +191,9 @@ const Ctx = createContext<AuthCtx | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  /** Espelho do usuário atual pra callbacks assíncronos lerem sem virar dependência. */
+  const userRef = useRef<UserProfile | null>(null);
+  userRef.current = user;
 
   const persistLocal = useCallback((u: UserProfile | null) => {
     setUser(u);
@@ -223,12 +271,51 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         persistLocal(profile);
         return profile;
       }
-      // Demo: cria/retoma perfil local.
-      const u = makeUser({ email, role });
+      // Demo: retoma o perfil que já está salvo neste navegador, se for a mesma conta —
+      // fabricar um novo a cada login zeraria o onboarding e ele voltaria toda vez.
+      const saved = readSavedProfile();
+      const u =
+        saved && saved.email.toLowerCase() === email.trim().toLowerCase()
+          ? saved
+          : makeUser({ email, role });
       persistLocal(u);
       return u;
     },
     [loadProfile, persistLocal],
+  );
+
+  /**
+   * Grava no perfil recém-criado o que a pessoa preencheu no formulário de cadastro.
+   * Roda depois que existe sessão — seja porque a confirmação por e-mail está desligada,
+   * seja porque o código de 6 dígitos acabou de validar a conta.
+   */
+  const completeSignupProfile = useCallback(
+    async (sb: SupabaseClient, userId: string, data: PendingSignup) => {
+      const isAdmin = ADMIN_EMAILS.includes(data.email.toLowerCase());
+      const enabledRoles: Role[] = isAdmin
+        ? ["admin", "buyer", "seller"]
+        : data.role === "seller"
+          ? ["buyer", "seller"]
+          : ["buyer"];
+      const patch: Partial<UserProfile> = {
+        name: data.name.trim(),
+        role: isAdmin ? "admin" : data.role,
+        enabledRoles,
+        company: data.company?.trim() || undefined,
+        phone: data.phone?.trim() || undefined,
+      };
+      const { data: updated, error } = await sb
+        .from("profiles")
+        .update(profileToRow(patch))
+        .eq("id", userId)
+        .select()
+        .single();
+      if (error || !updated) throw new AuthError("generic", error?.message);
+      const profile = rowToProfile(updated);
+      persistLocal(profile);
+      return profile;
+    },
+    [persistLocal],
   );
 
   const signUp = useCallback<AuthCtx["signUp"]>(
@@ -241,36 +328,53 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (sb) {
         const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name: name.trim() } } });
         if (error) throw new AuthError("generic", error.message);
-        if (!data.user || !data.session) {
-          // Confirmação de e-mail habilitada no projeto — sem sessão ainda pra completar o perfil.
-          throw new AuthError("generic", "Cadastro criado! Confira seu e-mail pra confirmar a conta antes de entrar.");
+        if (!data.user) throw new AuthError("generic", "Não foi possível criar a conta.");
+        if (!data.session) {
+          // Confirmação de e-mail ligada: o Supabase acabou de mandar o código de 6 dígitos.
+          // Quem chamou abre a tela de código e volta aqui via `verifyEmailCode`.
+          return { status: "needs-code", email: email.trim().toLowerCase() };
         }
-        const isAdmin = ADMIN_EMAILS.includes(email.toLowerCase());
-        const enabledRoles: Role[] = isAdmin ? ["admin", "buyer", "seller"] : role === "seller" ? ["buyer", "seller"] : ["buyer"];
-        const patch: Partial<UserProfile> = {
-          name: name.trim(),
-          role: isAdmin ? "admin" : role,
-          enabledRoles,
-          company: company?.trim() || undefined,
-          phone: phone?.trim() || undefined,
-        };
-        const { data: updated, error: updErr } = await sb
-          .from("profiles")
-          .update(profileToRow(patch))
-          .eq("id", data.user.id)
-          .select()
-          .single();
-        if (updErr || !updated) throw new AuthError("generic", updErr?.message);
-        const profile = rowToProfile(updated);
-        persistLocal(profile);
-        return profile;
+        const profile = await completeSignupProfile(sb, data.user.id, { name, email, role, company, phone });
+        return { status: "signed-in", profile };
       }
-      const u = makeUser({ name, email, role, company, phone });
+      // Demo: sem servidor pra mandar e-mail, o código é simulado na própria tela de cadastro.
+      return { status: "needs-code", email: email.trim().toLowerCase() };
+    },
+    [completeSignupProfile],
+  );
+
+  const verifyEmailCode = useCallback<AuthCtx["verifyEmailCode"]>(
+    async (code, pending) => {
+      const token = code.replace(/D/g, "");
+      if (token.length !== 6) throw new AuthError("code", "Digite os 6 dígitos do código.");
+
+      const sb = getSupabase();
+      if (sb) {
+        const { data, error } = await sb.auth.verifyOtp({
+          email: pending.email,
+          token,
+          type: "signup",
+        });
+        if (error || !data.user) throw new AuthError("code", error?.message ?? "Código inválido ou expirado.");
+        return completeSignupProfile(sb, data.user.id, pending);
+      }
+      // Demo: qualquer código de 6 dígitos passa — não há e-mail de verdade pra conferir.
+      const u = makeUser(pending);
       persistLocal(u);
       return u;
     },
-    [persistLocal],
+    [completeSignupProfile, persistLocal],
   );
+
+  const resendEmailCode = useCallback<AuthCtx["resendEmailCode"]>(async (email) => {
+    const sb = getSupabase();
+    if (!sb) {
+      await new Promise((r) => setTimeout(r, 600));
+      return;
+    }
+    const { error } = await sb.auth.resend({ type: "signup", email: email.trim().toLowerCase() });
+    if (error) throw new AuthError("generic", error.message);
+  }, []);
 
   const signInWithGoogle = useCallback<AuthCtx["signInWithGoogle"]>(
     async (role) => {
@@ -314,15 +418,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [persistLocal]);
 
   const updateProfile = useCallback<AuthCtx["updateProfile"]>(
-    (patch) => {
+    async (patch) => {
+      const id = userRef.current?.id ?? null;
       setUser((prev) => {
         if (!prev) return prev;
         const next = { ...prev, ...patch, updatedAt: new Date().toISOString() };
         localStorage.setItem(SESSION_KEY, JSON.stringify(next));
-        const sb = getSupabase();
-        if (sb) sb.from("profiles").update(profileToRow(patch)).eq("id", prev.id).then(() => {});
         return next;
       });
+      const sb = getSupabase();
+      if (!sb || !id) return;
+      const row = profileToRow(patch);
+      if (Object.keys(row).length === 0) return;
+      // Aguarda o banco de verdade: quem chama (ex.: o onboarding) precisa saber se gravou,
+      // senão a pessoa "conclui" o formulário e ele volta no próximo login.
+      const { error } = await sb.from("profiles").update(row).eq("id", id);
+      if (error) throw new AuthError("generic", error.message);
     },
     [],
   );
@@ -414,6 +525,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       supabaseEnabled,
       signIn,
       signUp,
+      verifyEmailCode,
+      resendEmailCode,
       signInWithGoogle,
       resetPassword,
       signOut,
@@ -430,6 +543,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       loading,
       signIn,
       signUp,
+      verifyEmailCode,
+      resendEmailCode,
       signInWithGoogle,
       resetPassword,
       signOut,

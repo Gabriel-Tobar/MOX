@@ -70,6 +70,159 @@ export interface PipelineStage {
   order: number;
 }
 
+/* ============================================================
+   Tipo de produto — o que está sendo cadastrado
+   ============================================================ */
+
+/**
+ * O que a pessoa está anunciando. Cada tipo abre um conjunto próprio de campos
+ * no cadastro (ver `AssetDetails` abaixo) — um equipamento não se descreve do
+ * mesmo jeito que um resíduo industrial ou um lote de minério.
+ */
+export type ProductKind = "ativo" | "residuo" | "minerio";
+
+/** Como o material é entregue/transportado (resíduo). */
+export type BulkForm = "granel" | "bags" | "outro";
+
+/** Unidade de medida de quantidade — minério aceita volume, além de massa. */
+export type QuantityUnit = "t" | "kg" | "m3";
+
+/** Linha de caracterização química/elementar: elemento, teor e unidade. */
+export interface CompositionEntry {
+  /** Elemento ou componente — ex: "Nd", "SiO₂". */
+  label: string;
+  /** Teor informado — texto livre pra aceitar "1,2" e "<0,01". */
+  value: string;
+  /** Unidade do teor — ex: "%", "ppm", "g/t". */
+  unit: string;
+}
+
+/**
+ * Uma variação do mesmo resíduo: a mesma nomenclatura pode sair da planta em
+ * granulometrias diferentes, e cada faixa tem peso/concentração próprios.
+ */
+export interface WasteGrade {
+  id: string;
+  /** Faixa granulométrica — ex: "0-5 mm". */
+  granulometry: string;
+  /** Concentração/teor característico dessa faixa. */
+  concentration: string;
+  /** Peso específico ou massa associada à faixa. */
+  weight: string;
+}
+
+/** Condição do material mineral ofertado. */
+export type OreCondition =
+  | "beneficiado"
+  | "concentrado"
+  | "rejeito"
+  | "rejeito-beneficiamento"
+  | "stockpile"
+  | "intermediario"
+  | "outro";
+
+/** De onde o minério vem. */
+export type OreOrigin = "mina-operacao" | "projeto" | "estoque" | "rejeito" | "subproduto" | "outra";
+
+/** Em quanto tempo o material pode ser entregue. */
+export type OreAvailability = "imediata" | "semanas" | "meses" | "recorrente";
+
+/** Como a oferta se repete no tempo. */
+export type OreOfferProfile = "lote-unico" | "mensal" | "anual" | "sob-consulta";
+
+/** Modal logístico disponível na origem. */
+export type OreInfrastructure = "rodoviaria" | "ferroviaria" | "portuaria" | "nenhuma" | "outra";
+
+/** Se existe preço definido para a oferta. */
+export type PriceAvailability = "sim" | "nao" | "sob-consulta";
+
+/** Campos exclusivos de RESÍDUO industrial. */
+export interface WasteDetails {
+  /** Nomenclatura do material, como a indústria o chama. */
+  materialName?: string;
+  /** Processo industrial que gera o resíduo. */
+  process?: string;
+  /** Segmento industrial da geradora. */
+  segment?: string;
+  /** Empresa geradora do resíduo. */
+  generatorCompany?: string;
+  /** Caracterização: elementos presentes e seus teores. */
+  composition?: CompositionEntry[];
+  /** Granulometria geral do material (texto livre). */
+  granulometry?: string;
+  /** Variações do mesmo resíduo por granulometria/concentração/peso. */
+  grades?: WasteGrade[];
+  /** Quantidade pontual disponível agora. */
+  spotQuantity?: string;
+  /** Quantidade gerada por mês (recorrente). */
+  monthlyQuantity?: string;
+  /** Unidade das quantidades acima. */
+  quantityUnit?: QuantityUnit;
+  city?: string;
+  state?: string;
+  /** Valor pretendido pelo material. */
+  targetPrice?: string;
+  /** A granel, em bags ou outro formato. */
+  bulkForm?: BulkForm;
+}
+
+/** Campos exclusivos de ATIVO/equipamento. */
+export interface EquipmentDetails {
+  /** Nome do equipamento. */
+  equipmentName?: string;
+  /** Foto da plaqueta de identificação (base64, modo demo) — base pra leitura por IA depois. */
+  nameplateUrl?: string;
+  /** Características técnicas em texto livre. */
+  technicalSpecs?: string;
+  /** Onde o equipamento está fisicamente. */
+  currentLocation?: string;
+  /** Dimensões (C x L x A). */
+  dimensions?: string;
+  /** Peso do equipamento. */
+  weight?: string;
+  /** Processo em que era utilizado. */
+  usedInProcess?: string;
+  /** Empresa em que era utilizado. */
+  usedByCompany?: string;
+}
+
+/** Campos exclusivos de MINÉRIO. */
+export interface OreDetails {
+  /** Tipo de minério (lista fechada + "outros"). */
+  oreType?: string;
+  /** Descrição quando `oreType` é "outros". */
+  oreTypeOther?: string;
+  condition?: OreCondition;
+  origin?: OreOrigin;
+  /** Quantidade disponível. */
+  quantity?: string;
+  quantityUnit?: QuantityUnit;
+  availability?: OreAvailability;
+  offerProfile?: OreOfferProfile;
+  location?: string;
+  infrastructure?: OreInfrastructure[];
+  /** Possui análise química? */
+  hasChemicalAnalysis?: boolean;
+  /** Tabela de análise: elemento / teor / unidade. */
+  analysis?: CompositionEntry[];
+  /** Quais informações técnicas o vendedor possui (checklist). */
+  technicalInfo?: string[];
+  /** Documentos técnicos anexados, por tipo. */
+  documents?: { id: string; type: string; name: string }[];
+  /** Tem preço definido? */
+  priceAvailability?: PriceAvailability;
+  price?: string;
+  /** Unidade do preço — ex: "US$/t". */
+  priceUnit?: string;
+}
+
+/** Bloco de detalhes específicos do tipo de produto, guardado junto do ativo. */
+export interface AssetDetails {
+  waste?: WasteDetails;
+  equipment?: EquipmentDetails;
+  ore?: OreDetails;
+}
+
 export type MaterialFamily =
   | "solar"
   | "eolica"
@@ -107,6 +260,13 @@ export type AssetApproval = "pendente" | "aprovado" | "recusado";
 export interface Opportunity {
   id: string;
   title: string;
+  /**
+   * O que é isso: equipamento (ativo), resíduo industrial ou minério. Ausente = cadastro
+   * antigo, anterior à separação por tipo — tratado como "ativo".
+   */
+  kind?: ProductKind;
+  /** Campos específicos do tipo escolhido — só o bloco correspondente vem preenchido. */
+  details?: AssetDetails;
   family: MaterialFamily;
   volumeTon: number;
   location: string;
@@ -431,6 +591,8 @@ export interface AssetDraft {
   id: string;
   ownerId: string;
   title: string;
+  kind?: ProductKind;
+  details?: AssetDetails;
   family: MaterialFamily;
   company: string;
   contact: string;

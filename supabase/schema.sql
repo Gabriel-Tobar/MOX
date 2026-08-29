@@ -73,6 +73,12 @@ create table if not exists public.profiles (
   -- Status de acesso controlado pelo ADM: ativo | bloqueado | suspenso | teste | inativo.
   -- Só 'ativo' navega no sistema; os demais caem na tela de bloqueio.
   status        text not null default 'ativo',
+  -- Respondeu o mini-formulário de boas-vindas? Enquanto false, ele aparece no lugar do app.
+  onboarded     boolean not null default false,
+  -- O que a conta procura (material/ativo) — respondido no mini-formulário.
+  interest      text,
+  -- Empresa (conta) vinculada — criada no onboarding, aparece no Banco das Empresas.
+  company_id    uuid,
   -- Avaliação pública do perfil (0-5) — perfis com poucas estrelas aparecem em vermelho no app.
   rating_avg    numeric not null default 0,
   rating_count  int not null default 0,
@@ -83,6 +89,13 @@ create table if not exists public.profiles (
 -- Para bancos que já rodaram uma versão anterior deste schema (create table if not exists
 -- não adiciona colunas novas em tabela existente).
 alter table public.profiles add column if not exists status text not null default 'ativo';
+
+-- Mini-formulário pós-cadastro (empresa, interesse, idioma, foto): sem estas colunas o
+-- "já respondeu" vivia só no navegador e o formulário voltava a cada login.
+alter table public.profiles add column if not exists onboarded boolean not null default false;
+alter table public.profiles add column if not exists interest text;
+-- Empresa (conta) vinculada ao usuário — criada no onboarding e listada no Banco das Empresas.
+alter table public.profiles add column if not exists company_id uuid;
 
 drop trigger if exists trg_profiles_updated on public.profiles;
 create trigger trg_profiles_updated

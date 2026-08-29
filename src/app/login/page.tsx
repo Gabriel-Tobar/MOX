@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -15,6 +15,8 @@ import {
   ChevronLeft,
   AlertCircle,
   ShieldCheck,
+  KeyRound,
+  RotateCw,
   Boxes,
   GitBranch,
   Zap,
@@ -23,13 +25,13 @@ import { Brand } from "@/components/brand";
 import { Button, Field, Input } from "@/components/ui";
 import { GoogleIcon } from "@/components/google-icon";
 import { EntrySequence } from "@/components/entry-sequence";
-import { useAuth, AuthError } from "@/lib/auth";
+import { useAuth, AuthError, type PendingSignup } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useData } from "@/lib/store";
 import { countryDials } from "@/lib/data/countries";
 import { cn } from "@/lib/utils";
 
-type Mode = "login" | "signup" | "reset";
+type Mode = "login" | "signup" | "reset" | "code";
 
 /** Ninguém mais escolhe papel na entrada — todo cadastro nasce com o mesmo papel de base. */
 const DEFAULT_ROLE = "buyer" as const;
@@ -37,7 +39,7 @@ const DEFAULT_ROLE = "buyer" as const;
 export default function LoginPage() {
   const router = useRouter();
   const { t } = useI18n();
-  const { user, signIn, signUp, signInWithGoogle, resetPassword, updateProfile, supabaseEnabled } =
+  const { user, signIn, signUp, verifyEmailCode, resendEmailCode, signInWithGoogle, resetPassword, updateProfile, supabaseEnabled } =
     useAuth();
   const { companies, addCompany } = useData();
 
@@ -53,6 +55,11 @@ export default function LoginPage() {
   const [errors, setErrors] = useState<{ field?: string; top?: string }>({});
   const [resetSent, setResetSent] = useState(false);
   const [entry, setEntry] = useState<null | "verifying" | "success">(null);
+  /** Cadastro esperando o código do e-mail — guardado até o código confirmar a conta. */
+  const [pending, setPending] = useState<PendingSignup | null>(null);
+  const [code, setCode] = useState("");
+  const [resending, setResending] = useState(false);
+  const [codeResent, setCodeResent] = useState(false);
 
   // Já autenticado ao abrir? vai direto pro sistema (não interfere na animação).
   // Redireciona via "/" — lá o destino é decidido pelo papel (ADM cai em /inicio).
@@ -69,6 +76,8 @@ export default function LoginPage() {
       if (e.code === "name") return { field: "name", top: t("login.err.name") };
       if (e.code === "credentials")
         return { field: "password", top: t("login.err.credentials") };
+      if (e.code === "code")
+        return { field: "code", top: e.message && e.message !== e.code ? e.message : "Código inválido ou expirado." };
       // "generic" com mensagem própria (ex.: Supabase pedindo confirmação de e-mail) — mostra ela em vez do texto padrão.
       if (e.message && e.message !== e.code) return { top: e.message };
     }
@@ -80,6 +89,51 @@ export default function LoginPage() {
     setTimeout(() => setEntry("success"), 850);
     // "/" decide o destino pelo papel (ADM cai em /inicio, resto em /dashboard).
     setTimeout(() => router.replace("/"), 1550);
+  }
+
+  /** Toda conta nova nasce com uma empresa no Banco das Empresas — é o que o ADM revisa. */
+  async function registerCompanyFor(role: string) {
+    if (role === "admin") return;
+    const acc = addCompany({
+      name: company.trim() || `${name} (conta individual)`,
+      type: "ambos",
+      country: "Brasil",
+      contactName: name,
+      contactEmail: email,
+    });
+    // O vínculo é conveniência (o onboarding grava de novo logo em seguida): se falhar,
+    // não vale barrar a entrada de quem acabou de confirmar a conta.
+    await updateProfile({ companyId: acc.id }).catch(() => {});
+  }
+
+  /** Confirma o código de 6 dígitos que chegou por e-mail e finaliza o cadastro. */
+  async function onVerifyCode(e: React.FormEvent) {
+    e.preventDefault();
+    if (!pending) return;
+    setErrors({});
+    setBusy(true);
+    try {
+      const profile = await verifyEmailCode(code, pending);
+      await registerCompanyFor(profile.role);
+      runEntry();
+    } catch (err) {
+      setErrors(mapError(err));
+      setBusy(false);
+    }
+  }
+
+  async function onResendCode() {
+    if (!pending || resending) return;
+    setResending(true);
+    setErrors({});
+    try {
+      await resendEmailCode(pending.email);
+      setCodeResent(true);
+    } catch (err) {
+      setErrors(mapError(err));
+    } finally {
+      setResending(false);
+    }
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -99,29 +153,29 @@ export default function LoginPage() {
           setBusy(false);
           return;
         }
-        const created = await signUp({
+        const signupData: PendingSignup = {
           name,
           email,
-          password,
           role: DEFAULT_ROLE,
           company,
           phone: `${phoneDial} ${phone.trim()}`,
-        });
-        if (created.role !== "admin") {
-          const acc = addCompany({
-            name: company.trim() || `${name} (conta individual)`,
-            type: "ambos",
-            country: "Brasil",
-            contactName: name,
-            contactEmail: email,
-          });
-          updateProfile({ companyId: acc.id });
+        };
+        const result = await signUp({ ...signupData, password });
+        if (result.status === "needs-code") {
+          // Conta criada, mas ainda não confirmada: o código de 6 dígitos foi pro e-mail.
+          setPending(signupData);
+          setCode("");
+          setCodeResent(false);
+          setMode("code");
+          setBusy(false);
+          return;
         }
+        await registerCompanyFor(result.profile.role);
       } else {
         const signed = await signIn(email, password, DEFAULT_ROLE);
         if (signed.role !== "admin") {
           const existing = companies.find((c) => c.contactEmail === email);
-          if (existing) updateProfile({ companyId: existing.id });
+          if (existing) await updateProfile({ companyId: existing.id }).catch(() => {});
         }
       }
       runEntry();
@@ -146,6 +200,7 @@ export default function LoginPage() {
 
   const isReset = mode === "reset";
   const isSignup = mode === "signup";
+  const isCode = mode === "code";
 
   return (
     <main className="relative min-h-screen w-full overflow-hidden bg-bg">
@@ -176,11 +231,13 @@ export default function LoginPage() {
               </div>
               <div className="hidden lg:block">
                 <h2 className="display text-2xl text-text">
-                  {isReset
-                    ? t("login.reset.title")
-                    : isSignup
-                      ? t("login.createAccount")
-                      : t("login.enter")}
+                  {isCode
+                    ? "Confirme seu e-mail"
+                    : isReset
+                      ? t("login.reset.title")
+                      : isSignup
+                        ? t("login.createAccount")
+                        : t("login.enter")}
                 </h2>
                 {isReset && (
                   <p className="mt-1 text-[0.85rem] text-dim">{t("login.reset.sub")}</p>
@@ -221,6 +278,27 @@ export default function LoginPage() {
               )}
             </AnimatePresence>
 
+            {isCode ? (
+              <CodeStep
+                email={pending?.email ?? email}
+                code={code}
+                onCode={setCode}
+                onSubmit={onVerifyCode}
+                onResend={onResendCode}
+                onBack={() => {
+                  setMode("signup");
+                  setCode("");
+                  setPending(null);
+                  setErrors({});
+                  setCodeResent(false);
+                }}
+                busy={busy}
+                resending={resending}
+                resent={codeResent}
+                invalid={errors.field === "code"}
+                demo={!supabaseEnabled}
+              />
+            ) : (
             <form onSubmit={onSubmit} className="space-y-3.5">
               {isSignup && (
                 <>
@@ -345,8 +423,9 @@ export default function LoginPage() {
                 )}
               </Button>
             </form>
+            )}
 
-            {!isReset && (
+            {!isReset && !isCode && (
               <>
                 <div className="my-5 flex items-center gap-3">
                   <span className="h-px flex-1 bg-line-2" />
@@ -370,6 +449,7 @@ export default function LoginPage() {
             )}
 
             {/* rodapé do card */}
+            {!isCode && (
             <div className="mt-6 text-center text-[0.84rem] text-dim">
               {isReset ? (
                 <button
@@ -399,6 +479,7 @@ export default function LoginPage() {
                 </>
               )}
             </div>
+            )}
 
             {!supabaseEnabled && (
               <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-[0.72rem] text-dim">
@@ -414,6 +495,145 @@ export default function LoginPage() {
 }
 
 /* ============================================================ */
+
+/**
+ * Tela do código de 6 dígitos: aparece logo depois de criar a conta, enquanto o cadastro
+ * ainda não foi confirmado. São seis caixinhas independentes — colar o código inteiro em
+ * qualquer uma delas também funciona.
+ */
+function CodeStep({
+  email,
+  code,
+  onCode,
+  onSubmit,
+  onResend,
+  onBack,
+  busy,
+  resending,
+  resent,
+  invalid,
+  demo,
+}: {
+  email: string;
+  code: string;
+  onCode: (v: string) => void;
+  onSubmit: (e: React.FormEvent) => void;
+  onResend: () => void;
+  onBack: () => void;
+  busy: boolean;
+  resending: boolean;
+  resent: boolean;
+  invalid: boolean;
+  demo: boolean;
+}) {
+  const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  const digits = code.padEnd(6, " ").slice(0, 6).split("");
+
+  function setDigit(i: number, raw: string) {
+    const only = raw.replace(/D/g, "");
+    if (!only) {
+      // Apagou: limpa só esta casa, mantendo o resto do que já foi digitado.
+      const next = code.split("");
+      next[i] = "";
+      onCode(next.join("").slice(0, 6));
+      return;
+    }
+    if (only.length > 1) {
+      // Colou o código inteiro (ou parte dele) — distribui a partir daqui.
+      const merged = (code.slice(0, i) + only).slice(0, 6);
+      onCode(merged);
+      inputs.current[Math.min(5, merged.length)]?.focus();
+      return;
+    }
+    const next = code.padEnd(6, " ").split("");
+    next[i] = only;
+    onCode(next.join("").replace(/ /g, "").slice(0, 6));
+    inputs.current[Math.min(5, i + 1)]?.focus();
+  }
+
+  function onKeyDown(i: number, e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Backspace" && !digits[i].trim() && i > 0) {
+      inputs.current[i - 1]?.focus();
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-5">
+      <div className="flex flex-col items-center text-center">
+        <span className="grid h-12 w-12 place-items-center rounded-2xl border border-lime/25 bg-lime/10 text-lime-soft">
+          <KeyRound className="h-5 w-5" />
+        </span>
+        <p className="mt-3.5 text-[0.88rem] leading-relaxed text-muted">
+          Enviamos um código de 6 dígitos para
+          <br />
+          <span className="font-medium text-text">{email}</span>
+        </p>
+        <p className="mt-1.5 text-[0.78rem] text-dim">
+          Digite o código abaixo para confirmar sua conta.
+        </p>
+      </div>
+
+      <div className="flex justify-center gap-2">
+        {digits.map((d, i) => (
+          <input
+            key={i}
+            ref={(el) => {
+              inputs.current[i] = el;
+            }}
+            value={d.trim()}
+            onChange={(e) => setDigit(i, e.target.value)}
+            onKeyDown={(e) => onKeyDown(i, e)}
+            onFocus={(e) => e.target.select()}
+            inputMode="numeric"
+            autoComplete={i === 0 ? "one-time-code" : "off"}
+            maxLength={6}
+            autoFocus={i === 0}
+            aria-label={`Dígito ${i + 1} do código`}
+            className={cn(
+              "h-14 w-11 rounded-xl border bg-surface-2 text-center text-xl font-semibold text-text outline-none transition-colors focus:border-lime",
+              invalid ? "border-rose-500/50 bg-rose-500/[0.06]" : "border-line-2",
+            )}
+          />
+        ))}
+      </div>
+
+      {demo && (
+        <p className="text-center text-[0.74rem] text-dim">
+          Modo demo: nenhum e-mail é enviado — qualquer código de 6 dígitos confirma a conta.
+        </p>
+      )}
+
+      {resent && (
+        <p className="flex items-center justify-center gap-1.5 text-center text-[0.78rem] text-lime-soft">
+          <ShieldCheck className="h-3.5 w-3.5" /> Novo código enviado.
+        </p>
+      )}
+
+      <Button type="submit" className="w-full" disabled={busy || code.length < 6}>
+        {busy ? <Spinner /> : (<>Confirmar e entrar <ArrowRight className="h-4 w-4" /></>)}
+      </Button>
+
+      <div className="flex items-center justify-between text-[0.8rem]">
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-1.5 text-muted transition-colors hover:text-lime-soft"
+        >
+          <ChevronLeft className="h-4 w-4" /> Voltar
+        </button>
+        <button
+          type="button"
+          onClick={onResend}
+          disabled={resending}
+          className="inline-flex items-center gap-1.5 text-muted transition-colors hover:text-lime-soft disabled:opacity-50"
+        >
+          <RotateCw className={cn("h-3.5 w-3.5", resending && "animate-spin")} />
+          {resending ? "Enviando…" : "Reenviar código"}
+        </button>
+      </div>
+    </form>
+  );
+}
 
 function BrandPanel() {
   const { t } = useI18n();

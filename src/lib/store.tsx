@@ -11,6 +11,7 @@ import {
 import type {
   AdminEvent,
   AdminTask,
+  AssetDetails,
   AssetDraft,
   Characterization,
   ChangelogEntry,
@@ -23,6 +24,7 @@ import type {
   MarketCategory,
   Opportunity,
   PipelineStage,
+  ProductKind,
   Project,
   ProjectFile,
   SupportMessage,
@@ -302,6 +304,10 @@ export interface NewCompanyInput {
 
 export interface NewOpportunityInput {
   title: string;
+  /** Ativo (equipamento), resíduo ou minério — decide o bloco de `details` preenchido. */
+  kind: ProductKind;
+  /** Campos específicos do tipo escolhido. */
+  details?: AssetDetails;
   family: Project["family"];
   company: string;
   contact: string;
@@ -508,6 +514,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         const opportunity: Opportunity = {
           id: oppId,
           title: input.title,
+          kind: input.kind,
+          details: input.details,
           family: input.family,
           volumeTon: input.volumeTon,
           location: input.location,
