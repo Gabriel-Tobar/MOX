@@ -88,6 +88,8 @@ export const dict = {
     "search.group.opportunities": "Ativos",
     "search.group.projects": "Projetos",
     "search.group.companies": "Empresas",
+    "search.group.people": "Pessoas",
+    "nav.chat": "Conversas",
     "search.aiComingSoon": "Busca com IA chegando em breve: recomendações personalizadas pra você.",
 
     "alert.send": "Enviar alerta",
@@ -810,6 +812,8 @@ export const dict = {
     "search.group.opportunities": "Assets",
     "search.group.projects": "Projects",
     "search.group.companies": "Companies",
+    "search.group.people": "People",
+    "nav.chat": "Messages",
     "search.aiComingSoon": "AI-powered search is coming soon: personalized recommendations for you.",
 
     "alert.send": "Send alert",
@@ -1522,6 +1526,8 @@ export const dict = {
     "search.group.opportunities": "Activos",
     "search.group.projects": "Proyectos",
     "search.group.companies": "Empresas",
+    "search.group.people": "Personas",
+    "nav.chat": "Conversaciones",
     "search.aiComingSoon": "La búsqueda con IA llega pronto: recomendaciones personalizadas para usted.",
 
     "alert.send": "Enviar alerta",

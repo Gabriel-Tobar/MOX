@@ -207,6 +207,12 @@ interface AuthCtx {
    * (avaliação e negócios); o resto dos campos vem vazio, não escondido na tela.
    */
   getPublicProfile: (userId: string) => Promise<PublicProfile | null>;
+  /**
+   * Perfis que a busca global oferece pra abrir. Com Supabase, são as contas reais da
+   * rede; em modo demo o banco não existe, então quem chama complementa com as pessoas
+   * que aparecem nos próprios dados (donos de ativo, contatos de empresa).
+   */
+  listNetworkProfiles: () => Promise<PublicProfile[]>;
   /** ADM: lista todos os perfis cadastrados no banco (vazio em modo demo). */
   adminListUsers: () => Promise<UserProfile[]>;
   /** ADM: edita papel, status e dados de perfil de qualquer usuário pelo id. */
@@ -557,6 +563,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  const listNetworkProfiles = useCallback<AuthCtx["listNetworkProfiles"]>(async () => {
+    const sb = getSupabase();
+    // Modo demo: a única conta que existe de fato é a de quem está logado.
+    if (!sb) {
+      const me = userRef.current;
+      return me
+        ? [{
+            id: me.id,
+            name: me.name,
+            restricted: me.visibility === "private",
+            avatarUrl: me.avatarUrl,
+            company: me.company,
+            position: me.position,
+            country: me.country,
+            bio: me.bio,
+            ratingAvg: me.ratingAvg ?? 0,
+            ratingCount: me.ratingCount ?? 0,
+            createdAt: me.createdAt,
+          }]
+        : [];
+    }
+    const { data, error } = await sb.from("profiles").select("*").order("name");
+    if (error || !data) return [];
+    return data.map(rowToProfile).map((prof) => {
+      const restricted = prof.visibility === "private";
+      return {
+        id: prof.id,
+        name: prof.name,
+        restricted,
+        avatarUrl: restricted ? undefined : prof.avatarUrl,
+        company: restricted ? undefined : prof.company,
+        position: restricted ? undefined : prof.position,
+        country: restricted ? undefined : prof.country,
+        bio: restricted ? undefined : prof.bio,
+        ratingAvg: prof.ratingAvg ?? 0,
+        ratingCount: prof.ratingCount ?? 0,
+        createdAt: restricted ? undefined : prof.createdAt,
+      };
+    });
+  }, []);
+
   const adminListUsers = useCallback<AuthCtx["adminListUsers"]>(async () => {
     const sb = getSupabase();
     if (!sb) return [];
@@ -606,6 +653,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       rateProfile,
       claimAdmin,
       getPublicProfile,
+      listNetworkProfiles,
       adminListUsers,
       adminUpdateUser,
       adminDeleteUser,
@@ -625,6 +673,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       rateProfile,
       claimAdmin,
       getPublicProfile,
+      listNetworkProfiles,
       adminListUsers,
       adminUpdateUser,
       adminDeleteUser,

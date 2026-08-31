@@ -20,7 +20,6 @@ import {
   FileLock2,
   LifeBuoy,
   Globe2,
-  Mail,
   ChevronRight,
   ChevronDown,
   HelpCircle,
@@ -190,7 +189,6 @@ export default function SettingsPage() {
           <SectionTitle title={t("set.legalHelp")} right={<LifeBuoy className="h-4 w-4 text-lime-soft" />} />
           <div className="divide-y divide-line">
             <LinkRow icon={<FileLock2 className="h-4 w-4" />} label={t("set.privacy")} onClick={() => setPrivacyOpen(true)} />
-            <LinkRow icon={<Mail className="h-4 w-4" />} label={t("set.help")} href="mailto:contato@elementos.com" />
             <LinkRow icon={<Globe2 className="h-4 w-4" />} label={t("set.website")} href={SITE_URL} external />
           </div>
         </Card>

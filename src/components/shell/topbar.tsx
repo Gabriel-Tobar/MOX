@@ -19,16 +19,22 @@ import {
   Sparkles,
   FolderKanban,
   Building2,
+  UserRound,
+  MessageCircle,
 } from "lucide-react";
 import { Avatar, Badge } from "@/components/ui";
 import { NotificationsPanel } from "@/components/notifications-panel";
+import { PublicProfileModal } from "@/components/public-profile-modal";
+import { PublicCompanyModal } from "@/components/public-company-modal";
 import { FamilyIcon } from "@/components/family-icon";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useData } from "@/lib/store";
+import { useNetworkPeople } from "@/lib/people";
 import { navItems } from "@/lib/nav";
 import { planMeta } from "@/lib/meta";
 import type { DictKey } from "@/lib/i18n/dictionaries";
+import type { Company } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 function useClickOutside(cb: () => void) {
@@ -54,24 +60,48 @@ function GlobalSearch() {
   const { t } = useI18n();
   const router = useRouter();
   const { opportunities, projects, companies } = useData();
+  const people = useNetworkPeople();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
+  /** Ficha aberta a partir de um resultado — perfil de pessoa ou de empresa. */
+  const [profileOf, setProfileOf] = useState<{ id: string; name: string } | null>(null);
+  const [companyOf, setCompanyOf] = useState<Company | null>(null);
   const ref = useClickOutside(() => setOpen(false));
 
   const results = useMemo(() => {
     const query = q.trim().toLowerCase();
-    if (!query) return { opportunities: [], projects: [], companies: [] };
+    if (!query) return { opportunities: [], projects: [], companies: [], people: [] };
     return {
       opportunities: opportunities.filter((o) => o.title.toLowerCase().includes(query)).slice(0, 4),
       projects: projects.filter((p) => p.name.toLowerCase().includes(query) || p.id.toLowerCase().includes(query)).slice(0, 4),
       companies: companies.filter((c) => c.name.toLowerCase().includes(query)).slice(0, 4),
+      people: people
+        .filter((p) => p.name.toLowerCase().includes(query) || (p.company ?? "").toLowerCase().includes(query))
+        .slice(0, 4),
     };
-  }, [q, opportunities, projects, companies]);
+  }, [q, opportunities, projects, companies, people]);
 
-  const hasResults = results.opportunities.length > 0 || results.projects.length > 0 || results.companies.length > 0;
+  const hasResults =
+    results.opportunities.length > 0 ||
+    results.projects.length > 0 ||
+    results.companies.length > 0 ||
+    results.people.length > 0;
 
   function go(href: string) {
     router.push(href);
+    setOpen(false);
+    setQ("");
+  }
+
+  /** Abre a ficha sem sair da página — a avaliação e o chat estão dentro dela. */
+  function openProfile(person: { id: string; name: string }) {
+    setProfileOf(person);
+    setOpen(false);
+    setQ("");
+  }
+
+  function openCompany(company: Company) {
+    setCompanyOf(company);
     setOpen(false);
     setQ("");
   }
@@ -103,10 +133,30 @@ function GlobalSearch() {
               <p className="px-3 py-4 text-center text-[0.8rem] text-dim">{t("search.empty")}</p>
             ) : (
               <>
+                {results.people.length > 0 && (
+                  <SearchGroup label={t("search.group.people")}>
+                    {results.people.map((p) => (
+                      <SearchItem
+                        key={p.id}
+                        icon={<UserRound className="h-4 w-4" />}
+                        label={p.name}
+                        sub={p.company ?? p.position ?? `${p.assetsCount} ativo(s)`}
+                        onClick={() => openProfile({ id: p.id, name: p.name })}
+                      />
+                    ))}
+                  </SearchGroup>
+                )}
                 {results.opportunities.length > 0 && (
                   <SearchGroup label={t("search.group.opportunities")}>
                     {results.opportunities.map((o) => (
-                      <SearchItem key={o.id} icon={<FamilyIcon family={o.family} className="h-4 w-4" />} label={o.title} sub={o.location} onClick={() => go("/mercado")} />
+                      <SearchItem key={o.id} icon={<FamilyIcon family={o.family} className="h-4 w-4" />} label={o.title} sub={o.location} onClick={() => go(`/mercado/${o.id}`)} />
+                    ))}
+                  </SearchGroup>
+                )}
+                {results.companies.length > 0 && (
+                  <SearchGroup label={t("search.group.companies")}>
+                    {results.companies.map((c) => (
+                      <SearchItem key={c.id} icon={<Building2 className="h-4 w-4" />} label={c.name} sub={c.country} onClick={() => openCompany(c)} />
                     ))}
                   </SearchGroup>
                 )}
@@ -117,13 +167,6 @@ function GlobalSearch() {
                     ))}
                   </SearchGroup>
                 )}
-                {results.companies.length > 0 && (
-                  <SearchGroup label={t("search.group.companies")}>
-                    {results.companies.map((c) => (
-                      <SearchItem key={c.id} icon={<Building2 className="h-4 w-4" />} label={c.name} sub={c.country} onClick={() => go("/mercado")} />
-                    ))}
-                  </SearchGroup>
-                )}
               </>
             )}
             <div className="mt-1 flex items-center gap-1.5 border-t border-line px-3 pt-2 text-[0.7rem] text-dim">
@@ -131,6 +174,17 @@ function GlobalSearch() {
             </div>
           </motion.div>
         )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {profileOf && (
+          <PublicProfileModal
+            userId={profileOf.id}
+            fallbackName={profileOf.name}
+            onClose={() => setProfileOf(null)}
+          />
+        )}
+        {companyOf && <PublicCompanyModal company={companyOf} onClose={() => setCompanyOf(null)} />}
       </AnimatePresence>
     </div>
   );
@@ -229,10 +283,37 @@ export function Topbar({
         {company && (
           <Badge className="hidden bg-lime/10 text-lime-soft ring-lime/25 sm:inline-flex">{t(planMeta[company.plan].labelKey)}</Badge>
         )}
+        <ChatBell />
         <NotifBell />
         <ProfileMenu onLogout={async () => { await signOut(); router.replace("/login"); }} />
       </div>
     </header>
+  );
+}
+
+/* ---------------- atalho para as conversas ---------------- */
+/** Leva direto pro chat e mostra quantas mensagens estão esperando resposta. */
+function ChatBell() {
+  const { user } = useAuth();
+  const { unreadCountFor } = useData();
+  const { t } = useI18n();
+  if (!user) return null;
+  const unread = unreadCountFor(user.id);
+
+  return (
+    <Link
+      href="/chat"
+      className="relative grid h-9 w-9 place-items-center rounded-xl border border-line-2 bg-surface-2 text-muted transition-colors hover:text-lime-soft"
+      aria-label={t("nav.chat")}
+      title={t("nav.chat")}
+    >
+      <MessageCircle className="h-[18px] w-[18px]" />
+      {unread > 0 && (
+        <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-lime px-1 text-[0.6rem] font-semibold text-lime-ink">
+          {unread > 9 ? "9+" : unread}
+        </span>
+      )}
+    </Link>
   );
 }
 

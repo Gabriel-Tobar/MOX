@@ -26,6 +26,7 @@ import { useData } from "@/lib/store";
 import { DEFAULT_POSITION } from "@/lib/meta";
 import { missingProfileRequirements } from "@/lib/profile-gate";
 import { ProfileCompleteBadge } from "@/components/shell/profile-required";
+import { ProfileReviews } from "@/components/reviews/profile-reviews";
 import { cn, ratingTone, ratingToneCls } from "@/lib/utils";
 import type { DictKey } from "@/lib/i18n/dictionaries";
 import type { ProfileVisibility } from "@/lib/types";
@@ -274,6 +275,15 @@ export default function ProfilePage() {
           </Card>
 
           <CompanySection />
+
+          {/* Mural de reputação: o que a rede escreveu sobre esta conta, com direito
+              de resposta pública em cada avaliação. */}
+          {user && (
+            <Card spotlight={false} className="mt-3.5">
+              <SectionTitle title="Avaliações que recebi" hint="O que a rede diz sobre você. Todo mundo que abre seu perfil vê isso." />
+              <ProfileReviews targetKind="user" targetId={user.id} targetName={user.name} />
+            </Card>
+          )}
         </div>
       </div>
     </div>

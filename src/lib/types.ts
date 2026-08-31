@@ -525,13 +525,6 @@ export interface SystemNotice {
   message: string;
 }
 
-/** Tópico de ajuda exibido na tela Início. */
-export interface HelpTopic {
-  id: string;
-  icon: "book" | "life-buoy" | "message-circle" | "shield";
-  title: string;
-  description: string;
-}
 
 export type TaskStatus = "aberta" | "em_andamento" | "concluida";
 
@@ -692,5 +685,110 @@ export interface MarketCategory {
   /** Imagem de capa da categoria (base64, modo demo) — some, usa o degradê de acento. */
   coverImage?: string;
   createdAt: string;
+  updatedAt: string;
+}
+
+/* ============================================================
+   Avaliação pública de perfil
+   ============================================================ */
+
+/**
+ * Bloco de conteúdo de uma avaliação. O texto é HTML sanitizado (negrito, itálico,
+ * lista, link) e mídia entra como bloco próprio — assim a avaliação é um "post"
+ * completo sem virar um editor de documento inteiro.
+ */
+export type ReviewBlock =
+  | { id: string; type: "text"; html: string }
+  | { id: string; type: "image"; url: string; caption?: string }
+  | { id: string; type: "video"; url: string; caption?: string };
+
+/**
+ * Avaliação que uma conta escreve sobre outra (perfil ou empresa). Fica pública na
+ * ficha de quem foi avaliado — é o mural de reputação da rede.
+ *
+ * `targetKind` separa avaliação de pessoa de avaliação de empresa: o `targetId` é o
+ * id do perfil ou o id da `Company`, e as duas listas nunca se misturam.
+ */
+export interface ProfileReview {
+  id: string;
+  targetKind: "user" | "company";
+  targetId: string;
+  targetName: string;
+  authorId: string;
+  authorName: string;
+  authorAvatarUrl?: string;
+  /** 1 a 5 estrelas. */
+  stars: number;
+  /** Corpo da avaliação — texto formatado e mídia. */
+  blocks: ReviewBlock[];
+  /** Ativo que originou a avaliação, quando ela nasceu dentro de um ativo. */
+  opportunityId?: string;
+  opportunityTitle?: string;
+  /** Resposta do avaliado — direito de réplica, pública junto da avaliação. */
+  reply?: { body: string; at: string; authorName: string };
+  /** IDs de quem marcou a avaliação como útil. */
+  helpfulIds?: string[];
+  /** ADM escondeu a avaliação (abuso) — some da ficha pública, o ADM continua vendo. */
+  hidden?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/* ============================================================
+   Chat interno — comprador ↔ vendedor
+   ============================================================ */
+
+/** Mensagem de uma conversa. Mídia entra pelo mesmo caminho (base64, modo demo). */
+export interface ChatMessage {
+  id: string;
+  conversationId: string;
+  senderId: string;
+  senderName: string;
+  body: string;
+  /** Anexo opcional — imagem, vídeo ou arquivo, guardado como data URL no modo demo. */
+  attachment?: { kind: "image" | "video" | "file"; url: string; name: string };
+  /** IDs de quem já leu — a conversa é 1:1, mas a lista deixa o ADM ler sem marcar. */
+  readBy?: string[];
+  at: string;
+}
+
+/**
+ * Conversa 1:1 entre duas contas. Nasce de um ativo (botão "Falar com o vendedor")
+ * ou direto do perfil. O ADM não participa: ele lê todas, sem entrar como membro.
+ */
+export interface Conversation {
+  id: string;
+  /** Exatamente dois participantes — o par que conversa. */
+  participantIds: string[];
+  /** Nome de cada participante no momento em que a conversa nasceu (fallback de exibição). */
+  participantNames: Record<string, string>;
+  /** Ativo que originou a conversa, quando houver. */
+  opportunityId?: string;
+  opportunityTitle?: string;
+  /** Empresa que originou a conversa, quando ela nasceu de uma empresa. */
+  companyId?: string;
+  companyName?: string;
+  /** Prévia da última mensagem — o que a lista de contatos mostra sem abrir a conversa. */
+  lastMessage?: string;
+  lastMessageAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Como UMA conta enxerga UM contato: o apelido que ela deu e as etiquetas que ela
+ * criou. É privado de quem escreveu — o outro lado nunca vê o apelido nem as etiquetas.
+ */
+export interface ContactSettings {
+  /** Dono das anotações. */
+  ownerId: string;
+  /** Contato anotado. */
+  contactId: string;
+  /** Apelido — substitui o nome real na lista e no topo da conversa. */
+  nickname?: string;
+  /** Etiquetas livres criadas por quem anota. */
+  tags?: string[];
+  /** Conversa fixada no topo da lista. */
+  pinned?: boolean;
   updatedAt: string;
 }

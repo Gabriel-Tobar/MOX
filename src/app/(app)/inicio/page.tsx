@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { BookOpen, ChevronLeft, ChevronRight, History, ImagePlus, LifeBuoy, MessageCircle, Pencil, Plus, ShieldCheck, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, History, ImagePlus, Pencil, Plus, Trash2, X } from "lucide-react";
 import { PageHeader } from "@/components/common";
 import { Card, SectionTitle, Badge, buttonCls, Field, Input, Textarea, ConfirmDialog } from "@/components/ui";
 import { BannerFormModal } from "@/components/shell/banner-modal";
@@ -12,9 +12,8 @@ import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useData } from "@/lib/store";
-import { helpTopics } from "@/lib/data/announcements";
 import { timeAgo, cn } from "@/lib/utils";
-import type { HelpTopic, SystemBanner } from "@/lib/types";
+import type { SystemBanner } from "@/lib/types";
 
 const bannerAccent = {
   lime: { bg: "bg-lime/10", ring: "ring-lime/25", text: "text-lime-soft" },
@@ -23,12 +22,6 @@ const bannerAccent = {
   amber: { bg: "bg-amber-500/10", ring: "ring-amber-500/25", text: "text-amber-300" },
 } as const;
 
-const helpIcon: Record<HelpTopic["icon"], React.ElementType> = {
-  book: BookOpen,
-  "life-buoy": LifeBuoy,
-  "message-circle": MessageCircle,
-  shield: ShieldCheck,
-};
 
 export default function InicioPage() {
   const { user } = useAuth();
@@ -200,25 +193,6 @@ export default function InicioPage() {
             </li>
           ))}
         </ul>
-      </Card>
-
-      {/* Ajuda do sistema */}
-      <Card className="mt-3.5">
-        <SectionTitle title={t("home.help")} />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {helpTopics.map((h) => {
-            const Icon = helpIcon[h.icon];
-            return (
-              <div key={h.id} className="rounded-xl border border-line-2 bg-surface-2 p-3.5">
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-lime/10 text-lime-soft">
-                  <Icon className="h-[18px] w-[18px]" />
-                </span>
-                <p className="mt-2.5 text-[0.86rem] font-medium text-text">{h.title}</p>
-                <p className="mt-1 text-[0.76rem] leading-snug text-dim">{h.description}</p>
-              </div>
-            );
-          })}
-        </div>
       </Card>
 
       <AnimatePresence>

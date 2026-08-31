@@ -2,15 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { AnimatePresence } from "framer-motion";
-import { ArrowLeft, Building2, Clock, Eye, Flame, FlaskConical, Heart, MessageCircle, Pencil, Star, Trash2, User as UserIcon, XCircle } from "lucide-react";
+import { ArrowLeft, Building2, Clock, Eye, Flame, FlaskConical, Heart, MessageCircle, MessagesSquare, Pencil, Star, Trash2, User as UserIcon, XCircle } from "lucide-react";
 import { EmptyState, StageBadge } from "@/components/common";
 import { ConfirmDialog, buttonCls } from "@/components/ui";
 import { Donut } from "@/components/charts";
 import { FamilyIcon } from "@/components/family-icon";
 import { AssetEditModal } from "@/components/mercado/asset-edit-modal";
 import { PublicProfileModal } from "@/components/public-profile-modal";
+import { ProfileReviews } from "@/components/reviews/profile-reviews";
 import { ProfileRequiredScreen } from "@/components/shell/profile-required";
 import { canTradeAssets } from "@/lib/profile-gate";
 import { useToast } from "@/components/toast";
@@ -22,6 +23,7 @@ import { compact, money, timeAgo, formatDateTime, localeOf, cn } from "@/lib/uti
 
 export default function OpportunityDetailPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const { t, lang } = useI18n();
   const { user } = useAuth();
   const toast = useToast();
@@ -34,6 +36,7 @@ export default function OpportunityDetailPage() {
     isFavorite,
     registerOpportunityInterest,
     registerOpportunityView,
+    openConversation,
     restoreTrashItem,
   } = useData();
   const [editing, setEditing] = useState(false);
@@ -89,6 +92,22 @@ export default function OpportunityDetailPage() {
     if (willFavorite && myCompany) {
       registerOpportunityInterest({ opportunity: o, companyId: myCompany.id, companyName: myCompany.name, kind: "favorito" });
     }
+  }
+
+  /** Abre (ou retoma) a conversa interna com quem anunciou o ativo. */
+  function handleTalkToSeller() {
+    if (!o || !user || !o.ownerId) return;
+    const conversation = openConversation({
+      me: { id: user.id, name: user.name },
+      other: { id: o.ownerId, name: o.ownerName },
+      opportunityId: o.id,
+      opportunityTitle: o.title,
+    });
+    // O interesse conta igual ao do WhatsApp: quem chama pra conversar é lead.
+    if (myCompany) {
+      registerOpportunityInterest({ opportunity: o, companyId: myCompany.id, companyName: myCompany.name, kind: "contato" });
+    }
+    router.push(`/chat?c=${conversation.id}`);
   }
 
   function handleContact() {
@@ -284,6 +303,27 @@ export default function OpportunityDetailPage() {
               </div>
             </div>
           )}
+          {/* Reputação de quem anuncia: quem chega no ativo lê e escreve aqui mesmo. */}
+          {o.ownerId && (
+            <div className="card-surface p-5 sm:p-6">
+              <div className="mb-4 flex items-center gap-2.5">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-lime/10 text-lime-soft">
+                  <Star className="h-[18px] w-[18px]" />
+                </span>
+                <div>
+                  <h3 className="display text-lg text-text">Avaliações de {o.ownerName}</h3>
+                  <p className="text-[0.76rem] text-dim">O que a rede diz sobre quem anunciou este ativo.</p>
+                </div>
+              </div>
+              <ProfileReviews
+                targetKind="user"
+                targetId={o.ownerId}
+                targetName={o.ownerName}
+                opportunityId={o.id}
+                opportunityTitle={o.title}
+              />
+            </div>
+          )}
         </div>
 
         {/* Sidebar de ação */}
@@ -314,6 +354,13 @@ export default function OpportunityDetailPage() {
               <Heart className={cn("h-4 w-4", isFavorite(o.id) && "fill-rose-400 text-rose-400")} />
               {isFavorite(o.id) ? t("market.favorite.remove") : t("market.favorite.add")}
             </button>
+            {/* Conversa dentro do sistema é o caminho principal; o WhatsApp continua
+                como atalho pra quem prefere sair pro celular. */}
+            {!isOwner && !!user && !!o.ownerId && (
+              <button onClick={handleTalkToSeller} className={cn(buttonCls("lime", "md"), "w-full")}>
+                <MessagesSquare className="h-4 w-4" /> Falar com o vendedor
+              </button>
+            )}
             {!isAdmin && o.contactPhone && (
               <button onClick={handleContact} className={cn(buttonCls("dark", "md"), "w-full")}>
                 <MessageCircle className="h-4 w-4" /> {t("market.contact")}
@@ -330,6 +377,8 @@ export default function OpportunityDetailPage() {
           <PublicProfileModal
             userId={profileOf.id}
             fallbackName={profileOf.name}
+            opportunityId={o.id}
+            opportunityTitle={o.title}
             onClose={() => setProfileOf(null)}
           />
         )}

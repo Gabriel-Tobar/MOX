@@ -12,6 +12,10 @@ import type {
   AdminEvent,
   AdminTask,
   AssetDetails,
+  ChatMessage,
+  ContactSettings,
+  Conversation,
+  ProfileReview,
   AssetDraft,
   AssetFolder,
   Characterization,
@@ -274,6 +278,67 @@ interface StoreCtx {
   /** Apaga a thread inteira (ex.: ticket aberto sem querer) — vai pra Lixeira, pode desfazer. */
   deleteSupportTicket: (ticketId: string) => string;
 
+  /* ---------- Avaliações públicas de perfil/empresa ---------- */
+  /** Todas as avaliações escritas na rede — filtre por alvo com `reviewsFor`. */
+  reviews: ProfileReview[];
+  /** Avaliações visíveis de um alvo (as escondidas pelo ADM saem, salvo se `includeHidden`). */
+  reviewsFor: (targetKind: ProfileReview["targetKind"], targetId: string, includeHidden?: boolean) => ProfileReview[];
+  /** Média, total e distribuição por estrela de um alvo — só sobre o que está visível. */
+  reviewSummary: (targetKind: ProfileReview["targetKind"], targetId: string) => { avg: number; count: number; breakdown: Record<number, number> };
+  addReview: (input: Omit<ProfileReview, "id" | "createdAt" | "updatedAt">) => ProfileReview;
+  updateReview: (id: string, patch: Partial<Pick<ProfileReview, "stars" | "blocks">>) => void;
+  deleteReview: (id: string) => string;
+  /** Resposta pública do avaliado — direito de réplica. Corpo vazio remove a resposta. */
+  replyToReview: (id: string, body: string, authorName: string) => void;
+  /** Marca/desmarca a avaliação como útil para uma conta. */
+  toggleReviewHelpful: (id: string, userId: string) => void;
+  /** ADM esconde/reexibe uma avaliação abusiva sem apagá-la do histórico. */
+  setReviewHidden: (id: string, hidden: boolean) => void;
+
+  /* ---------- Chat interno (comprador ↔ vendedor) ---------- */
+  conversations: Conversation[];
+  chatMessages: ChatMessage[];
+  /** Conversas de uma conta, mais recentes primeiro. O ADM lê `conversations` inteiro. */
+  conversationsFor: (userId: string) => Conversation[];
+  /**
+   * Abre a conversa com alguém: devolve a que já existe entre os dois ou cria uma nova.
+   * O contexto (ativo/empresa) é gravado só na criação — a conversa é do par, não do ativo.
+   */
+  openConversation: (input: {
+    me: { id: string; name: string };
+    other: { id: string; name: string };
+    opportunityId?: string;
+    opportunityTitle?: string;
+    companyId?: string;
+    companyName?: string;
+  }) => Conversation;
+  messagesOf: (conversationId: string) => ChatMessage[];
+  sendChatMessage: (input: {
+    conversationId: string;
+    senderId: string;
+    senderName: string;
+    body: string;
+    attachment?: ChatMessage["attachment"];
+  }) => ChatMessage;
+  /** Marca como lidas as mensagens que a conta recebeu na conversa. */
+  markConversationRead: (conversationId: string, userId: string) => void;
+  /** Quantas mensagens a conta ainda não leu (numa conversa, ou no sistema todo). */
+  unreadCountFor: (userId: string, conversationId?: string) => number;
+  deleteConversation: (id: string) => void;
+
+  /* ---------- Apelidos e etiquetas de contato (privados de quem anota) ---------- */
+  contactSettings: ContactSettings[];
+  contactSettingsFor: (ownerId: string, contactId: string) => ContactSettings | undefined;
+  /** Nome que uma conta vê pra um contato: o apelido que ela deu, ou o nome real. */
+  contactDisplayName: (ownerId: string, contactId: string, fallback: string) => string;
+  setContactSettings: (
+    ownerId: string,
+    contactId: string,
+    patch: Partial<Omit<ContactSettings, "ownerId" | "contactId" | "updatedAt">>,
+  ) => void;
+  /** Todas as etiquetas já criadas por uma conta — alimenta filtro e sugestões. */
+  contactTagsOf: (ownerId: string) => string[];
+
   /** Restaura um item excluído de volta pra onde estava. Devolve `false` se o id já saiu do buffer (limite de 30). */
   restoreTrashItem: (trashId: string) => boolean;
 
@@ -297,7 +362,8 @@ type TrashKind =
   | "banner"
   | "category"
   | "draft"
-  | "supportTicket";
+  | "supportTicket"
+  | "review";
 
 interface TrashEntry {
   id: string;
@@ -376,6 +442,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [drafts, setDrafts] = useState<AssetDraft[]>([]);
   const [folders, setFolders] = useState<AssetFolder[]>([]);
   const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
+  const [reviews, setReviews] = useState<ProfileReview[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [contactSettings, setContactSettings] = useState<ContactSettings[]>([]);
   /**
    * Buffer de itens excluídos pra permitir "Desfazer" — só em memória, não persiste entre sessões.
    * É `ref` (e não `state`) de propósito: o botão "Desfazer" do toast nasce no mesmo tick da
@@ -417,6 +487,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         if (s.drafts) setDrafts(s.drafts);
         if (s.folders) setFolders(s.folders);
         if (s.supportTickets) setSupportTickets(s.supportTickets);
+        if (s.reviews) setReviews(s.reviews);
+        if (s.conversations) setConversations(s.conversations);
+        if (s.chatMessages) setChatMessages(s.chatMessages);
+        if (s.contactSettings) setContactSettings(s.contactSettings);
         if (s.comingSoon) setComingSoon(s.comingSoon);
       }
     } catch {
@@ -451,6 +525,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         if (s.drafts) setDrafts(s.drafts);
         if (s.folders) setFolders(s.folders);
         if (s.supportTickets) setSupportTickets(s.supportTickets);
+        if (s.reviews) setReviews(s.reviews);
+        if (s.conversations) setConversations(s.conversations);
+        if (s.chatMessages) setChatMessages(s.chatMessages);
+        if (s.contactSettings) setContactSettings(s.contactSettings);
         if (s.comingSoon) setComingSoon(s.comingSoon);
       } catch {
         /* ignora */
@@ -466,12 +544,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.setItem(
         STORE_KEY,
-        JSON.stringify({ opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, categories, drafts, folders, supportTickets, comingSoon }),
+        JSON.stringify({ opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, categories, drafts, folders, supportTickets, reviews, conversations, chatMessages, contactSettings, comingSoon }),
       );
     } catch {
       /* localStorage cheio (ex.: muitas imagens de banner em base64) — ignora, estado em memória segue válido */
     }
-  }, [hydrated, opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, categories, drafts, folders, supportTickets, comingSoon]);
+  }, [hydrated, opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, categories, drafts, folders, supportTickets, reviews, conversations, chatMessages, contactSettings, comingSoon]);
 
   const value = useMemo<StoreCtx>(() => {
     const mkTimeline = (label: string): TimelineEvent[] => [
@@ -1234,6 +1312,212 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         return item ? pushTrash("supportTicket", item) : "";
       },
 
+      /* ---------- Avaliações públicas ---------- */
+      reviews,
+
+      reviewsFor(targetKind, targetId, includeHidden) {
+        return reviews
+          .filter((r) => r.targetKind === targetKind && r.targetId === targetId)
+          .filter((r) => includeHidden || !r.hidden)
+          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      },
+
+      reviewSummary(targetKind, targetId) {
+        const list = reviews.filter(
+          (r) => r.targetKind === targetKind && r.targetId === targetId && !r.hidden,
+        );
+        const breakdown: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+        for (const r of list) breakdown[r.stars] = (breakdown[r.stars] ?? 0) + 1;
+        const avg = list.length ? list.reduce((a, r) => a + r.stars, 0) / list.length : 0;
+        return { avg, count: list.length, breakdown };
+      },
+
+      addReview(input) {
+        const ts = now();
+        const review: ProfileReview = { ...input, id: uid(), helpfulIds: [], createdAt: ts, updatedAt: ts };
+        // Uma conta avalia a outra uma vez só: escrever de novo substitui a avaliação
+        // anterior, em vez de empilhar várias do mesmo autor e inflar a média.
+        setReviews((l) => [
+          review,
+          ...l.filter(
+            (r) =>
+              !(r.authorId === input.authorId && r.targetKind === input.targetKind && r.targetId === input.targetId),
+          ),
+        ]);
+        return review;
+      },
+
+      updateReview(id, patch) {
+        setReviews((l) => l.map((r) => (r.id === id ? { ...r, ...patch, updatedAt: now() } : r)));
+      },
+
+      deleteReview(id) {
+        const item = reviews.find((r) => r.id === id);
+        setReviews((l) => l.filter((r) => r.id !== id));
+        return item ? pushTrash("review", item) : "";
+      },
+
+      replyToReview(id, body, authorName) {
+        const clean = body.trim();
+        setReviews((l) =>
+          l.map((r) =>
+            r.id === id
+              ? { ...r, reply: clean ? { body: clean, at: now(), authorName } : undefined, updatedAt: now() }
+              : r,
+          ),
+        );
+      },
+
+      toggleReviewHelpful(id, userId) {
+        setReviews((l) =>
+          l.map((r) => {
+            if (r.id !== id) return r;
+            const current = r.helpfulIds ?? [];
+            const next = current.includes(userId)
+              ? current.filter((x) => x !== userId)
+              : [...current, userId];
+            return { ...r, helpfulIds: next, updatedAt: now() };
+          }),
+        );
+      },
+
+      setReviewHidden(id, hidden) {
+        setReviews((l) => l.map((r) => (r.id === id ? { ...r, hidden, updatedAt: now() } : r)));
+      },
+
+      /* ---------- Chat interno ---------- */
+      conversations,
+      chatMessages,
+
+      conversationsFor(userId) {
+        return conversations
+          .filter((c) => c.participantIds.includes(userId))
+          .sort(
+            (a, b) =>
+              new Date(b.lastMessageAt ?? b.updatedAt).getTime() -
+              new Date(a.lastMessageAt ?? a.updatedAt).getTime(),
+          );
+      },
+
+      openConversation({ me, other, opportunityId, opportunityTitle, companyId, companyName }) {
+        const existing = conversations.find(
+          (c) => c.participantIds.includes(me.id) && c.participantIds.includes(other.id),
+        );
+        if (existing) return existing;
+        const ts = now();
+        const conversation: Conversation = {
+          id: uid(),
+          participantIds: [me.id, other.id],
+          participantNames: { [me.id]: me.name, [other.id]: other.name },
+          opportunityId,
+          opportunityTitle,
+          companyId,
+          companyName,
+          createdAt: ts,
+          updatedAt: ts,
+        };
+        setConversations((l) => [conversation, ...l]);
+        return conversation;
+      },
+
+      messagesOf(conversationId) {
+        return chatMessages
+          .filter((m) => m.conversationId === conversationId)
+          .sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
+      },
+
+      sendChatMessage({ conversationId, senderId, senderName, body, attachment }) {
+        const ts = now();
+        const message: ChatMessage = {
+          id: uid(),
+          conversationId,
+          senderId,
+          senderName,
+          body,
+          attachment,
+          // Quem escreve já leu a própria mensagem.
+          readBy: [senderId],
+          at: ts,
+        };
+        setChatMessages((l) => [...l, message]);
+        // A prévia da lista é texto: anexo sem legenda aparece pelo tipo dele.
+        const preview =
+          body.trim() ||
+          (attachment
+            ? attachment.kind === "image"
+              ? "Imagem"
+              : attachment.kind === "video"
+                ? "Vídeo"
+                : attachment.name
+            : "");
+        setConversations((l) =>
+          l.map((c) =>
+            c.id === conversationId ? { ...c, lastMessage: preview, lastMessageAt: ts, updatedAt: ts } : c,
+          ),
+        );
+        return message;
+      },
+
+      markConversationRead(conversationId, userId) {
+        setChatMessages((l) =>
+          l.map((m) =>
+            m.conversationId === conversationId && !(m.readBy ?? []).includes(userId)
+              ? { ...m, readBy: [...(m.readBy ?? []), userId] }
+              : m,
+          ),
+        );
+      },
+
+      unreadCountFor(userId, conversationId) {
+        // Só conta o que chegou pra essa conta: a própria mensagem nunca fica "não lida",
+        // e o ADM lendo a conversa dos outros não zera o contador de ninguém.
+        const mine = new Set(
+          conversations.filter((c) => c.participantIds.includes(userId)).map((c) => c.id),
+        );
+        return chatMessages.filter(
+          (m) =>
+            (conversationId ? m.conversationId === conversationId : true) &&
+            mine.has(m.conversationId) &&
+            m.senderId !== userId &&
+            !(m.readBy ?? []).includes(userId),
+        ).length;
+      },
+
+      deleteConversation(id) {
+        setConversations((l) => l.filter((c) => c.id !== id));
+        setChatMessages((l) => l.filter((m) => m.conversationId !== id));
+      },
+
+      /* ---------- Apelidos e etiquetas de contato ---------- */
+      contactSettings,
+
+      contactSettingsFor(ownerId, contactId) {
+        return contactSettings.find((c) => c.ownerId === ownerId && c.contactId === contactId);
+      },
+
+      contactDisplayName(ownerId, contactId, fallback) {
+        const found = contactSettings.find((c) => c.ownerId === ownerId && c.contactId === contactId);
+        return found?.nickname?.trim() || fallback;
+      },
+
+      setContactSettings(ownerId, contactId, patch) {
+        const ts = now();
+        setContactSettings((l) => {
+          const i = l.findIndex((c) => c.ownerId === ownerId && c.contactId === contactId);
+          if (i < 0) return [...l, { ownerId, contactId, ...patch, updatedAt: ts }];
+          const next = [...l];
+          next[i] = { ...next[i], ...patch, updatedAt: ts };
+          return next;
+        });
+      },
+
+      contactTagsOf(ownerId) {
+        const all = contactSettings
+          .filter((c) => c.ownerId === ownerId)
+          .flatMap((c) => c.tags ?? []);
+        return Array.from(new Set(all)).sort((a, b) => a.localeCompare(b));
+      },
+
       restoreTrashItem(trashId) {
         const entry = trashRef.current.find((e) => e.id === trashId);
         if (!entry) return false;
@@ -1254,6 +1538,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           case "category": setCategories((l) => [...l, entry.item as MarketCategory]); break;
           case "draft": setDrafts((l) => [entry.item as AssetDraft, ...l]); break;
           case "supportTicket": setSupportTickets((l) => [entry.item as SupportTicket, ...l]); break;
+          case "review": setReviews((l) => [entry.item as ProfileReview, ...l]); break;
         }
         trashRef.current = trashRef.current.filter((e) => e.id !== trashId);
         return true;
@@ -1265,7 +1550,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         setComingSoon({ ...patch, updatedAt: now() });
       },
     };
-  }, [opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, categories, drafts, folders, supportTickets, comingSoon]);
+  }, [opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, categories, drafts, folders, supportTickets, reviews, conversations, chatMessages, contactSettings, comingSoon]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -14,6 +14,7 @@ import { BannerFormModal } from "@/components/shell/banner-modal";
 import { CategoryFormModal } from "@/components/mercado/category-form-modal";
 import { AssetEditModal } from "@/components/mercado/asset-edit-modal";
 import { AssetCard } from "@/components/mercado/asset-card";
+import { PublicCompanyModal } from "@/components/public-company-modal";
 import { MiniKpi } from "@/components/dashboard/shared";
 import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
@@ -28,7 +29,7 @@ import {
 } from "@/lib/meta";
 import { cn } from "@/lib/utils";
 import type { DictKey } from "@/lib/i18n/dictionaries";
-import type { MarketCategory, Opportunity, SystemBanner } from "@/lib/types";
+import type { Company, MarketCategory, Opportunity, SystemBanner } from "@/lib/types";
 
 type Tab = "ativos" | "empresas";
 type SortKey = "recomendados" | "recentes" | "valor" | "volume";
@@ -46,6 +47,7 @@ export default function MercadoPage() {
     toggleFavorite,
     isFavorite,
     registerOpportunityInterest,
+    openConversation,
     banners,
     addBanner,
     updateBanner,
@@ -68,6 +70,21 @@ export default function MercadoPage() {
     }
   }
 
+  /** Chama pra conversar dentro do sistema, sem sair pro WhatsApp. */
+  function handleTalk(o: Opportunity) {
+    if (!user || !o.ownerId) return;
+    const conversation = openConversation({
+      me: { id: user.id, name: user.name },
+      other: { id: o.ownerId, name: o.ownerName },
+      opportunityId: o.id,
+      opportunityTitle: o.title,
+    });
+    if (myCompany) {
+      registerOpportunityInterest({ opportunity: o, companyId: myCompany.id, companyName: myCompany.name, kind: "contato" });
+    }
+    router.push(`/chat?c=${conversation.id}`);
+  }
+
   function handleContact(o: Opportunity) {
     if (!o.contactPhone) return;
     const digits = o.contactPhone.replace(/\D/g, "");
@@ -86,6 +103,8 @@ export default function MercadoPage() {
   // ?categoria=... abre direto a prateleira (é assim que o Início manda pra cá).
   const categoriaParam = params.get("categoria");
 
+  /** Ficha da empresa aberta a partir do card — traz o mural de avaliações. */
+  const [viewingCompany, setViewingCompany] = useState<Company | null>(null);
   const [tab, setTab] = useState<Tab>("ativos");
   const [q, setQ] = useState(empresaParam);
   const [aiSearch, setAiSearch] = useState(false);
@@ -423,6 +442,7 @@ export default function MercadoPage() {
                     favorite={isFavorite(o.id)}
                     onToggleFavorite={handleToggleFavorite}
                     onContact={!isAdmin ? handleContact : undefined}
+                    onTalk={user && o.ownerId !== user.id ? handleTalk : undefined}
                     onEdit={isAdmin ? setEditing : undefined}
                     onDelete={isAdmin ? setDeleting : undefined}
                   />
@@ -436,7 +456,11 @@ export default function MercadoPage() {
       ) : (
         <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filteredCompanies.map((c) => (
-            <div key={c.id} className="card-surface spot flex flex-col p-4">
+            <button
+              key={c.id}
+              onClick={() => setViewingCompany(c)}
+              className="card-surface spot flex flex-col p-4 text-left transition-transform hover:-translate-y-1"
+            >
               <div className="flex items-center gap-3">
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-surface-3 font-display text-sm text-lime-soft">
                   {c.name.slice(0, 2).toUpperCase()}
@@ -467,13 +491,19 @@ export default function MercadoPage() {
                   <div className="text-[0.58rem] text-dim">Negócios</div>
                 </div>
               </div>
-            </div>
+            </button>
           ))}
         </div>
       )}
 
       <AnimatePresence>
         {editing && <AssetEditModal opportunity={editing} onClose={() => setEditing(null)} />}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {viewingCompany && (
+          <PublicCompanyModal company={viewingCompany} onClose={() => setViewingCompany(null)} />
+        )}
       </AnimatePresence>
 
       {deleting && (

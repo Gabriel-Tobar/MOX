@@ -1,4 +1,4 @@
-import type { ChangelogEntry, HelpTopic, SystemNotice } from "@/lib/types";
+import type { ChangelogEntry, SystemNotice } from "@/lib/types";
 
 /** Datas relativas a "agora" para os timestamps parecerem vivos (mesmo padrão de seed.ts). */
 const ago = (mins: number) => new Date(Date.now() - mins * 60000).toISOString();
@@ -40,29 +40,3 @@ export const systemNotices: SystemNotice[] = [
   },
 ];
 
-export const helpTopics: HelpTopic[] = [
-  {
-    id: "ht1",
-    icon: "book",
-    title: "Como funciona o fluxo",
-    description: "Nova oportunidade → Caracterização → Mapeamento de compradores → Negociação → Fechamento.",
-  },
-  {
-    id: "ht2",
-    icon: "shield",
-    title: "Segurança e dados",
-    description: "Veja a Política de Privacidade em Configurações para entender o que é coletado e como é protegido.",
-  },
-  {
-    id: "ht3",
-    icon: "message-circle",
-    title: "Dúvidas frequentes",
-    description: "Perguntas comuns sobre o sistema estão reunidas em Configurações → FAQ.",
-  },
-  {
-    id: "ht4",
-    icon: "life-buoy",
-    title: "Precisa de ajuda?",
-    description: "Fale com o time MOX pelos canais de suporte cadastrados na sua conta.",
-  },
-];

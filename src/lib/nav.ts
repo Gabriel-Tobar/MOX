@@ -12,6 +12,7 @@ import {
   Heart,
   LayoutDashboard,
   LifeBuoy,
+  MessagesSquare,
   ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
@@ -69,6 +70,13 @@ export const navItems: NavItem[] = [
     labelKey: "nav.opportunity",
     sectionKey: "nav.section.operacao",
     icon: PlusCircle,
+    roles: ["buyer", "seller", "admin"],
+  },
+  {
+    href: "/chat",
+    labelKey: "nav.chat",
+    sectionKey: "nav.section.operacao",
+    icon: MessagesSquare,
     roles: ["buyer", "seller", "admin"],
   },
   {

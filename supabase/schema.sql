@@ -710,3 +710,208 @@ create index if not exists idx_banners_placement on public.banners(placement);
 create index if not exists idx_support_tickets_user on public.support_tickets(user_id);
 create index if not exists idx_support_tickets_status on public.support_tickets(status);
 create index if not exists idx_support_messages_ticket on public.support_messages(ticket_id);
+
+-- ============================================================
+--  AVALIAÇÕES PÚBLICAS DE PERFIL/EMPRESA
+--  O mural de reputação da rede: uma conta escreve sobre outra e o texto
+--  fica visível pra quem abrir a ficha. Por isso a leitura é aberta a
+--  qualquer autenticado — o que não é aberto é ESCREVER no lugar dos outros.
+-- ============================================================
+create table if not exists public.profile_reviews (
+  id            uuid primary key default gen_random_uuid(),
+  target_kind   text not null check (target_kind in ('user','company')),
+  -- Sem FK: o alvo é um profile OU uma company, dependendo de target_kind.
+  target_id     uuid not null,
+  target_name   text not null,
+  author_id     uuid not null references public.profiles(id) on delete cascade,
+  author_name   text not null,
+  author_avatar_url text,
+  stars         smallint not null check (stars between 1 and 5),
+  -- Blocos do corpo (texto formatado + mídia), no mesmo formato do app.
+  blocks        jsonb not null default '[]'::jsonb,
+  opportunity_id text,
+  opportunity_title text,
+  reply         jsonb,
+  helpful_ids   uuid[] not null default '{}',
+  hidden        boolean not null default false,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now(),
+  -- Uma avaliação por autor por alvo: escrever de novo é editar, não empilhar.
+  unique (author_id, target_kind, target_id)
+);
+
+drop trigger if exists trg_profile_reviews_updated on public.profile_reviews;
+create trigger trg_profile_reviews_updated
+  before update on public.profile_reviews
+  for each row execute function set_updated_at();
+
+alter table public.profile_reviews enable row level security;
+
+drop policy if exists "avaliações: leitura autenticada" on public.profile_reviews;
+create policy "avaliações: leitura autenticada"
+  on public.profile_reviews for select using (
+    -- Avaliação oculta pelo ADM some da rede, mas o autor e o ADM continuam vendo.
+    auth.role() = 'authenticated' and (not hidden or author_id = auth.uid() or public.is_admin())
+  );
+
+drop policy if exists "avaliações: escreve em nome próprio" on public.profile_reviews;
+create policy "avaliações: escreve em nome próprio"
+  on public.profile_reviews for insert with check (
+    -- Ninguém avalia como outra pessoa, e ninguém avalia a si mesmo.
+    author_id = auth.uid() and not (target_kind = 'user' and target_id = auth.uid())
+  );
+
+drop policy if exists "avaliações: autor edita, avaliado responde, admin modera" on public.profile_reviews;
+create policy "avaliações: autor edita, avaliado responde, admin modera"
+  on public.profile_reviews for update using (
+    author_id = auth.uid()
+    or public.is_admin()
+    -- O avaliado alcança a linha pra publicar a resposta pública.
+    or (target_kind = 'user' and target_id = auth.uid())
+  );
+
+drop policy if exists "avaliações: autor ou admin remove" on public.profile_reviews;
+create policy "avaliações: autor ou admin remove"
+  on public.profile_reviews for delete using (author_id = auth.uid() or public.is_admin());
+
+-- ============================================================
+--  CHAT INTERNO — comprador ↔ vendedor
+--  Conversa 1:1. Quem participa lê e escreve; o ADM lê tudo (fiscalização)
+--  mas não escreve em nome de ninguém — a policy de insert exige que o
+--  remetente seja a própria conta autenticada.
+-- ============================================================
+create table if not exists public.conversations (
+  id              uuid primary key default gen_random_uuid(),
+  participant_ids uuid[] not null,
+  participant_names jsonb not null default '{}'::jsonb,
+  opportunity_id  text,
+  opportunity_title text,
+  company_id      uuid references public.companies(id) on delete set null,
+  company_name    text,
+  last_message    text,
+  last_message_at timestamptz,
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now(),
+  -- Exatamente duas pontas: o modelo do app é 1:1.
+  constraint conversations_pair check (array_length(participant_ids, 1) = 2)
+);
+
+drop trigger if exists trg_conversations_updated on public.conversations;
+create trigger trg_conversations_updated
+  before update on public.conversations
+  for each row execute function set_updated_at();
+
+alter table public.conversations enable row level security;
+
+drop policy if exists "conversas: participante ou admin lê" on public.conversations;
+create policy "conversas: participante ou admin lê"
+  on public.conversations for select using (
+    auth.uid() = any(participant_ids) or public.is_admin()
+  );
+
+drop policy if exists "conversas: só cria conversa da qual participa" on public.conversations;
+create policy "conversas: só cria conversa da qual participa"
+  on public.conversations for insert with check (auth.uid() = any(participant_ids));
+
+drop policy if exists "conversas: participante atualiza" on public.conversations;
+create policy "conversas: participante atualiza"
+  on public.conversations for update using (
+    auth.uid() = any(participant_ids) or public.is_admin()
+  );
+
+drop policy if exists "conversas: participante ou admin remove" on public.conversations;
+create policy "conversas: participante ou admin remove"
+  on public.conversations for delete using (
+    auth.uid() = any(participant_ids) or public.is_admin()
+  );
+
+create table if not exists public.chat_messages (
+  id              uuid primary key default gen_random_uuid(),
+  conversation_id uuid not null references public.conversations(id) on delete cascade,
+  sender_id       uuid not null references public.profiles(id) on delete cascade,
+  sender_name     text not null,
+  body            text not null default '',
+  attachment      jsonb,
+  read_by         uuid[] not null default '{}',
+  at              timestamptz not null default now()
+);
+
+alter table public.chat_messages enable row level security;
+
+drop policy if exists "mensagens: participante ou admin lê" on public.chat_messages;
+create policy "mensagens: participante ou admin lê"
+  on public.chat_messages for select using (
+    exists (
+      select 1 from public.conversations c
+      where c.id = conversation_id and (auth.uid() = any(c.participant_ids) or public.is_admin())
+    )
+  );
+
+drop policy if exists "mensagens: escreve em nome próprio, na própria conversa" on public.chat_messages;
+create policy "mensagens: escreve em nome próprio, na própria conversa"
+  on public.chat_messages for insert with check (
+    -- O ADM lê tudo, mas não fala pelos outros: aqui não há exceção de admin.
+    sender_id = auth.uid()
+    and exists (
+      select 1 from public.conversations c
+      where c.id = conversation_id and auth.uid() = any(c.participant_ids)
+    )
+  );
+
+drop policy if exists "mensagens: participante marca como lida" on public.chat_messages;
+create policy "mensagens: participante marca como lida"
+  on public.chat_messages for update using (
+    exists (
+      select 1 from public.conversations c
+      where c.id = conversation_id and auth.uid() = any(c.participant_ids)
+    )
+  );
+
+drop policy if exists "mensagens: remetente ou admin remove" on public.chat_messages;
+create policy "mensagens: remetente ou admin remove"
+  on public.chat_messages for delete using (sender_id = auth.uid() or public.is_admin());
+
+-- ============================================================
+--  APELIDOS E ETIQUETAS DE CONTATO
+--  Anotação privada de quem escreve: o apelido que você deu a alguém não
+--  é visível nem pro contato, nem pro ADM. Por isso, aqui, nem is_admin()
+--  abre a porta — é a única tabela do schema com esse grau de reserva.
+-- ============================================================
+create table if not exists public.contact_settings (
+  owner_id    uuid not null references public.profiles(id) on delete cascade,
+  contact_id  uuid not null references public.profiles(id) on delete cascade,
+  nickname    text,
+  tags        text[] not null default '{}',
+  pinned      boolean not null default false,
+  updated_at  timestamptz not null default now(),
+  primary key (owner_id, contact_id)
+);
+
+drop trigger if exists trg_contact_settings_updated on public.contact_settings;
+create trigger trg_contact_settings_updated
+  before update on public.contact_settings
+  for each row execute function set_updated_at();
+
+alter table public.contact_settings enable row level security;
+
+drop policy if exists "contatos: só o dono lê" on public.contact_settings;
+create policy "contatos: só o dono lê"
+  on public.contact_settings for select using (owner_id = auth.uid());
+drop policy if exists "contatos: só o dono cria" on public.contact_settings;
+create policy "contatos: só o dono cria"
+  on public.contact_settings for insert with check (owner_id = auth.uid());
+drop policy if exists "contatos: só o dono edita" on public.contact_settings;
+create policy "contatos: só o dono edita"
+  on public.contact_settings for update using (owner_id = auth.uid());
+drop policy if exists "contatos: só o dono remove" on public.contact_settings;
+create policy "contatos: só o dono remove"
+  on public.contact_settings for delete using (owner_id = auth.uid());
+
+-- ---------- ÍNDICES DAS TABELAS NOVAS ----------
+create index if not exists idx_reviews_target on public.profile_reviews(target_kind, target_id);
+create index if not exists idx_reviews_author on public.profile_reviews(author_id);
+create index if not exists idx_reviews_created on public.profile_reviews(created_at desc);
+create index if not exists idx_conversations_participants on public.conversations using gin(participant_ids);
+create index if not exists idx_conversations_last_msg on public.conversations(last_message_at desc);
+create index if not exists idx_chat_messages_conversation on public.chat_messages(conversation_id, at);
+create index if not exists idx_contact_settings_owner on public.contact_settings(owner_id);
