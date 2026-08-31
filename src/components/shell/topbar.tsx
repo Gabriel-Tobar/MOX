@@ -280,7 +280,10 @@ export function Topbar({
       </div>
 
       <div className="ml-auto flex items-center gap-2 md:ml-0">
-        {company && (
+        {/* O plano contratado é informação de bastidor: quem usa o sistema não precisa
+            (nem quer) andar com a etiqueta comercial da conta na barra do topo. Só o ADM,
+            que administra a rede, continua vendo. */}
+        {company && user.role === "admin" && (
           <Badge className="hidden bg-lime/10 text-lime-soft ring-lime/25 sm:inline-flex">{t(planMeta[company.plan].labelKey)}</Badge>
         )}
         <ChatBell />

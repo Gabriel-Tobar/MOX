@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Boxes, Building2, ChevronRight, Flame, Heart, MapPin, Sparkles, Store, TrendingUp } from "lucide-react";
 import { RatingBadge } from "@/components/common";
+import { PublicCompanyModal } from "@/components/public-company-modal";
 import { FamilyIcon } from "@/components/family-icon";
 import { useI18n } from "@/lib/i18n";
 import { useData } from "@/lib/store";
@@ -16,7 +18,7 @@ import {
 } from "@/lib/meta";
 import { compact, money, timeAgo, cn } from "@/lib/utils";
 import type { DictKey } from "@/lib/i18n/dictionaries";
-import type { Opportunity } from "@/lib/types";
+import type { Company, Opportunity } from "@/lib/types";
 
 /**
  * Vitrine do Início: os ativos que a rede mais favoritou (os "Ativos bons") e as
@@ -26,6 +28,8 @@ import type { Opportunity } from "@/lib/types";
 export function MarketHighlights() {
   const { t, lang } = useI18n();
   const { opportunities, companies, categories } = useData();
+  /** Ficha da empresa aberta pelo card — mandar pra busca do Mercado não dizia nada sobre ela. */
+  const [viewingCompany, setViewingCompany] = useState<Company | null>(null);
 
   // Só ativo aprovado circula: o que está na fila do ADM não existe pra quem só quer olhar.
   const publicOpps = opportunities.filter((o) => isPublicAsset(o));
@@ -268,9 +272,9 @@ export function MarketHighlights() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.04, type: "spring", stiffness: 340, damping: 30 }}
               >
-                <Link
-                  href={`/mercado?empresa=${encodeURIComponent(c.name)}`}
-                  className="card-surface spot group relative flex h-full flex-col overflow-hidden p-0 transition-all duration-200 hover:-translate-y-1 hover:border-lime/40 hover:shadow-card"
+                <button
+                  onClick={() => setViewingCompany(c)}
+                  className="card-surface spot group relative flex h-full w-full flex-col overflow-hidden p-0 text-left transition-all duration-200 hover:-translate-y-1 hover:border-lime/40 hover:shadow-card"
                 >
                   {/* Faixa de cor do material principal — dá identidade ao card sem precisar de logo. */}
                   <span
@@ -333,12 +337,18 @@ export function MarketHighlights() {
                     </span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-dim transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-lime-soft" />
                   </div>
-                </Link>
+                </button>
               </motion.div>
             ))}
           </div>
         </>
       )}
+
+      <AnimatePresence>
+        {viewingCompany && (
+          <PublicCompanyModal company={viewingCompany} onClose={() => setViewingCompany(null)} />
+        )}
+      </AnimatePresence>
     </section>
   );
 }

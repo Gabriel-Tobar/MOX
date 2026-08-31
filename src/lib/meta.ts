@@ -84,14 +84,18 @@ export function isGoodAsset(favoritesCount?: number) {
   return (favoritesCount ?? 0) >= GOOD_ASSET_FAVORITES;
 }
 
-/** Por quantos dias um ativo recém-aprovado carrega o selo "Novo no mercado". */
-export const NEW_ASSET_DAYS = 7;
+/**
+ * Por quantas horas um ativo recém-aprovado carrega o selo "Novo no mercado".
+ * Dois dias: passado isso ele já foi visto por quem acompanha a rede, e um selo que
+ * quase todo ativo carrega deixa de destacar qualquer coisa.
+ */
+export const NEW_ASSET_HOURS = 48;
 
 /** Ativo aprovado há pouco tempo — é o que alimenta a prateleira "Novos no mercado". */
 export function isNewAsset(o: { approval?: string; publishedAt?: string; createdAt: string }) {
   if (o.approval && o.approval !== "aprovado") return false;
   const since = new Date(o.publishedAt ?? o.createdAt).getTime();
-  return Date.now() - since <= NEW_ASSET_DAYS * 24 * 60 * 60 * 1000;
+  return Date.now() - since <= NEW_ASSET_HOURS * 60 * 60 * 1000;
 }
 
 /** Estágios que tiram o ativo de circulação — negócio já resolvido, some das prateleiras. */

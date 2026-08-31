@@ -4,13 +4,15 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Boxes, Building2, Globe2, Handshake, MessageCircle, Star, X } from "lucide-react";
-import { buttonCls } from "@/components/ui";
+import Link from "next/link";
+import { Badge, buttonCls } from "@/components/ui";
 import { FamilyIcon } from "@/components/family-icon";
 import { ProfileReviews } from "@/components/reviews/profile-reviews";
 import { useAuth } from "@/lib/auth";
 import { useData } from "@/lib/store";
 import { useI18n } from "@/lib/i18n";
-import { cn, compact as compactNum, ratingTone, ratingToneCls } from "@/lib/utils";
+import { isPublicAsset } from "@/lib/meta";
+import { cn, compact as compactNum, money, ratingTone, ratingToneCls } from "@/lib/utils";
 import type { Company } from "@/lib/types";
 import type { DictKey } from "@/lib/i18n/dictionaries";
 
@@ -37,6 +39,10 @@ export function PublicCompanyModal({
     [opportunities, company.name],
   );
   const closed = deals.filter((d) => d.companyId === company.id && d.stage === "fechado").length;
+  // Só o que está de fato circulando: ativo na fila do ADM ou já fechado não conta.
+  const liveAssets = useMemo(() => assets.filter((o) => isPublicAsset(o)), [assets]);
+  const liveVolume = liveAssets.reduce((a, o) => a + o.volumeTon, 0);
+  const liveValue = liveAssets.reduce((a, o) => a + o.estValue, 0);
 
   // A nota da rede substitui o campo estático assim que existe uma avaliação escrita.
   const summary = reviewSummary("company", company.id);
@@ -92,6 +98,14 @@ export function PublicCompanyModal({
               <Globe2 className="h-3.5 w-3.5" />
               {company.city ? `${company.city} · ` : ""}{company.country}
             </p>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              <Badge className="bg-surface-3 text-muted ring-line-2">{t(`comp.type.${company.type}` as DictKey)}</Badge>
+              {company.status === "verificada" && (
+                <Badge className="bg-lime/10 text-lime-soft ring-lime/25" dot="bg-lime">
+                  Verificada
+                </Badge>
+              )}
+            </div>
             <div className="mt-1.5 flex items-center gap-1.5">
               <span className="flex">
                 {[1, 2, 3, 4, 5].map((n) => (
@@ -136,8 +150,8 @@ export function PublicCompanyModal({
             <div className="grid grid-cols-3 gap-2.5">
               <div className="rounded-xl border border-line-2 bg-surface-2 p-3 text-center">
                 <Boxes className="mx-auto mb-1 h-4 w-4 text-lime-soft" />
-                <p className="display text-lg text-text">{assets.length}</p>
-                <p className="text-[0.68rem] text-dim">Ativos</p>
+                <p className="display text-lg text-text">{liveAssets.length}</p>
+                <p className="text-[0.68rem] text-dim">No mercado</p>
               </div>
               <div className="rounded-xl border border-line-2 bg-surface-2 p-3 text-center">
                 <Handshake className="mx-auto mb-1 h-4 w-4 text-lime-soft" />
@@ -150,6 +164,48 @@ export function PublicCompanyModal({
                 <p className="text-[0.68rem] text-dim">t/ano</p>
               </div>
             </div>
+
+            {/* O que a empresa tem hoje no Mercado — é a razão de alguém abrir esta ficha. */}
+            {liveAssets.length > 0 && (
+              <div className="mt-4">
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <p className="text-[0.72rem] uppercase tracking-wide text-dim">No Mercado agora</p>
+                  <p className="text-[0.72rem] text-dim">
+                    {compactNum(liveVolume, lang)} t · {money(liveValue, lang)}
+                  </p>
+                </div>
+                <ul className="space-y-1.5">
+                  {liveAssets.slice(0, 4).map((o) => (
+                    <li key={o.id}>
+                      <Link
+                        href={`/mercado/${o.id}`}
+                        onClick={onClose}
+                        className="flex items-center gap-2.5 rounded-xl border border-line-2 bg-surface-2 px-3 py-2 transition-colors hover:border-lime/30"
+                      >
+                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-surface-3 text-lime-soft">
+                          <FamilyIcon family={o.family} className="h-4 w-4" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[0.82rem] text-text">{o.title}</span>
+                          <span className="block truncate text-[0.7rem] text-dim">
+                            {compactNum(o.volumeTon, lang)} t · {o.location}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                {liveAssets.length > 4 && (
+                  <Link
+                    href={`/mercado?empresa=${encodeURIComponent(company.name)}`}
+                    onClick={onClose}
+                    className="mt-1.5 inline-block text-[0.76rem] text-muted transition-colors hover:text-lime-soft"
+                  >
+                    Ver os {liveAssets.length} ativos desta empresa
+                  </Link>
+                )}
+              </div>
+            )}
 
             {company.families.length > 0 && (
               <div className="mt-4">
