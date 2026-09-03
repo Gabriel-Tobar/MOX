@@ -90,6 +90,8 @@ export default function MercadoPage() {
   const empresaParam = params.get("empresa") ?? "";
   // ?categoria=... abre direto a prateleira (é assim que o Início manda pra cá).
   const categoriaParam = params.get("categoria");
+  // ?caracterizacao=... mostra só os ativos daquela ficha técnica (vem da Caracterização).
+  const caracterizacaoParam = params.get("caracterizacao");
 
   /** Ficha da empresa aberta a partir do card — traz o mural de avaliações. */
   const [viewingCompany, setViewingCompany] = useState<Company | null>(null);
@@ -132,6 +134,9 @@ export default function MercadoPage() {
     const term = q.toLowerCase();
     const list = publicOpps.filter(
       (o) =>
+        // ?caracterizacao=<id> é como a página de Caracterização mostra "os N ativos
+        // desta ficha" — sem isso, o número dela levaria a um Mercado inteiro.
+        (!caracterizacaoParam || o.characterizationId === caracterizacaoParam) &&
         (searching || !category || category.families.includes(o.family)) &&
         (country === "all" || o.country === country) &&
         (o.title.toLowerCase().includes(term) ||
@@ -154,7 +159,7 @@ export default function MercadoPage() {
           new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
       );
     return sorted;
-  }, [publicOpps, q, searching, category, country, sort]);
+  }, [publicOpps, q, searching, category, country, sort, caracterizacaoParam]);
 
   /** Contagem por prateleira — é o número que aparece no card da categoria. */
   const categoryStats = useMemo(

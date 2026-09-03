@@ -296,6 +296,12 @@ export interface Opportunity {
   contactPhone?: string;
   deadline?: string;
   projectId?: string;
+  /**
+   * Caracterização do catálogo em que este ativo se encaixa. A caracterização é a ficha
+   * técnica do TIPO de material (ex.: "Módulo fotovoltaico"), mantida pela MOX; cada
+   * ativo anunciado aponta pra uma delas, em vez de gerar uma ficha nova por anúncio.
+   */
+  characterizationId?: string;
   notes?: string;
   mediaCount?: number;
   /** Foto de capa (base64, modo demo) — quando ausente, cai na capa ilustrada da família. */

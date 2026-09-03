@@ -236,6 +236,7 @@ export const dict = {
     "char.trend": "Tendência",
     "char.recoverable": "Teor recuperável",
     "char.buyers": "Compradores mapeados",
+    "char.mapped": "Ativos mapeados",
     "char.analyzed": "Volume analisado",
     "char.composition": "Composição típica",
 
@@ -659,6 +660,7 @@ export const dict = {
     "tip.char.recoverable": "Percentual médio do material que pode ser efetivamente recuperado e vendido.",
     "tip.char.buyers": "Compradores qualificados já mapeados para essas famílias de material.",
     "tip.char.analyzed": "Volume total de material já caracterizado tecnicamente pelo MOX.",
+    "tip.char.mapped": "Quantos ativos anunciados se encaixam nesta ficha técnica.",
     "tip.comp.total": "Total de empresas cadastradas na rede global do MOX.",
     "tip.comp.verified": "Empresas com verificação de capacidade técnica, licença e histórico concluída.",
     "tip.comp.countries": "Número de países com presença ativa na rede de compradores e parceiros.",
@@ -952,6 +954,7 @@ export const dict = {
     "char.trend": "Trend",
     "char.recoverable": "Recoverable content",
     "char.buyers": "Mapped buyers",
+    "char.mapped": "Assets mapped",
     "char.analyzed": "Analyzed volume",
     "char.composition": "Typical composition",
 
@@ -1369,6 +1372,7 @@ export const dict = {
     "tip.char.recoverable": "Average share of the material that can actually be recovered and sold.",
     "tip.char.buyers": "Qualified buyers already mapped for these material families.",
     "tip.char.analyzed": "Total volume of material already technically characterized by MOX.",
+    "tip.char.mapped": "How many listed assets fall under this technical record.",
     "tip.comp.total": "Total companies registered in MOX's global network.",
     "tip.comp.verified": "Companies with completed verification of capacity, license and track record.",
     "tip.comp.countries": "Number of countries with active presence in the buyer/partner network.",
@@ -1673,6 +1677,7 @@ export const dict = {
     "char.recoverable": "Contenido recuperable",
     "char.buyers": "Compradores mapeados",
     "char.analyzed": "Volumen analizado",
+    "char.mapped": "Activos mapeados",
     "char.composition": "Composición típica",
 
     // ---- Empresas ----
@@ -2095,6 +2100,7 @@ export const dict = {
     "tip.char.recoverable": "Porcentaje promedio del material que puede recuperarse y venderse efectivamente.",
     "tip.char.buyers": "Compradores calificados ya mapeados para estas familias de material.",
     "tip.char.analyzed": "Volumen total de material ya caracterizado técnicamente por MOX.",
+    "tip.char.mapped": "Cuántos activos publicados corresponden a esta ficha técnica.",
     "tip.comp.total": "Total de empresas registradas en la red global de MOX.",
     "tip.comp.verified": "Empresas con verificación de capacidad técnica, licencia e historial concluida.",
     "tip.comp.countries": "Número de países con presencia activa en la red de compradores y socios.",

@@ -61,7 +61,13 @@ export default function OpportunityDetailPage() {
     countedRef.current = o.id;
     registerOpportunityView(o.id);
   }, [o, isOwner, isAdmin, approval, registerOpportunityView]);
-  const characterization = o?.projectId ? characterizations.find((c) => c.projectId === o.projectId) : undefined;
+  // O vínculo direto é o que vale hoje; o projeto continua como fallback pros ativos
+  // cadastrados antes de a caracterização virar um catálogo escolhido no formulário.
+  const characterization = o?.characterizationId
+    ? characterizations.find((c) => c.id === o.characterizationId)
+    : o?.projectId
+      ? characterizations.find((c) => c.projectId === o.projectId)
+      : undefined;
   const supplier = o?.company ? companies.find((c) => c.name === o.company) : undefined;
 
   // Perfil incompleto: a pessoa navega o sistema à vontade, mas a ficha do ativo (com o

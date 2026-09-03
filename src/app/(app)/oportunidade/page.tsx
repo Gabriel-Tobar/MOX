@@ -126,7 +126,7 @@ export default function OpportunityPage() {
   const { user } = useAuth();
   const toast = useToast();
   const { push } = useNotifications();
-  const { projects, companies, addOpportunityWithProject, addCharacterization, drafts, saveDraft, deleteDraft } = useData();
+  const { projects, companies, characterizations, addOpportunityWithProject, updateOpportunity, drafts, saveDraft, deleteDraft } = useData();
   const fileRef = useRef<HTMLInputElement>(null);
   const photoRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLInputElement>(null);
@@ -155,17 +155,9 @@ export default function OpportunityPage() {
   const [familyTouched, setFamilyTouched] = useState(false);
   const [autoClassified, setAutoClassified] = useState(false);
 
-  // Passo 3 — Caracterização geral (opcional, vale pra qualquer tipo)
-  const [purityPct, setPurityPct] = useState("");
-  const [contamination, setContamination] = useState("");
-  const [subcomponents, setSubcomponents] = useState("");
-  const [markets, setMarkets] = useState("");
-  const [comments, setComments] = useState("");
-  const [composition, setComposition] = useState<{ label: string; pct: number }[]>([{ label: "", pct: 0 }]);
-  /** Alguém editou a caracterização à mão? A partir daí o preenchimento automático sai de cena. */
-  const [charTouched, setCharTouched] = useState(false);
-  /** Família cuja referência está preenchida agora — serve pro aviso na tela. */
-  const [prefilledFamily, setPrefilledFamily] = useState<MaterialFamily | null>(null);
+  // Passo 3 — Caracterização: qual ficha técnica da MOX descreve este material.
+  // Vazio = o ativo entra sem classificação e o time da MOX resolve depois.
+  const [characterizationId, setCharacterizationId] = useState("");
 
   // Passo 3 — RESÍDUO
   const [wMaterialName, setWMaterialName] = useState("");
@@ -287,9 +279,6 @@ export default function OpportunityPage() {
     restoreDetails(draft.kind ?? "ativo", draft.details);
     setFamily(draft.family);
     setFamilyTouched(true);
-    // Rascunho retomado é escolha de quem cadastrou: a referência da família não entra
-    // por cima do que já estava preenchido.
-    setCharTouched(true);
     setCompany(draft.company);
     setContact(draft.contact);
     if (draft.contactPhone) setContactPhone(draft.contactPhone);
@@ -371,21 +360,30 @@ export default function OpportunityPage() {
   }, [title, description, familyTouched]);
 
   /**
-   * Caracterização já vem preenchida com a referência da família escolhida — teor
-   * recuperável, composição típica e mercados de destino que a MOX mapeou.
-   *
-   * É ponto de partida, não veredito: são os números médios do material, e a pessoa
-   * ajusta pro lote dela. Por isso só entra em campo que ninguém tocou (`charTouched`),
-   * e trocar de família reaproveita o preenchimento enquanto seguir intocado.
+   * As fichas da família escolhida sobem pro topo da lista: é quase sempre onde o
+   * material se encaixa, e o resto continua acessível logo abaixo.
    */
+  const suggestedCharacterizations = useMemo(
+    () => characterizations.filter((c) => c.family === family),
+    [characterizations, family],
+  );
+  const orderedCharacterizations = useMemo(
+    () => [
+      ...suggestedCharacterizations,
+      ...characterizations.filter((c) => c.family !== family),
+    ],
+    [characterizations, suggestedCharacterizations, family],
+  );
+  const chosenCharacterization = characterizations.find((c) => c.id === characterizationId);
+
+  // Trocar de família invalida uma escolha que não pertence mais à lista sugerida —
+  // mas só se a ficha escolhida for de outra família, pra não apagar escolha deliberada.
   useEffect(() => {
-    if (charTouched) return;
-    const ref = insights.find((i) => i.family === family);
-    if (!ref) return;
-    setPurityPct(String(ref.recoverablePct));
-    setComposition(ref.composition.map((c) => ({ label: c.label, pct: c.pct })));
-    setPrefilledFamily(family);
-  }, [family, charTouched]);
+    if (!characterizationId) return;
+    const chosen = characterizations.find((c) => c.id === characterizationId);
+    if (chosen && chosen.family !== family) setCharacterizationId("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [family]);
 
   const priceSuggestion = useMemo(() => {
     const ins = insights.find((i) => i.family === family);
@@ -462,31 +460,6 @@ export default function OpportunityPage() {
       toast("Não foi possível ler este vídeo.", "error");
     };
     probe.src = probeUrl;
-  }
-
-  function updateCompRow(i: number, patch: Partial<{ label: string; pct: number }>) {
-    setCharTouched(true);
-    setComposition((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
-  }
-  function addCompRow() {
-    setCharTouched(true);
-    setComposition((rows) => [...rows, { label: "", pct: 0 }]);
-  }
-  function removeCompRow(i: number) {
-    setCharTouched(true);
-    setComposition((rows) => rows.filter((_, idx) => idx !== i));
-  }
-
-  /** Zera a caracterização deste anúncio e desliga o preenchimento automático. */
-  function clearCharacterization() {
-    setCharTouched(true);
-    setPrefilledFamily(null);
-    setPurityPct("");
-    setContamination("");
-    setSubcomponents("");
-    setMarkets("");
-    setComments("");
-    setComposition([{ label: "", pct: 0 }]);
   }
 
   /** Monta o bloco de detalhes do tipo escolhido — só o que a pessoa realmente preencheu. */
@@ -598,22 +571,11 @@ export default function OpportunityPage() {
       linkProjectId: projectMode === "new" ? undefined : projectMode,
     });
 
-    const hasCharacterization =
-      purityPct.trim() || contamination.trim() || subcomponents.trim() || comments.trim() || composition.some((r) => r.label.trim());
-    if (hasCharacterization) {
-      addCharacterization({
-        projectId: project.id,
-        material: title.trim(),
-        family,
-        subcomponents: subcomponents.trim(),
-        purityPct: Number(purityPct) || 0,
-        contamination: contamination.trim(),
-        weightTon: Number(volume) || 0,
-        estValue: Number(value) || 0,
-        markets: markets.split(",").map((m) => m.trim()).filter(Boolean),
-        comments: comments.trim(),
-        composition: composition.filter((r) => r.label.trim()),
-      });
+    // O ativo entra numa caracterização que já existe, em vez de gerar uma ficha nova a
+    // cada anúncio. A ficha é do TIPO de material e é mantida pelo ADM; o anúncio só
+    // aponta pra ela, e é isso que faz "ativos mapeados" contar alguma coisa.
+    if (characterizationId) {
+      updateOpportunity(opportunity.id, { characterizationId });
     }
 
     // Terminou de verdade: o rascunho que vinha guardando o progresso não faz mais sentido.
@@ -628,11 +590,7 @@ export default function OpportunityPage() {
     setCompany(""); setContact(""); setContactPhone(""); setTitle(""); setVolume(""); setLocation("");
     setDeadline(""); setValue(""); setDescription(""); setNotes(""); setFiles([]); setImageUrl(""); setVideoUrl("");
     setProjectMode("new"); setFamilyTouched(false); setAutoClassified(false);
-    setPurityPct(""); setContamination(""); setSubcomponents(""); setMarkets(""); setComments("");
-    setComposition([{ label: "", pct: 0 }]);
-    // Solta o preenchimento automático: o próximo anúncio começa do zero e reaproveita
-    // a referência da família que for escolhida lá.
-    setCharTouched(false); setPrefilledFamily(null);
+    setCharacterizationId("");
     setKind("ativo");
     setWMaterialName(""); setWProcess(""); setWSegment(""); setWGenerator("");
     setWComposition([emptyEntry()]); setWGranulometry(""); setWGrades([emptyGrade()]);
@@ -877,61 +835,69 @@ export default function OpportunityPage() {
               />
             )}
 
+            {/* O ativo ENTRA numa caracterização existente. A ficha técnica é do tipo de
+                material e quem mantém é a MOX, então aqui a pessoa escolhe onde o lote
+                dela se encaixa, em vez de escrever uma ficha nova por anúncio. */}
             <Card spotlight={false}>
               <div className="mb-1 flex items-center gap-2.5">
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-lime/10 text-lime-soft"><FlaskConical className="h-[18px] w-[18px]" /></span>
-                <SectionTitle title="Caracterização" hint="Vira um registro de caracterização vinculado ao projeto." />
+                <SectionTitle title="Caracterização" hint="Em qual ficha técnica da MOX este material se encaixa." />
               </div>
 
-              {/* Preenchimento automático: diz de onde vieram os números e deixa limpar. */}
-              {prefilledFamily && !charTouched && (
-                <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-lime/25 bg-lime/[0.06] px-3.5 py-2.5">
-                  <Sparkles className="h-4 w-4 shrink-0 text-lime-soft" />
-                  <p className="flex-1 text-[0.78rem] leading-snug text-muted">
-                    Preenchido com a referência MOX para{" "}
-                    <span className="text-text">{t(familyMeta[prefilledFamily].key as DictKey)}</span>. Ajuste
-                    para o seu lote.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={clearCharacterization}
-                    className="shrink-0 text-[0.76rem] text-dim underline-offset-2 transition-colors hover:text-rose-300 hover:underline"
-                  >
-                    Limpar
-                  </button>
-                </div>
-              )}
-
-              <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label={t("char.purity")}><Input type="number" min={0} max={100} value={purityPct} onChange={(e) => { setCharTouched(true); setPurityPct(e.target.value); }} /></Field>
-                <Field label={t("char.contamination")}><Input value={contamination} onChange={(e) => { setCharTouched(true); setContamination(e.target.value); }} /></Field>
-              </div>
-              <div className="mt-4">
-                <Field label={t("char.subcomponents")}><Input value={subcomponents} onChange={(e) => { setCharTouched(true); setSubcomponents(e.target.value); }} /></Field>
-              </div>
-              <div className="mt-4">
-                <Field label={t("char.markets")} hint={t("char.markets.hint")}><Input value={markets} onChange={(e) => { setCharTouched(true); setMarkets(e.target.value); }} placeholder="Ex: Refino de cobre, Aço secundário" /></Field>
-              </div>
-              <div className="mt-4">
-                <Field label={t("char.comments")}><Textarea value={comments} onChange={(e) => { setCharTouched(true); setComments(e.target.value); }} /></Field>
-              </div>
-              <div className="mt-4">
-                <span className="mb-2 block text-[0.78rem] font-medium text-muted">{t("char.composition")}</span>
-                <div className="space-y-2">
-                  {composition.map((row, i) => (
-                    <div key={i} className="flex items-center gap-2">
-                      <Input value={row.label} onChange={(e) => updateCompRow(i, { label: e.target.value })} placeholder={t("char.composition.label")} className="flex-1" />
-                      <Input type="number" min={0} max={100} value={row.pct || ""} onChange={(e) => updateCompRow(i, { pct: Number(e.target.value) || 0 })} placeholder="%" className="w-20" />
-                      <button type="button" onClick={() => removeCompRow(i)} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-dim hover:text-rose-300"><X className="h-4 w-4" /></button>
+              {characterizations.length === 0 ? (
+                <p className="mt-3 rounded-xl border border-line-2 bg-surface-2 px-3.5 py-3 text-[0.8rem] leading-relaxed text-dim">
+                  A MOX ainda não publicou fichas técnicas. Você pode anunciar normalmente:
+                  a caracterização entra depois, quando o time classificar o material.
+                </p>
+              ) : (
+                <>
+                  {suggestedCharacterizations.length > 0 && (
+                    <div className="mt-3 flex items-center gap-2 rounded-xl border border-lime/25 bg-lime/[0.06] px-3.5 py-2.5">
+                      <Sparkles className="h-4 w-4 shrink-0 text-lime-soft" />
+                      <p className="text-[0.78rem] leading-snug text-muted">
+                        Sugestões pela família{" "}
+                        <span className="text-text">{t(familyMeta[family].key as DictKey)}</span> aparecem primeiro.
+                      </p>
                     </div>
-                  ))}
-                </div>
-                {composition.length < 5 && (
-                  <button type="button" onClick={addCompRow} className="mt-2 inline-flex items-center gap-1.5 text-[0.78rem] text-muted hover:text-lime-soft">
-                    <Plus className="h-3.5 w-3.5" /> {t("char.composition.add")}
-                  </button>
-                )}
-              </div>
+                  )}
+                  <div className="mt-3 space-y-2">
+                    {orderedCharacterizations.map((c) => {
+                      const active = characterizationId === c.id;
+                      const cMeta = familyMeta[c.family];
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => setCharacterizationId(active ? "" : c.id)}
+                          className={cn(
+                            "flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors",
+                            active
+                              ? "border-lime/50 bg-lime/[0.07]"
+                              : "border-line-2 bg-surface-2 hover:border-line-2 hover:bg-surface-3",
+                          )}
+                        >
+                          <span
+                            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg"
+                            style={{ background: `${cMeta.accent}1a`, color: cMeta.accent }}
+                          >
+                            <FamilyIcon family={c.family} className="h-4 w-4" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[0.86rem] font-medium text-text">{c.material}</span>
+                            <span className="block truncate text-[0.74rem] text-dim">
+                              {t(cMeta.key as DictKey)} · {c.purityPct}% {t("char.purity").toLowerCase()}
+                            </span>
+                          </span>
+                          {active && <Check className="h-4 w-4 shrink-0 text-lime-soft" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-2.5 text-[0.74rem] text-dim">
+                    Não achou o material? Deixe em branco: o time da MOX classifica depois.
+                  </p>
+                </>
+              )}
             </Card>
             </>
           )}
@@ -1062,13 +1028,15 @@ export default function OpportunityPage() {
             </Card>
             <KindReview kind={kind} details={buildDetails()} />
 
-            {(purityPct || contamination || subcomponents || comments.trim() || composition.some((r) => r.label.trim())) && (
+            {chosenCharacterization && (
               <Card spotlight={false}>
                 <SectionTitle title="Caracterização" />
                 <div className="space-y-1.5 text-[0.84rem]">
-                  {purityPct && <ReviewRow label={t("char.purity")} value={`${purityPct}%`} />}
-                  {contamination && <ReviewRow label={t("char.contamination")} value={contamination} />}
-                  {subcomponents && <ReviewRow label={t("char.subcomponents")} value={subcomponents} />}
+                  <ReviewRow label={t("char.material")} value={chosenCharacterization.material} />
+                  <ReviewRow label={t("char.purity")} value={`${chosenCharacterization.purityPct}%`} />
+                  {chosenCharacterization.contamination && (
+                    <ReviewRow label={t("char.contamination")} value={chosenCharacterization.contamination} />
+                  )}
                 </div>
               </Card>
             )}

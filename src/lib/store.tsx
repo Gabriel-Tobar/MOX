@@ -55,6 +55,12 @@ import { events as seedEvents } from "@/lib/data/events";
 import { changelog as seedChangelog } from "@/lib/data/announcements";
 import { banners as seedBanners } from "@/lib/data/banners";
 import { defaultMarketCategories } from "@/lib/meta";
+import {
+  fetchCompanies,
+  patchCompany,
+  removeCompany,
+  upsertCompany,
+} from "@/lib/supabase/companies";
 
 const STORE_KEY = "elementos.store.v2";
 
@@ -79,6 +85,16 @@ function nextProjectId(list: Project[]) {
   const year = new Date().getFullYear();
   return { id: `MOX-${year}-${String(seq).padStart(4, "0")}`, seq };
 }
+/**
+ * A tabela `companies` tem id `uuid`, e as empresas de demonstração usam ids curtos
+ * ("c1"…"c8") que o banco recusaria. Só o que tem forma de UUID — ou seja, o que foi
+ * criado dentro do app — é sincronizado.
+ */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function isPersistedCompanyId(id: string) {
+  return UUID_RE.test(id);
+}
+
 function nextCharacterizationId(list: Characterization[]) {
   const max = list.reduce((m, c) => {
     const n = parseInt(c.id.replace(/\D/g, ""), 10);
@@ -498,6 +514,30 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     }
     setHydrated(true);
   }, []);
+
+  /**
+   * Traz as empresas do banco depois de hidratar o estado local.
+   *
+   * É o que faz uma empresa cadastrada numa máquina existir em todas as outras: sem
+   * isso, ela só vivia no localStorage de quem a criou. As do banco vencem as locais de
+   * mesmo id (o banco é a fonte da verdade); as de demonstração, que não têm id UUID e
+   * portanto nunca são gravadas, seguem intactas ao lado.
+   */
+  useEffect(() => {
+    if (!hydrated) return;
+    let cancelled = false;
+    fetchCompanies().then((remote) => {
+      if (cancelled || !remote) return;
+      setCompanies((local) => {
+        const byId = new Map(remote.map((c) => [c.id, c]));
+        const keptLocal = local.filter((c) => !byId.has(c.id) && !isPersistedCompanyId(c.id));
+        return [...remote, ...keptLocal];
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated]);
 
   // Sincroniza entre abas do mesmo navegador (ex.: ADM aprova numa aba, vendedor vê na outra).
   useEffect(() => {
@@ -968,6 +1008,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           updatedAt: ts,
         };
         setCompanies((l) => [company, ...l]);
+        // A tela não espera o banco: a empresa já aparece, e a gravação segue em
+        // paralelo. Se falhar, o console diz por quê e o estado local continua de pé.
+        if (isPersistedCompanyId(company.id)) void upsertCompany(company);
         return company;
       },
 
@@ -975,9 +1018,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         setCompanies((l) =>
           l.map((c) => (c.id === id ? { ...c, ...patch, updatedAt: now() } : c)),
         );
+        if (isPersistedCompanyId(id)) void patchCompany(id, patch);
       },
 
       toggleCompanyAccess(id) {
+        const next = !companies.find((c) => c.id === id)?.accessGranted;
         setCompanies((l) =>
           l.map((c) =>
             c.id === id
@@ -985,6 +1030,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
               : c,
           ),
         );
+        if (isPersistedCompanyId(id)) void patchCompany(id, { accessGranted: next });
       },
 
       deleteCompany(id) {
@@ -992,6 +1038,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         setCompanies((l) => l.filter((c) => c.id !== id));
         // Cascata: nenhum negócio do CRM pode sobreviver a uma empresa removida.
         setDeals((l) => l.filter((d) => d.companyId !== id));
+        if (isPersistedCompanyId(id)) void removeCompany(id);
         return removedDeals;
       },
 
