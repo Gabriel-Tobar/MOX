@@ -748,7 +748,7 @@ export default function OpportunityPage() {
                     <Select value={projectMode} onChange={(e) => setProjectMode(e.target.value)}>
                       <option value="new">➕ {t("opp.newProject")}</option>
                       {projects.map((p) => (
-                        <option key={p.id} value={p.id}>{p.id} — {p.name}</option>
+                        <option key={p.id} value={p.id}>{p.id} · {p.name}</option>
                       ))}
                     </Select>
                   </Field>
@@ -966,7 +966,7 @@ export default function OpportunityPage() {
               </Card>
 
               <Card spotlight={false}>
-                <SectionTitle title="Vídeo do ativo" hint={`Opcional — até ${VIDEO_MAX_MB}MB e ${VIDEO_MAX_SECONDS}s. Toca sozinho quando alguém abre o ativo.`} />
+                <SectionTitle title="Vídeo do ativo" hint={`Opcional: até ${VIDEO_MAX_MB}MB e ${VIDEO_MAX_SECONDS}s. Toca sozinho quando alguém abre o ativo.`} />
                 <input ref={videoRef} type="file" accept="video/*" onChange={onPickVideo} className="hidden" />
                 {videoUrl ? (
                   <div className="relative overflow-hidden rounded-xl border border-line-2">
@@ -1051,13 +1051,13 @@ export default function OpportunityPage() {
               <SectionTitle title="Resumo" />
               <div className="space-y-1.5 text-[0.84rem]">
                 <ReviewRow label="Tipo de produto" value={productKindMeta[kind].label} />
-                <ReviewRow label={t("opp.field.company")} value={company || "—"} />
-                <ReviewRow label={t("opp.field.contact")} value={contact || "—"} />
-                <ReviewRow label={t("opp.field.title")} value={title || "—"} />
+                <ReviewRow label={t("opp.field.company")} value={company || t("common.noInfo")} />
+                <ReviewRow label={t("opp.field.contact")} value={contact || t("common.noInfo")} />
+                <ReviewRow label={t("opp.field.title")} value={title || t("common.noInfo")} />
                 <ReviewRow label={t("opp.field.assetType")} value={t(familyMeta[family].key as DictKey)} />
-                <ReviewRow label={t("opp.field.volume")} value={volume ? `${volume} t` : "—"} />
+                <ReviewRow label={t("opp.field.volume")} value={volume ? `${volume} t` : t("common.noInfo")} />
                 <ReviewRow label={t("opp.field.location")} value={location ? `${location}, ${country}` : country} />
-                <ReviewRow label={t("opp.field.value")} value={value ? money(Number(value), lang) : "—"} />
+                <ReviewRow label={t("opp.field.value")} value={value ? money(Number(value), lang) : t("common.noInfo")} />
               </div>
             </Card>
             <KindReview kind={kind} details={buildDetails()} />
@@ -1110,13 +1110,13 @@ export default function OpportunityPage() {
               <div className="mt-4 space-y-2.5">
                 <PreviewLine icon={<Tag className="h-4 w-4" />} label={productKindMeta[kind].label} />
                 <PreviewLine icon={<FamilyIcon family={family} className="h-4 w-4" />} label={t(familyMeta[family].key as DictKey)} />
-                <PreviewLine icon={<Boxes className="h-4 w-4" />} label={`${volume || 0} t · ${value ? money(Number(value), lang) : "—"}`} />
-                <PreviewLine icon={<Building2 className="h-4 w-4" />} label={company || "—"} />
+                <PreviewLine icon={<Boxes className="h-4 w-4" />} label={`${volume || 0} t · ${value ? money(Number(value), lang) : t("common.noInfo")}`} />
+                <PreviewLine icon={<Building2 className="h-4 w-4" />} label={company || t("common.noInfo")} />
                 <PreviewLine icon={<MapPin className="h-4 w-4" />} label={location ? `${location}, ${country}` : country} />
               </div>
               <div className="mt-4 rounded-xl border border-line-2 bg-surface-2 p-3.5 text-[0.78rem] leading-relaxed text-dim">
                 <span className="flex items-center gap-1.5 font-medium text-lime-soft"><FolderPlus className="h-3.5 w-3.5" /> {t("opp.createResult")}</span>
-                <p className="mt-1.5">{score >= 60 ? "Pronto para caracterização — o MOX já pode cruzar com a rede de compradores." : "Complete os campos para acelerar a qualificação e ir a mercado mais rápido."}</p>
+                <p className="mt-1.5">{score >= 60 ? "Pronto para caracterização. O MOX já pode cruzar com a rede de compradores." : "Complete os campos para acelerar a qualificação e ir a mercado mais rápido."}</p>
               </div>
               <Button onClick={submit} size="lg" className="mt-4 w-full">
                 <PlusCircle className="h-4 w-4" /> {t("opp.create")}
@@ -1189,7 +1189,7 @@ function WasteFields(p: {
           />
         </div>
         <div className="mt-4">
-          <Field label="Granulometria do material" hint="Faixa geral — variações por faixa entram na tabela abaixo.">
+          <Field label="Granulometria do material" hint="Faixa geral. Variações por faixa entram na tabela abaixo.">
             <Input value={p.granulometry} onChange={(e) => p.setGranulometry(e.target.value)} placeholder="Ex: 0 a 5 mm, passante em 200 mesh" />
           </Field>
         </div>
@@ -1297,7 +1297,7 @@ function EquipmentFields(p: {
           </Field>
         </div>
         <div className="mt-4">
-          <Field label="Foto da plaqueta de identificação" hint="Precisa estar legível — em breve a IA lê a plaqueta e preenche as características pra você aprovar.">
+          <Field label="Foto da plaqueta de identificação" hint="Precisa estar legível. Em breve a IA lê a plaqueta e preenche as características pra você aprovar.">
             <input ref={plateRef} type="file" accept="image/*" onChange={onPickPlate} className="hidden" />
             {p.nameplateUrl ? (
               <div className="relative overflow-hidden rounded-xl border border-line-2">
@@ -1322,7 +1322,7 @@ function EquipmentFields(p: {
       </Card>
 
       <Card spotlight={false}>
-        <KindHeader icon={<ScrollText className="h-[18px] w-[18px]" />} title="Características técnicas" hint="Escreva o que souber — potência, tensão, ano, estado de conservação." />
+        <KindHeader icon={<ScrollText className="h-[18px] w-[18px]" />} title="Características técnicas" hint="Escreva o que souber: potência, tensão, ano, estado de conservação." />
         <div className="mt-3">
           <Field label="Características técnicas">
             <Textarea
@@ -1466,7 +1466,7 @@ function OreFields(p: {
       </Card>
 
       <Card spotlight={false}>
-        <KindHeader icon={<FlaskConical className="h-[18px] w-[18px]" />} title="Composição conhecida" hint="Teor por elemento — é o que o comprador olha primeiro." />
+        <KindHeader icon={<FlaskConical className="h-[18px] w-[18px]" />} title="Composição conhecida" hint="Teor por elemento. É o que o comprador olha primeiro." />
         <div className="mt-3">
           <span className="mb-2 block text-[0.78rem] font-medium text-muted">Você possui análise química?</span>
           <div className="flex gap-2">
@@ -1695,7 +1695,7 @@ function KindReview({ kind, details }: { kind: ProductKind; details?: AssetDetai
   if (kind === "minerio" && details?.ore) {
     const o = details.ore;
     const qty = o.quantityUnit ? quantityUnitLabel[o.quantityUnit].replace(/ .*/, "") : "";
-    rows.push({ label: "Tipo de minério", value: o.oreType === "Outros" ? o.oreTypeOther || "Outros" : o.oreType ?? "—" });
+    rows.push({ label: "Tipo de minério", value: o.oreType === "Outros" ? o.oreTypeOther || "Outros" : o.oreType ?? "Sem informação" });
     if (o.condition) rows.push({ label: "Condição", value: oreConditionLabel[o.condition] });
     if (o.origin) rows.push({ label: "Origem", value: oreOriginLabel[o.origin] });
     if (o.quantity) rows.push({ label: "Quantidade", value: `${o.quantity} ${qty}` });
@@ -1714,7 +1714,7 @@ function KindReview({ kind, details }: { kind: ProductKind; details?: AssetDetai
     if (o.priceAvailability) {
       rows.push({
         label: "Preço",
-        value: o.priceAvailability === "sim" ? `${o.price ?? "—"} ${o.priceUnit ?? ""}`.trim() : priceAvailabilityLabel[o.priceAvailability],
+        value: o.priceAvailability === "sim" ? `${o.price ?? ""} ${o.priceUnit ?? ""}`.trim() : priceAvailabilityLabel[o.priceAvailability],
       });
     }
   }
@@ -1723,7 +1723,7 @@ function KindReview({ kind, details }: { kind: ProductKind; details?: AssetDetai
 
   return (
     <Card spotlight={false}>
-      <SectionTitle title={`Detalhes — ${productKindMeta[kind].label}`} />
+      <SectionTitle title={`Detalhes: ${productKindMeta[kind].label}`} />
       <div className="space-y-1.5 text-[0.84rem]">
         {rows.map((r) => (
           <ReviewRow key={r.label} label={r.label} value={r.value} />

@@ -32,7 +32,7 @@ const interestOptions = [
   { value: "vender-minerio", label: "Vender minério" },
   { value: "reciclagem", label: "Reciclagem e destinação de materiais" },
   { value: "parceria", label: "Parcerias e serviços" },
-  { value: "outro", label: "Outro — descrever" },
+  { value: "outro", label: "Outro (descrever)" },
 ] as const;
 
 const TOTAL_STEPS = 4;

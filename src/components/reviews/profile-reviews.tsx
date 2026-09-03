@@ -110,7 +110,7 @@ export function ProfileReviews({
         <div className="flex items-center gap-3">
           <div className={cn("grid h-12 w-12 place-items-center rounded-xl", tone.bg)}>
             <span className={cn("display text-lg", tone.text)}>
-              {summary.count ? summary.avg.toFixed(1) : "—"}
+              {summary.count ? summary.avg.toFixed(1) : "0.0"}
             </span>
           </div>
           <div>

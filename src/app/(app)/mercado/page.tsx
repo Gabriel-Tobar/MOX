@@ -70,7 +70,7 @@ export default function MercadoPage() {
     }
   }
 
-  /** Chama pra conversar dentro do sistema, sem sair pro WhatsApp. */
+  /** Abre a conversa interna com quem anunciou — todo contato acontece dentro do MOX. */
   function handleTalk(o: Opportunity) {
     if (!user || !o.ownerId) return;
     const conversation = openConversation({
@@ -83,18 +83,6 @@ export default function MercadoPage() {
       registerOpportunityInterest({ opportunity: o, companyId: myCompany.id, companyName: myCompany.name, kind: "contato" });
     }
     router.push(`/chat?c=${conversation.id}`);
-  }
-
-  function handleContact(o: Opportunity) {
-    if (!o.contactPhone) return;
-    const digits = o.contactPhone.replace(/\D/g, "");
-    const message = t("market.whatsapp.message")
-      .replace("{title}", o.title)
-      .replace("{name}", user?.name ?? "");
-    window.open(`https://wa.me/${digits}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
-    if (myCompany) {
-      registerOpportunityInterest({ opportunity: o, companyId: myCompany.id, companyName: myCompany.name, kind: "contato" });
-    }
   }
 
   const params = useSearchParams();
@@ -441,7 +429,6 @@ export default function MercadoPage() {
                     opportunity={o}
                     favorite={isFavorite(o.id)}
                     onToggleFavorite={handleToggleFavorite}
-                    onContact={!isAdmin ? handleContact : undefined}
                     onTalk={user && o.ownerId !== user.id ? handleTalk : undefined}
                     onEdit={isAdmin ? setEditing : undefined}
                     onDelete={isAdmin ? setDeleting : undefined}

@@ -232,19 +232,19 @@ export const productKindMeta: Record<
 > = {
   ativo: {
     label: "Ativo",
-    description: "Equipamento ou máquina industrial — com plaqueta, dimensões e histórico de uso.",
+    description: "Equipamento ou máquina industrial, com plaqueta, dimensões e histórico de uso.",
     icon: "Cog",
     accent: "#B79CF0",
   },
   residuo: {
     label: "Resíduo",
-    description: "Material gerado por processo industrial — com caracterização e geração mensal.",
+    description: "Material gerado por processo industrial, com caracterização e geração mensal.",
     icon: "Recycle",
     accent: "#66E0A3",
   },
   minerio: {
     label: "Minério",
-    description: "Minério, concentrado ou rejeito — com teores, origem e infraestrutura logística.",
+    description: "Minério, concentrado ou rejeito, com teores, origem e infraestrutura logística.",
     icon: "Mountain",
     accent: "#E8A76B",
   },

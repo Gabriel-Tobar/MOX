@@ -124,7 +124,7 @@ export default function CompaniesPage() {
     const removedDeals = deleteCompany(c.id);
     toast(
       removedDeals > 0
-        ? `${t("comp.expelled")} — ${removedDeals} ${t("nav.pipeline").toLowerCase()}`
+        ? `${t("comp.expelled")}: ${removedDeals} ${t("nav.pipeline").toLowerCase()}`
         : t("comp.expelled"),
       "error",
     );
@@ -669,8 +669,8 @@ function CompanyDrawer({ company: c, onClose, onEdit }: { company: Company; onCl
                 <div>
                   <p className="mb-2 flex items-center gap-2 text-[0.78rem] font-medium text-muted"><Mail className="h-4 w-4 text-lime-soft" /> {t("opp.field.contact")}</p>
                   <div className="rounded-xl border border-line-2 bg-surface-2 px-3.5 py-3">
-                    <p className="text-[0.85rem] text-text">{c.contactName || "—"}</p>
-                    <p className="text-[0.76rem] text-dim">{c.contactEmail || "—"}</p>
+                    <p className="text-[0.85rem] text-text">{c.contactName || t("common.noInfo")}</p>
+                    <p className="text-[0.76rem] text-dim">{c.contactEmail || t("common.noInfo")}</p>
                   </div>
                 </div>
               )}
@@ -762,13 +762,13 @@ function CompanyDrawer({ company: c, onClose, onEdit }: { company: Company; onCl
 
                 <div className="mt-4 space-y-2">
                   <div className="flex items-center gap-2.5 rounded-xl border border-line-2 bg-surface-2 px-3.5 py-2.5 text-[0.82rem] text-muted">
-                    <Mail className="h-4 w-4 shrink-0 text-lime-soft" /> {viewingClient.email || "—"}
+                    <Mail className="h-4 w-4 shrink-0 text-lime-soft" /> {viewingClient.email || t("common.noInfo")}
                   </div>
                   <div className="flex items-center gap-2.5 rounded-xl border border-line-2 bg-surface-2 px-3.5 py-2.5 text-[0.82rem] text-muted">
-                    <Phone className="h-4 w-4 shrink-0 text-lime-soft" /> {viewingClient.phone || "—"}
+                    <Phone className="h-4 w-4 shrink-0 text-lime-soft" /> {viewingClient.phone || t("common.noInfo")}
                   </div>
                   <div className="flex items-center gap-2.5 rounded-xl border border-line-2 bg-surface-2 px-3.5 py-2.5 text-[0.82rem] text-muted">
-                    <Tags className="h-4 w-4 shrink-0 text-lime-soft" /> {viewingClient.segment || "—"}
+                    <Tags className="h-4 w-4 shrink-0 text-lime-soft" /> {viewingClient.segment || t("common.noInfo")}
                   </div>
                   <div className="flex items-center gap-2.5 rounded-xl border border-line-2 bg-surface-2 px-3.5 py-2.5 text-[0.82rem] text-muted">
                     <CalendarClock className="h-4 w-4 shrink-0 text-lime-soft" /> {t("comp.client.since")}: {formatDateTime(viewingClient.createdAt, lang)}
@@ -883,7 +883,7 @@ function CompanyDrawer({ company: c, onClose, onEdit }: { company: Company; onCl
                             <Textarea
                               value={rejectNote}
                               onChange={(e) => setRejectNote(e.target.value)}
-                              placeholder="Motivo da recusa — quem cadastrou vai ler isso em Projetos."
+                              placeholder="Motivo da recusa. Quem cadastrou vai ler isso em Projetos."
                               autoFocus
                             />
                             <div className="flex gap-2">
@@ -912,7 +912,7 @@ function CompanyDrawer({ company: c, onClose, onEdit }: { company: Company; onCl
                       <div key={o.id} className="rounded-xl border border-line-2 bg-surface-2 px-3.5 py-3">
                         <p className="text-[0.84rem] text-text">{o.title}</p>
                         <p className="mt-0.5 text-[0.72rem] text-dim">
-                          Recusado {o.reviewedAt ? timeAgo(o.reviewedAt, lang) : ""} · {o.reviewedBy ?? "—"}
+                          Recusado {o.reviewedAt ? timeAgo(o.reviewedAt, lang) : ""} · {o.reviewedBy ?? t("common.noInfo")}
                         </p>
                         {o.reviewNote && <p className="mt-1.5 text-[0.78rem] italic text-muted">"{o.reviewNote}"</p>}
                         <p className="mt-2 text-[0.72rem] text-dim">O dono pode editar e reenviar, ou excluir, em Projetos.</p>
@@ -1066,7 +1066,7 @@ function DrawerStat({ icon, label, value }: { icon: React.ReactNode; label: stri
   return (
     <div className="rounded-xl border border-line-2 bg-surface-2 p-3">
       <div className="flex items-center gap-1.5 text-dim">{icon}<span className="text-[0.66rem] uppercase tracking-wide">{label}</span></div>
-      <div className="mt-1 truncate text-[0.85rem] font-medium text-text">{value || "—"}</div>
+      <div className="mt-1 truncate text-[0.85rem] font-medium text-text">{value || "Sem informação"}</div>
     </div>
   );
 }
@@ -1077,11 +1077,11 @@ function analyzeClient(cl: CompanyClient, lang: Lang, t: (key: DictKey) => strin
   const days = Math.max(0, Math.floor((Date.now() - new Date(cl.createdAt).getTime()) / 86400000));
 
   if (lang === "pt") {
-    lines.push(days < 30 ? `Cliente recente — cadastrado há ${days} dia(s).` : `${t("comp.client.since")} ${formatDateTime(cl.createdAt, lang).split(" ")[0]} (${Math.floor(days / 30)} mês(es) de relacionamento).`);
+    lines.push(days < 30 ? `Cliente recente, cadastrado há ${days} dia(s).` : `${t("comp.client.since")} ${formatDateTime(cl.createdAt, lang).split(" ")[0]} (${Math.floor(days / 30)} mês(es) de relacionamento).`);
   } else if (lang === "es") {
-    lines.push(days < 30 ? `Cliente reciente — registrado hace ${days} día(s).` : `${t("comp.client.since")} ${formatDateTime(cl.createdAt, lang).split(" ")[0]} (${Math.floor(days / 30)} mes(es) de relación).`);
+    lines.push(days < 30 ? `Cliente reciente, registrado hace ${days} día(s).` : `${t("comp.client.since")} ${formatDateTime(cl.createdAt, lang).split(" ")[0]} (${Math.floor(days / 30)} mes(es) de relación).`);
   } else {
-    lines.push(days < 30 ? `Recent client — registered ${days} day(s) ago.` : `${t("comp.client.since")} ${formatDateTime(cl.createdAt, lang).split(" ")[0]} (${Math.floor(days / 30)} month(s) of relationship).`);
+    lines.push(days < 30 ? `Recent client, registered ${days} day(s) ago.` : `${t("comp.client.since")} ${formatDateTime(cl.createdAt, lang).split(" ")[0]} (${Math.floor(days / 30)} month(s) of relationship).`);
   }
 
   const fields: [boolean, string][] = [
@@ -1112,10 +1112,10 @@ function analyzeClient(cl: CompanyClient, lang: Lang, t: (key: DictKey) => strin
   if (!cl.email && !cl.phone) {
     lines.push(
       lang === "pt"
-        ? "Sem contato direto cadastrado — considere completar e-mail ou telefone."
+        ? "Sem contato direto cadastrado. Considere completar e-mail ou telefone."
         : lang === "es"
-          ? "Sin contacto directo registrado — considere completar el correo o teléfono."
-          : "No direct contact on file — consider adding an email or phone number.",
+          ? "Sin contacto directo registrado. Considere completar el correo o teléfono."
+          : "No direct contact on file. Consider adding an email or phone number.",
     );
   }
 

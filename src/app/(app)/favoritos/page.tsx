@@ -108,7 +108,7 @@ export default function FavoritosPage() {
                 </div>
 
                 <div className="mt-3 flex items-center justify-between border-t border-line pt-2.5 text-[0.72rem] text-dim">
-                  <span className="truncate">{o.company ?? "—"}</span>
+                  <span className="truncate">{o.company ?? t("common.noInfo")}</span>
                   <span className="shrink-0">{timeAgo(o.updatedAt, lang)}</span>
                 </div>
 

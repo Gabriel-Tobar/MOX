@@ -42,43 +42,43 @@ const SITE_URL = "https://elementos.com";
 
 const privacyParagraphsPt = [
   "O MOX coleta apenas os dados necessários para operar a plataforma: informações de cadastro, dados das oportunidades e empresas cadastradas, e registros de atividade para fins de segurança e auditoria.",
-  "Os dados de empresas parceiras são usados exclusivamente para o mapeamento de compradores e vendedores dentro da rede — nunca são vendidos ou compartilhados com terceiros fora do escopo da negociação.",
+  "Os dados de empresas parceiras são usados exclusivamente para o mapeamento de compradores e vendedores dentro da rede. Nunca são vendidos ou compartilhados com terceiros fora do escopo da negociação.",
   "Você pode solicitar a edição ou exclusão dos seus dados a qualquer momento em Meu Perfil ou entrando em contato com contato@elementos.com.",
   "Este ambiente roda em modo de demonstração: os dados inseridos ficam salvos apenas no seu navegador e não são enviados a nenhum servidor externo, a menos que a integração com Supabase esteja configurada em produção.",
 ];
 const privacyParagraphsEn = [
   "MOX only collects the data required to operate the platform: account information, registered opportunities and companies, and activity logs for security and audit purposes.",
-  "Partner company data is used exclusively for mapping buyers and sellers within the network — it is never sold or shared with third parties outside the scope of a negotiation.",
+  "Partner company data is used exclusively for mapping buyers and sellers within the network. They are never sold or shared with third parties outside the scope of a negotiation.",
   "You can request to edit or delete your data at any time in My Profile or by contacting contato@elementos.com.",
   "This environment runs in demo mode: data you enter is saved only in your browser and never sent to an external server, unless the Supabase integration is configured in production.",
 ];
 const privacyParagraphsEs = [
   "MOX solo recopila los datos necesarios para operar la plataforma: información de la cuenta, oportunidades y empresas registradas, y registros de actividad con fines de seguridad y auditoría.",
-  "Los datos de las empresas asociadas se usan exclusivamente para mapear compradores y vendedores dentro de la red — nunca se venden ni se comparten con terceros fuera del alcance de una negociación.",
+  "Los datos de las empresas asociadas se usan exclusivamente para mapear compradores y vendedores dentro de la red. Nunca se venden ni se comparten con terceros fuera del alcance de una negociación.",
   "Puede solicitar la edición o eliminación de sus datos en cualquier momento en Mi Perfil o contactando a contato@elementos.com.",
   "Este entorno funciona en modo demostración: los datos ingresados se guardan solo en su navegador y nunca se envían a un servidor externo, a menos que la integración con Supabase esté configurada en producción.",
 ];
 
 const faqPt: { q: string; a: string }[] = [
-  { q: "O MOX é um marketplace?", a: "Não. É uma plataforma de coordenação de oportunidades — conectamos ativos industriais ao comprador certo através de inteligência de mercado e uma rede qualificada, não um anúncio aberto." },
+  { q: "O MOX é um marketplace?", a: "Não. É uma plataforma de coordenação de oportunidades: conectamos ativos industriais ao comprador certo através de inteligência de mercado e uma rede qualificada, não um anúncio aberto." },
   { q: "Como funciona o fluxo de uma oportunidade?", a: "Nova oportunidade → Caracterização → Mapeamento de compradores → Contato → Negociação → Fechamento. Cada etapa fica registrada na Timeline do projeto." },
   { q: "Qual a diferença entre Comprador e Vendedor?", a: "Vendedor cadastra ativos e acompanha a negociação até o fechamento. Comprador acessa o Banco das Empresas e a Caracterização para encontrar material compatível com o que processa." },
   { q: "Como o MOX garante a qualidade da rede?", a: "Toda empresa passa por verificação de capacidade técnica, licença e histórico antes de ser marcada como Verificada no Banco das Empresas." },
-  { q: "Meus dados estão seguros?", a: "Sim — veja nossa Política de Privacidade. Em produção, os dados são protegidos com Row-Level Security no banco." },
+  { q: "Meus dados estão seguros?", a: "Sim, veja nossa Política de Privacidade. Em produção, os dados são protegidos com Row-Level Security no banco." },
 ];
 const faqEn: { q: string; a: string }[] = [
-  { q: "Is MOX a marketplace?", a: "No. It's a coordination platform for opportunities — we connect industrial assets to the right buyer through market intelligence and a qualified network, not an open listing board." },
+  { q: "Is MOX a marketplace?", a: "No. It's a coordination platform for opportunities: we connect industrial assets to the right buyer through market intelligence and a qualified network, not an open listing board." },
   { q: "How does an opportunity flow work?", a: "New opportunity → Characterization → Buyer mapping → Contact → Negotiation → Closing. Every step is logged in the project's Timeline." },
   { q: "What's the difference between Buyer and Seller?", a: "Sellers register assets and track the negotiation through to closing. Buyers browse the Company Bank and Characterization to find material matching what they process." },
   { q: "How does MOX ensure network quality?", a: "Every company goes through verification of technical capacity, license and track record before being marked Verified in the Company Bank." },
-  { q: "Is my data safe?", a: "Yes — see our Privacy Policy. In production, data is protected with Row-Level Security at the database level." },
+  { q: "Is my data safe?", a: "Yes, see our Privacy Policy. In production, data is protected with Row-Level Security at the database level." },
 ];
 const faqEs: { q: string; a: string }[] = [
-  { q: "¿MOX es un marketplace?", a: "No. Es una plataforma de coordinación de oportunidades — conectamos activos industriales con el comprador correcto mediante inteligencia de mercado y una red calificada, no un tablón de anuncios abierto." },
+  { q: "¿MOX es un marketplace?", a: "No. Es una plataforma de coordinación de oportunidades: conectamos activos industriales con el comprador correcto mediante inteligencia de mercado y una red calificada, no un tablón de anuncios abierto." },
   { q: "¿Cómo funciona el flujo de una oportunidad?", a: "Nueva oportunidad → Caracterización → Mapeo de compradores → Contacto → Negociación → Cierre. Cada etapa queda registrada en la Línea de tiempo del proyecto." },
   { q: "¿Cuál es la diferencia entre Comprador y Vendedor?", a: "El Vendedor registra activos y da seguimiento a la negociación hasta el cierre. El Comprador explora el Banco de Empresas y la Caracterización para encontrar material compatible con lo que procesa." },
   { q: "¿Cómo garantiza MOX la calidad de la red?", a: "Toda empresa pasa por una verificación de capacidad técnica, licencia e historial antes de marcarse como Verificada en el Banco de Empresas." },
-  { q: "¿Mis datos están seguros?", a: "Sí — consulte nuestra Política de Privacidad. En producción, los datos están protegidos con Row-Level Security a nivel de base de datos." },
+  { q: "¿Mis datos están seguros?", a: "Sí, consulte nuestra Política de Privacidad. En producción, los datos están protegidos con Row-Level Security a nivel de base de datos." },
 ];
 
 export default function SettingsPage() {

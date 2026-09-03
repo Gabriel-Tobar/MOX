@@ -27,7 +27,7 @@ export const tasks: AdminTask[] = [
   {
     id: "tk3",
     title: "Configurar canal de suporte para contas inativas",
-    description: "Ligar o CTA 'falar com o suporte' a um canal real (WhatsApp/e-mail).",
+    description: "Ligar o CTA 'falar com o suporte' a um canal real (chat interno/e-mail).",
     assignee: "Bruno Lima",
     status: "aberta",
     createdAt: ago(60 * 20),

@@ -274,7 +274,7 @@ export function AssetBoard() {
             q || tagFilter
               ? "Nenhum ativo encontrado com esse filtro."
               : current
-                ? "Pasta vazia — arraste ativos para cá."
+                ? "Pasta vazia. Arraste ativos para cá."
                 : "Você ainda não cadastrou nenhum ativo."
           }
         />
@@ -339,7 +339,7 @@ export function AssetBoard() {
       {deletingFolder && (
         <ConfirmDialog
           title="Excluir pasta?"
-          description={`${deletingFolder.name} — os ativos dentro dela voltam para fora das pastas, nada é apagado.`}
+          description={`${deletingFolder.name}: os ativos dentro dela voltam para fora das pastas, nada é apagado.`}
           confirmLabel="Excluir"
           cancelLabel="Cancelar"
           onConfirm={() => { deleteFolder(deletingFolder.id); setOpenFolder(null); setDeletingFolder(null); toast("Pasta excluída.", "info"); }}
@@ -477,7 +477,7 @@ function StatsModal({ opportunity: o, onClose }: { opportunity: Opportunity; onC
 
   const verdict =
     score >= 60
-      ? { label: "Indo bem", tone: "text-lime-soft", note: "A rede está reagindo — vale manter o anúncio como está." }
+      ? { label: "Indo bem", tone: "text-lime-soft", note: "A rede está reagindo. Vale manter o anúncio como está." }
       : score >= 30
         ? { label: "Morno", tone: "text-amber-300", note: "Tem visita, mas pouca intenção. Fotos e preço costumam ser o que trava." }
         : { label: "Parado", tone: "text-rose-300", note: "Quase ninguém viu ainda. Revise título, foto e valor para ganhar alcance." };
@@ -533,8 +533,8 @@ function StatsModal({ opportunity: o, onClose }: { opportunity: Opportunity; onC
 
         <div className="mt-3 space-y-2 rounded-xl border border-line-2 bg-surface-2 p-3.5 text-[0.82rem]">
           <Row label="Taxa de interesse" value={`${interest}%`} hint="De quem viu, quantos favoritaram ou chamaram." />
-          <Row label="Valor anunciado" value={o.estValue > 0 ? money(o.estValue, lang) : "—"} />
-          <Row label="Volume" value={o.volumeTon > 0 ? `${o.volumeTon} t` : "—"} />
+          <Row label="Valor anunciado" value={o.estValue > 0 ? money(o.estValue, lang) : "Sem informação"} />
+          <Row label="Volume" value={o.volumeTon > 0 ? `${o.volumeTon} t` : "Sem informação"} />
           <Row label="Situação" value={(o.approval ?? "aprovado") === "aprovado" ? "No mercado" : o.approval === "pendente" ? "Em revisão pelo ADM" : "Recusado"} />
           <Row label="Última atualização" value={timeAgo(o.updatedAt)} />
         </div>

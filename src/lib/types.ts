@@ -292,7 +292,7 @@ export interface Opportunity {
   ownerName: string;
   company?: string;
   contact?: string;
-  /** Telefone (WhatsApp) de contato informado ao cadastrar o ativo — vira o link direto de conversa no Mercado. */
+  /** Telefone de contato informado ao cadastrar o ativo. */
   contactPhone?: string;
   deadline?: string;
   projectId?: string;
@@ -321,7 +321,7 @@ export interface Opportunity {
   publishedAt?: string;
   /** Quantas vezes a página do ativo foi aberta — o desempenho dele depende de quem vê. */
   viewsCount?: number;
-  /** Quantas vezes alguém clicou pra falar com o dono (WhatsApp). */
+  /** Quantas vezes alguém clicou pra falar com o dono. */
   contactsCount?: number;
   createdAt: string;
   updatedAt: string;

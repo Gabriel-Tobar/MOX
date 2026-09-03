@@ -117,6 +117,7 @@ export const dict = {
     "common.status": "Status",
     "common.actions": "Ações",
     "common.empty": "Nada por aqui ainda.",
+    "common.noInfo": "Sem informação",
 
     // ---- Papéis ----
     "role.buyer": "Comprador",
@@ -321,8 +322,6 @@ export const dict = {
     "market.wantToSell": "Quero vender",
     "market.search.aiHint": "Buscar com ajuda de uma IA (em breve)",
     "market.search.aiComingSoon": "Busca com IA chegando em breve. Ela vai recomendar os ativos certos pra você.",
-    "market.contact": "Conversar no WhatsApp",
-    "market.whatsapp.message": "Olá! Vim pelo MOX e tenho interesse no ativo \"{title}\". Meu nome é {name}. Podemos conversar sobre esse material?",
     "market.favorite.add": "Favoritar",
     "market.favorite.remove": "Remover dos favoritos",
     "favorites.title": "Favoritos",
@@ -547,7 +546,7 @@ export const dict = {
     // ---- Nova Oportunidade (blueprint) ----
     "opp.field.company": "Empresa",
     "opp.field.contact": "Contato",
-    "opp.field.contactPhone": "Telefone / WhatsApp do contato",
+    "opp.field.contactPhone": "Telefone do contato",
     "opp.field.project": "Projeto",
     "opp.field.assetType": "Tipo de ativo",
     "opp.field.deadline": "Prazo",
@@ -841,6 +840,7 @@ export const dict = {
     "common.status": "Status",
     "common.actions": "Actions",
     "common.empty": "Nothing here yet.",
+    "common.noInfo": "Not provided",
 
     "role.buyer": "Buyer",
     "role.seller": "Seller",
@@ -1037,8 +1037,6 @@ export const dict = {
     "market.wantToSell": "I want to sell",
     "market.search.aiHint": "Search with AI assistance (coming soon)",
     "market.search.aiComingSoon": "AI-powered search is coming soon. It'll recommend the right assets for you.",
-    "market.contact": "Chat on WhatsApp",
-    "market.whatsapp.message": "Hi! I found you through MOX and I'm interested in the asset \"{title}\". My name is {name}. Can we talk about this material?",
     "market.favorite.add": "Favorite",
     "market.favorite.remove": "Remove from favorites",
     "favorites.title": "Favorites",
@@ -1258,7 +1256,7 @@ export const dict = {
     // ---- New Opportunity (blueprint) ----
     "opp.field.company": "Company",
     "opp.field.contact": "Contact",
-    "opp.field.contactPhone": "Contact phone / WhatsApp",
+    "opp.field.contactPhone": "Contact phone",
     "opp.field.project": "Project",
     "opp.field.assetType": "Asset type",
     "opp.field.deadline": "Deadline",
@@ -1555,6 +1553,7 @@ export const dict = {
     "common.status": "Estado",
     "common.actions": "Acciones",
     "common.empty": "Todavía no hay nada aquí.",
+    "common.noInfo": "Sin información",
 
     // ---- Roles ----
     "role.buyer": "Comprador",
@@ -1759,8 +1758,6 @@ export const dict = {
     "market.wantToSell": "Quiero vender",
     "market.search.aiHint": "Buscar con ayuda de una IA (próximamente)",
     "market.search.aiComingSoon": "La búsqueda con IA llega pronto. Recomendará los activos correctos para usted.",
-    "market.contact": "Conversar por WhatsApp",
-    "market.whatsapp.message": "¡Hola! Le contacto desde MOX y me interesa el activo \"{title}\". Mi nombre es {name}. ¿Podemos conversar sobre este material?",
     "market.favorite.add": "Marcar como favorito",
     "market.favorite.remove": "Quitar de favoritos",
     "favorites.title": "Favoritos",
@@ -1985,7 +1982,7 @@ export const dict = {
     // ---- Nueva Oportunidad (blueprint) ----
     "opp.field.company": "Empresa",
     "opp.field.contact": "Contacto",
-    "opp.field.contactPhone": "Teléfono / WhatsApp del contacto",
+    "opp.field.contactPhone": "Teléfono del contacto",
     "opp.field.project": "Proyecto",
     "opp.field.assetType": "Tipo de activo",
     "opp.field.deadline": "Plazo",

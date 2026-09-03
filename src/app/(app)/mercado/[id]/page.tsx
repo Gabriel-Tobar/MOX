@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AnimatePresence } from "framer-motion";
-import { ArrowLeft, Building2, Clock, Eye, Flame, FlaskConical, Heart, MessageCircle, MessagesSquare, Pencil, Star, Trash2, User as UserIcon, XCircle } from "lucide-react";
+import { ArrowLeft, Building2, Clock, Eye, Flame, FlaskConical, Heart, MessagesSquare, Pencil, Star, Trash2, User as UserIcon, XCircle } from "lucide-react";
 import { EmptyState, StageBadge } from "@/components/common";
 import { ConfirmDialog, buttonCls } from "@/components/ui";
 import { Donut } from "@/components/charts";
@@ -103,23 +103,11 @@ export default function OpportunityDetailPage() {
       opportunityId: o.id,
       opportunityTitle: o.title,
     });
-    // O interesse conta igual ao do WhatsApp: quem chama pra conversar é lead.
+    // Quem chama pra conversar é lead: o interesse fica registrado na empresa.
     if (myCompany) {
       registerOpportunityInterest({ opportunity: o, companyId: myCompany.id, companyName: myCompany.name, kind: "contato" });
     }
     router.push(`/chat?c=${conversation.id}`);
-  }
-
-  function handleContact() {
-    if (!o?.contactPhone) return;
-    const digits = o.contactPhone.replace(/\D/g, "");
-    const message = t("market.whatsapp.message")
-      .replace("{title}", o.title)
-      .replace("{name}", user?.name ?? "");
-    window.open(`https://wa.me/${digits}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
-    if (myCompany) {
-      registerOpportunityInterest({ opportunity: o, companyId: myCompany.id, companyName: myCompany.name, kind: "contato" });
-    }
   }
 
   // Ativo fora do ar só é visível pra quem cadastrou e pro ADM — pro resto ele não existe.
@@ -291,8 +279,8 @@ export default function OpportunityDetailPage() {
                   <Donut segments={characterization.composition.map((c) => ({ value: c.pct }))} size={112} centerLabel={`${characterization.purityPct}%`} centerSub={t("char.purity")} />
                 </div>
                 <div className="grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
-                  <Row label={t("char.subcomponents")} value={characterization.subcomponents || "—"} />
-                  <Row label={t("char.contamination")} value={characterization.contamination || "—"} />
+                  <Row label={t("char.subcomponents")} value={characterization.subcomponents || t("common.noInfo")} />
+                  <Row label={t("char.contamination")} value={characterization.contamination || t("common.noInfo")} />
                   {characterization.markets.length > 0 && (
                     <div className="sm:col-span-2"><Row label={t("char.markets")} value={characterization.markets.join(" · ")} /></div>
                   )}
@@ -354,16 +342,11 @@ export default function OpportunityDetailPage() {
               <Heart className={cn("h-4 w-4", isFavorite(o.id) && "fill-rose-400 text-rose-400")} />
               {isFavorite(o.id) ? t("market.favorite.remove") : t("market.favorite.add")}
             </button>
-            {/* Conversa dentro do sistema é o caminho principal; o WhatsApp continua
-                como atalho pra quem prefere sair pro celular. */}
+            {/* Toda negociação acontece dentro do MOX: é o que deixa o contato
+                registrado, avaliável e visível pra plataforma. */}
             {!isOwner && !!user && !!o.ownerId && (
               <button onClick={handleTalkToSeller} className={cn(buttonCls("lime", "md"), "w-full")}>
                 <MessagesSquare className="h-4 w-4" /> Falar com o vendedor
-              </button>
-            )}
-            {!isAdmin && o.contactPhone && (
-              <button onClick={handleContact} className={cn(buttonCls("dark", "md"), "w-full")}>
-                <MessageCircle className="h-4 w-4" /> {t("market.contact")}
               </button>
             )}
             <p className="pt-1 text-center text-[0.72rem] text-dim">Atualizado {timeAgo(o.updatedAt, lang)}</p>

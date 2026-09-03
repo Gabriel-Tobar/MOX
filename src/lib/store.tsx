@@ -456,7 +456,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const trashRef = useRef<TrashEntry[]>([]);
   const [comingSoon, setComingSoon] = useState<ComingSoonNote>({
     title: "MIE",
-    description: "A inteligência artificial do MOX está a caminho — respostas automáticas, sugestões de negociação e leitura de mercado em tempo real.",
+    description: "A inteligência artificial do MOX está a caminho: respostas automáticas, sugestões de negociação e leitura de mercado em tempo real.",
     updatedAt: new Date(0).toISOString(),
   });
   const [hydrated, setHydrated] = useState(false);
@@ -594,7 +594,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             seq,
             name: input.title,
             family: input.family,
-            description: input.description || input.notes || "—",
+            description: input.description || input.notes || "",
             status: "ativo",
             company: input.company,
             contact: input.contact,
@@ -759,7 +759,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           seq,
           name: input.name,
           family: input.family,
-          description: input.description ?? "—",
+          description: input.description ?? "",
           status: input.status ?? "ativo",
           company: input.company,
           contact: input.contact,
@@ -935,7 +935,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             stage: defaultStage,
             value: opportunity.estValue,
             owner: opportunity.ownerName,
-            nextAction: kind === "contato" ? "Retornar contato: comprador chamou no WhatsApp" : "Avaliar comprador que favoritou o ativo",
+            nextAction: kind === "contato" ? "Retornar contato: comprador chamou no chat" : "Avaliar comprador que favoritou o ativo",
             nextActionAt: ts,
             tags: [kind],
             updatedBy: opportunity.ownerName,

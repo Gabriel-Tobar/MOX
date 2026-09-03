@@ -315,7 +315,7 @@ export default function PipelinePage() {
         {deletingStage && (
           <ConfirmDialog
             title="Excluir coluna"
-            description={`${deletingStage.label} — os negócios precisam ser movidos antes.`}
+            description={`${deletingStage.label}: os negócios precisam ser movidos antes.`}
             confirmLabel={t("common.delete")}
             cancelLabel={t("common.cancel")}
             danger
@@ -639,7 +639,7 @@ function StageModal({ stage, onClose, onSave }: {
           </Field>
 
           {kind === "aberto" && (
-            <Field label="Chance de fechar (%)" hint="Peso desse estágio no forecast — quanto mais adiantado no funil, maior.">
+            <Field label="Chance de fechar (%)" hint="Peso desse estágio no forecast: quanto mais adiantado no funil, maior.">
               <Input type="number" min={0} max={100} value={prob} onChange={(e) => setProb(e.target.value)} />
             </Field>
           )}

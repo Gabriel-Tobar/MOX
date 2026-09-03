@@ -298,7 +298,7 @@ export function MarketHighlights() {
                       </p>
                       <p className="mt-0.5 flex items-center gap-1 truncate text-[0.72rem] text-dim">
                         <MapPin className="h-3 w-3 shrink-0" />
-                        {[c.city, c.country].filter(Boolean).join(", ") || "—"}
+                        {[c.city, c.country].filter(Boolean).join(", ") || t("common.noInfo")}
                       </p>
                     </div>
                   </div>

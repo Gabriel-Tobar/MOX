@@ -111,7 +111,7 @@ export default function ProjectsPage() {
       <div>
         <PageHeader
           title={t("proj.title")}
-          subtitle="Seus ativos, do jeito que você organizar — e como cada um está indo."
+          subtitle="Seus ativos, do jeito que você organizar, e como cada um está indo."
           actions={
             <Link href="/oportunidade" className={buttonCls("lime", "md")}>
               <Plus className="h-4 w-4" /> Novo ativo
@@ -308,7 +308,7 @@ function DraftsSection() {
     <Card className="mt-5">
       <SectionTitle
         title="Rascunhos"
-        hint="Ativos que você começou a cadastrar e não terminou — continue de onde parou ou exclua."
+        hint="Ativos que você começou a cadastrar e não terminou. Continue de onde parou ou exclua."
       />
       <div className="space-y-2">
         {mine.map((d) => {
@@ -321,7 +321,7 @@ function DraftsSection() {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[0.86rem] font-medium text-text">{d.title || "Sem título"}</p>
                 <p className="truncate text-[0.72rem] text-dim">
-                  {d.company || "—"} · editado {timeAgo(d.updatedAt, lang)}
+                  {d.company || t("common.noInfo")} · editado {timeAgo(d.updatedAt, lang)}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
@@ -386,7 +386,9 @@ function ProjectModal({ project, onClose }: { project: Project | null; onClose: 
   function save(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) return toast(t("proj.title"), "error");
-    const patch = { name: name.trim(), family, status, company, contact, deadline: deadline || undefined, description: description.trim() || "—", progress };
+    // Descrição vazia é gravada vazia: guardar um texto de placeholder no banco faria
+    // o projeto "ter" uma descrição que ninguém escreveu.
+    const patch = { name: name.trim(), family, status, company, contact, deadline: deadline || undefined, description: description.trim(), progress };
     if (isEdit && project) {
       updateProject(project.id, patch);
       toast(`${t("proj.edit")} ✓`, "success");
@@ -505,8 +507,8 @@ function ProjectDrawer({ project: p, onClose, onEdit }: { project: Project; onCl
 
           {/* Métricas */}
           <div className="grid grid-cols-2 gap-2.5">
-            <DrawerStat icon={<Building2 className="h-4 w-4" />} label={t("proj.company")} value={p.company ?? "—"} />
-            <DrawerStat icon={<CalendarClock className="h-4 w-4" />} label={t("proj.deadline")} value={p.deadline ? formatDateTime(p.deadline, lang).split(" ").slice(0, 3).join(" ") : "—"} />
+            <DrawerStat icon={<Building2 className="h-4 w-4" />} label={t("proj.company")} value={p.company ?? t("common.noInfo")} />
+            <DrawerStat icon={<CalendarClock className="h-4 w-4" />} label={t("proj.deadline")} value={p.deadline ? formatDateTime(p.deadline, lang).split(" ").slice(0, 3).join(" ") : t("common.noInfo")} />
             <DrawerStat icon={<FileText className="h-4 w-4" />} label={t("proj.files")} value={String(p.filesCount ?? 0)} />
             <DrawerStat icon={<ImageIcon className="h-4 w-4" />} label={t("proj.photos")} value={String(p.photosCount ?? 0)} />
           </div>
@@ -550,7 +552,7 @@ function ProjectDrawer({ project: p, onClose, onEdit }: { project: Project; onCl
                       >
                         <option value="">Mover p/...</option>
                         {otherProjects.map((op) => (
-                          <option key={op.id} value={op.id}>{op.id} — {op.name}</option>
+                          <option key={op.id} value={op.id}>{op.id} · {op.name}</option>
                         ))}
                       </select>
                     )}

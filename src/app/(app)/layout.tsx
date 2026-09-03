@@ -103,8 +103,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         company={company}
         onClose={() => setSidebarOpen(false)}
       />
-      {/* 264px do rail + o respiro das duas laterais dele, agora que ele flutua */}
-      <div className={cn("transition-[padding] duration-300", isAdmin && !collapsed && "lg:pl-[288px]")}>
+      {/* 240px do rail + o respiro das duas laterais dele, agora que ele flutua */}
+      <div className={cn("transition-[padding] duration-300", isAdmin && !collapsed && "lg:pl-[264px]")}>
         <Topbar
           variant={isAdmin ? "sidebar" : "menu"}
           onMenu={() => setSidebarOpen(true)}

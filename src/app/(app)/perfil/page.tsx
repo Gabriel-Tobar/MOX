@@ -43,10 +43,10 @@ const visMeta: {
 ];
 
 export default function ProfilePage() {
-  const { user, updateProfile, rateProfile } = useAuth();
+  const { user, updateProfile } = useAuth();
   const { t } = useI18n();
   const toast = useToast();
-  const { deals, opportunities } = useData();
+  const { deals, opportunities, reviewSummary } = useData();
   const photoRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState("");
@@ -55,7 +55,6 @@ export default function ProfilePage() {
   const [phone, setPhone] = useState("");
   const [bio, setBio] = useState("");
   const [visibility, setVisibility] = useState<ProfileVisibility>("public");
-  const [hoverStar, setHoverStar] = useState(0);
 
   useEffect(() => {
     if (!user) return;
@@ -72,8 +71,12 @@ export default function ProfilePage() {
   const missing = missingProfileRequirements(user);
   const dealsAsBuyer = deals.filter((d) => d.owner === user.name).length;
   const oppsAsSeller = opportunities.filter((o) => o.ownerName === user.name).length;
-  const ratingAvg = user.ratingAvg ?? 0;
-  const ratingCount = user.ratingCount ?? 0;
+  // A nota do próprio perfil é a que a rede deu: mesma fonte do mural logo abaixo e da
+  // ficha que os outros abrem. O contador do perfil vinha da estrelinha avulsa, que
+  // deixava a pessoa somar pontos em si mesma — o número não queria dizer nada.
+  const summary = reviewSummary("user", user.id);
+  const ratingAvg = summary.avg;
+  const ratingCount = summary.count;
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -171,21 +174,16 @@ export default function ProfilePage() {
 
               {/* Nota do perfil */}
               <div className={cn("mt-4 w-full rounded-xl border p-3", ratingCount > 0 ? ratingToneCls[ratingTone(ratingAvg)].ring : "border-line-2", ratingCount > 0 ? ratingToneCls[ratingTone(ratingAvg)].bg : "bg-surface-2")}>
-                <div className="flex items-center justify-center gap-1" onMouseLeave={() => setHoverStar(0)}>
+                {/* Só leitura: a nota é o que a rede escreveu sobre você. */}
+                <div className="flex items-center justify-center gap-1">
                   {[1, 2, 3, 4, 5].map((n) => {
-                    const active = n <= (hoverStar || Math.round(ratingAvg));
+                    const active = n <= Math.round(ratingAvg);
                     const tone = ratingCount > 0 ? ratingToneCls[ratingTone(ratingAvg)] : null;
                     return (
-                      <button
+                      <Star
                         key={n}
-                        type="button"
-                        onMouseEnter={() => setHoverStar(n)}
-                        onClick={() => { rateProfile(n); toast(t("profile.rated"), "success"); }}
-                        className="p-0.5"
-                        aria-label={`${n} estrelas`}
-                      >
-                        <Star className={cn("h-4 w-4 transition-colors", active ? cn(tone?.star ?? "fill-amber-300", tone?.text ?? "text-amber-300") : "text-dim")} />
-                      </button>
+                        className={cn("h-4 w-4", active ? cn(tone?.star ?? "fill-amber-300", tone?.text ?? "text-amber-300") : "text-dim")}
+                      />
                     );
                   })}
                 </div>
@@ -233,7 +231,7 @@ export default function ProfilePage() {
             <form onSubmit={save} className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label={t("login.name")}><Input value={name} onChange={(e) => setName(e.target.value)} required /></Field>
-                <Field label={t("profile.position")} hint="Definido pela MOX — fale com o suporte para alterar.">
+                <Field label={t("profile.position")} hint="Definido pela MOX. Fale com o suporte para alterar.">
                   <div className="relative">
                     <Input value={user.position || DEFAULT_POSITION} readOnly disabled className="cursor-not-allowed pr-10 opacity-70" />
                     <Lock className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-dim" />
@@ -356,7 +354,7 @@ function CompanySection() {
       // Sem empresa: a conta segue como pessoa física e nada é criado no Banco das Empresas.
       if (!hasCompany) {
         await updateProfile({ noCompany: true, companyId: undefined, company: undefined });
-        toast("Salvo — sua conta segue como pessoa física.", "success");
+        toast("Salvo. Sua conta segue como pessoa física.", "success");
         return;
       }
       const clean = name.trim();

@@ -126,7 +126,7 @@ export default function AprovacoesPage() {
                       </h3>
                     </Link>
                     <p className="mt-1 text-[0.78rem] text-dim">
-                      {o.company ?? "—"} · {o.location}, {o.country}
+                      {o.company ?? t("common.noInfo")} · {o.location}, {o.country}
                     </p>
                     {o.notes && <p className="mt-2 line-clamp-2 text-[0.8rem] text-muted">{o.notes}</p>}
 
@@ -178,8 +178,8 @@ export default function AprovacoesPage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[0.84rem] text-text">{o.title}</p>
                   <p className="truncate text-[0.72rem] text-dim">
-                    {o.approval === "recusado" ? "Recusado" : "Aprovado"} por {o.reviewedBy ?? "—"} ·{" "}
-                    {o.reviewedAt ? timeAgo(o.reviewedAt, lang) : "—"}
+                    {o.approval === "recusado" ? "Recusado" : "Aprovado"} por {o.reviewedBy ?? t("common.noInfo")} ·{" "}
+                    {o.reviewedAt ? timeAgo(o.reviewedAt, lang) : t("common.noInfo")}
                     {o.reviewNote ? ` · "${o.reviewNote}"` : ""}
                   </p>
                 </div>

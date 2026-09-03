@@ -44,7 +44,7 @@ export function EventReminderBanner() {
 
   useEffect(() => {
     dueSoon.forEach((ev) => {
-      if (!hasRef(ev.id, "event")) push(`${ev.title} — ${t("event.banner.soon")}`, "event", ev.id);
+      if (!hasRef(ev.id, "event")) push(`${ev.title}: ${t("event.banner.soon")}`, "event", ev.id);
     });
   }, [dueSoon, hasRef, push, t]);
 

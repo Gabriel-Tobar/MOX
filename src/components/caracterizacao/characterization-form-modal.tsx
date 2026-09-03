@@ -159,12 +159,12 @@ export function CharacterizationFormModal({
             </div>
           </Field>
 
-          <Field label="Projeto vinculado" hint="Opcional — liga esta análise a um projeto já existente.">
+          <Field label="Projeto vinculado" hint="Opcional: liga esta análise a um projeto já existente.">
             <Select value={projectId} onChange={(e) => setProjectId(e.target.value)}>
               <option value="">Sem projeto vinculado</option>
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.id} — {p.name}
+                  {p.id} · {p.name}
                 </option>
               ))}
             </Select>

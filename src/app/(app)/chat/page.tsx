@@ -117,7 +117,7 @@ function ChatView() {
 
   /** Quem é o outro lado da conversa, na visão de quem está lendo. */
   function otherOf(c: Conversation) {
-    if (!user) return { id: "", name: "—" };
+    if (!user) return { id: "", name: "Contato" };
     const otherId = c.participantIds.find((p) => p !== user.id) ?? c.participantIds[0];
     return { id: otherId, name: c.participantNames[otherId] ?? "Contato" };
   }

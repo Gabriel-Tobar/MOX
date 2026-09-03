@@ -131,7 +131,7 @@ export function AssetEditModal({ opportunity: o, onClose }: { opportunity: Oppor
               </button>
             )}
           </Field>
-          <Field label="Vídeo do ativo" hint={`Opcional — até ${VIDEO_MAX_MB}MB e ${VIDEO_MAX_SECONDS}s.`}>
+          <Field label="Vídeo do ativo" hint={`Opcional: até ${VIDEO_MAX_MB}MB e ${VIDEO_MAX_SECONDS}s.`}>
             <input ref={videoRef} type="file" accept="video/*" onChange={onPickVideo} className="hidden" />
             {videoUrl ? (
               <div className="relative overflow-hidden rounded-xl border border-line-2">

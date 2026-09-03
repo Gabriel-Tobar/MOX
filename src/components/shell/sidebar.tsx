@@ -52,7 +52,7 @@ export function Sidebar({
           verdade (encostado na borda, um raio grande simplesmente não se vê). */}
       <aside
         className={cn(
-          "fixed inset-y-3 left-3 z-50 flex w-[264px] flex-col overflow-hidden rounded-3xl border border-line-2 bg-surface shadow-card transition-transform duration-300",
+          "fixed inset-y-3 left-3 z-50 flex w-[240px] flex-col overflow-hidden rounded-3xl border border-line-2 bg-surface shadow-card transition-transform duration-300",
           open ? "translate-x-0" : "-translate-x-[calc(100%+1rem)]",
           !forceOverlay && (collapsed ? "lg:-translate-x-[calc(100%+1rem)]" : "lg:translate-x-0"),
         )}

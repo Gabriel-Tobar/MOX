@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Eye, Flame, Heart, MessageCircle, MessagesSquare, Pencil, Sparkles, Trash2 } from "lucide-react";
+import { Eye, Flame, Heart, MessagesSquare, Pencil, Sparkles, Trash2 } from "lucide-react";
 import { StageBadge } from "@/components/common";
 import { FamilyIcon } from "@/components/family-icon";
 import { useI18n } from "@/lib/i18n";
@@ -18,7 +18,6 @@ export function AssetCard({
   opportunity: o,
   favorite,
   onToggleFavorite,
-  onContact,
   onTalk,
   onEdit,
   onDelete,
@@ -26,8 +25,6 @@ export function AssetCard({
   opportunity: Opportunity;
   favorite: boolean;
   onToggleFavorite?: (o: Opportunity) => void;
-  /** Ausente = não mostra o botão de WhatsApp (ex.: ADM olhando o Mercado). */
-  onContact?: (o: Opportunity) => void;
   /** Abre a conversa interna com quem anunciou. Ausente = o próprio dono ou ADM. */
   onTalk?: (o: Opportunity) => void;
   /** Ações de ADM — ausentes pra usuário comum. */
@@ -108,7 +105,7 @@ export function AssetCard({
         </div>
 
         <div className="mt-3 flex items-center justify-between border-t border-line pt-2.5 text-[0.72rem] text-dim">
-          <span className="truncate">{o.company ?? "—"}</span>
+          <span className="truncate">{o.company ?? t("common.noInfo")}</span>
           <span className="shrink-0">{timeAgo(o.updatedAt, lang)}</span>
         </div>
 
@@ -126,15 +123,6 @@ export function AssetCard({
               className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-lime/30 bg-lime/10 text-lime-soft transition-colors hover:bg-lime/15"
             >
               <MessagesSquare className="h-3.5 w-3.5" />
-            </button>
-          )}
-          {onContact && o.contactPhone && (
-            <button
-              onClick={() => onContact(o)}
-              title={t("market.contact")}
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line-2 bg-surface-2 text-dim transition-colors hover:text-lime-soft"
-            >
-              <MessageCircle className="h-3.5 w-3.5" />
             </button>
           )}
           {onEdit && (

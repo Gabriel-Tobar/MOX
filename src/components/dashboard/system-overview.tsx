@@ -382,7 +382,7 @@ export function SystemOverview() {
           <SectionTitle title="Reputação da rede" hint="As avaliações que as contas escrevem" />
           <div className="grid grid-cols-2 gap-2.5">
             <StatBox icon={<Star className="h-4 w-4" />} label="Avaliações" value={String(reviewStats.visiveis)} tone="lime" />
-            <StatBox icon={<Star className="h-4 w-4" />} label="Nota média" value={reviewStats.visiveis ? reviewStats.media.toFixed(1) : "—"} tone="amber" />
+            <StatBox icon={<Star className="h-4 w-4" />} label="Nota média" value={reviewStats.visiveis ? reviewStats.media.toFixed(1) : "0.0"} tone="amber" />
             <StatBox icon={<AlertTriangle className="h-4 w-4" />} label="Negativas (≤2★)" value={String(reviewStats.negativas)} tone="rose" />
             <StatBox icon={<XCircle className="h-4 w-4" />} label="Ocultadas" value={String(reviewStats.ocultas)} tone="violet" />
           </div>

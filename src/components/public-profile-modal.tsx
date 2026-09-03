@@ -56,11 +56,14 @@ export function PublicProfileModal({
   const name = profile?.name ?? fallbackName;
   const restricted = profile?.restricted ?? false;
 
-  // A nota vem das avaliações escritas na rede; o campo antigo do perfil é o fallback
-  // pra contas que já tinham média antes do mural existir.
+  // A contagem é só das avaliações escritas na rede — as que a aba "Avaliações" lista.
+  //
+  // Antes havia um fallback pro `ratingCount` do perfil, mas ele conta outra coisa: os
+  // cliques na estrelinha avulsa, que não geram avaliação nenhuma. O resultado era a aba
+  // anunciar "(1)" e abrir vazia. Contador e lista agora saem da mesma fonte.
   const summary = reviewSummary("user", userId);
-  const rating = summary.count > 0 ? summary.avg : (profile?.ratingAvg ?? 0);
-  const ratingCount = summary.count > 0 ? summary.count : (profile?.ratingCount ?? 0);
+  const rating = summary.avg;
+  const ratingCount = summary.count;
 
   const isSelf = user?.id === userId;
 

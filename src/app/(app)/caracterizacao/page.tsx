@@ -20,6 +20,7 @@ import { Donut } from "@/components/charts";
 import { FamilyIcon } from "@/components/family-icon";
 import { CharacterizationFormModal } from "@/components/caracterizacao/characterization-form-modal";
 import { useToast } from "@/components/toast";
+import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useData } from "@/lib/store";
 import { insights } from "@/lib/data/seed";
@@ -32,7 +33,11 @@ const palette = ["rgb(var(--accent))", "#232A3D", "#7FD1E8", "#B79CF0"];
 
 export default function CharacterizationPage() {
   const { t, lang } = useI18n();
+  const { user } = useAuth();
   const toast = useToast();
+  // A base de conhecimento é laudo técnico da MOX: usuário comum lê, só o ADM escreve.
+  // Quem anuncia continua descrevendo o material dele no próprio cadastro do ativo.
+  const isAdmin = user?.role === "admin";
   const {
     characterizations,
     projects,
@@ -55,16 +60,21 @@ export default function CharacterizationPage() {
   const totalWeight = characterizations.reduce((a, c) => a + c.weightTon, 0);
   const totalValue = characterizations.reduce((a, c) => a + c.estValue, 0);
 
+  // Esconder o botão resolve a tela, mas quem chegar por outro caminho (um estado antigo,
+  // um atalho) ainda cairia no formulário. As portas de escrita conferem o papel também.
   function openNew() {
+    if (!isAdmin) return;
     setEditing(null);
     setFormOpen(true);
   }
   function openEdit(c: Characterization) {
+    if (!isAdmin) return;
     setEditing(c);
     setFormOpen(true);
   }
 
   function handleSave(input: Omit<Characterization, "id" | "createdAt" | "updatedAt">) {
+    if (!isAdmin) return;
     if (editing) {
       updateCharacterization(editing.id, input);
       toast("Caracterização atualizada.", "success");
@@ -76,6 +86,7 @@ export default function CharacterizationPage() {
   }
 
   function handleDelete(c: Characterization) {
+    if (!isAdmin) return;
     const trashId = deleteCharacterization(c.id);
     setConfirming(null);
     toast("Caracterização excluída.", "error", {
@@ -94,9 +105,11 @@ export default function CharacterizationPage() {
         title={t("char.title")}
         subtitle={t("char.subtitle")}
         actions={
-          <Button onClick={openNew}>
-            <Plus className="h-4 w-4" /> {t("char.newRecord")}
-          </Button>
+          isAdmin ? (
+            <Button onClick={openNew}>
+              <Plus className="h-4 w-4" /> {t("char.newRecord")}
+            </Button>
+          ) : undefined
         }
       />
 
@@ -110,7 +123,7 @@ export default function CharacterizationPage() {
         />
         <KpiCard
           label={t("char.purity")}
-          value={characterizations.length ? `${avgPurity}%` : "—"}
+          value={characterizations.length ? `${avgPurity}%` : "0%"}
           icon={<TrendingUp className="h-[18px] w-[18px]" />}
           accent="sky"
           info={t("tip.char.recoverable")}
@@ -145,12 +158,16 @@ export default function CharacterizationPage() {
             <div>
               <p className="text-[0.9rem] text-text">Nenhuma caracterização cadastrada</p>
               <p className="mt-1 max-w-[46ch] text-[0.8rem] text-dim">
-                Registre a análise técnica de um material para começar a base de conhecimento.
+                {isAdmin
+                  ? "Registre a análise técnica de um material para começar a base de conhecimento."
+                  : "A MOX ainda não publicou análises técnicas aqui."}
               </p>
             </div>
-            <Button size="sm" onClick={openNew}>
-              <Plus className="h-4 w-4" /> {t("char.newRecord")}
-            </Button>
+            {isAdmin && (
+              <Button size="sm" onClick={openNew}>
+                <Plus className="h-4 w-4" /> {t("char.newRecord")}
+              </Button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
@@ -180,24 +197,26 @@ export default function CharacterizationPage() {
                         </p>
                       </div>
                     </div>
-                    <div className="flex shrink-0 items-center gap-1">
-                      <button
-                        onClick={() => openEdit(c)}
-                        className="rounded-lg p-2 text-dim transition-colors hover:bg-surface-3 hover:text-lime-soft"
-                        aria-label={t("common.edit")}
-                        title={t("common.edit")}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={() => setConfirming(c)}
-                        className="rounded-lg p-2 text-dim transition-colors hover:bg-surface-3 hover:text-rose-300"
-                        aria-label={t("common.delete")}
-                        title={t("common.delete")}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
+                    {isAdmin && (
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          onClick={() => openEdit(c)}
+                          className="rounded-lg p-2 text-dim transition-colors hover:bg-surface-3 hover:text-lime-soft"
+                          aria-label={t("common.edit")}
+                          title={t("common.edit")}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => setConfirming(c)}
+                          className="rounded-lg p-2 text-dim transition-colors hover:bg-surface-3 hover:text-rose-300"
+                          aria-label={t("common.delete")}
+                          title={t("common.delete")}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   <div className="mt-3.5 grid grid-cols-3 gap-2 text-center">
