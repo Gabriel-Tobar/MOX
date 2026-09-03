@@ -12,7 +12,7 @@ import { useI18n } from "@/lib/i18n";
 import { useData } from "@/lib/store";
 import { cn, timeAgo } from "@/lib/utils";
 import type { DictKey } from "@/lib/i18n/dictionaries";
-import type { AccountStatus, InternalStaffMember, ProfileVisibility, Role, UserProfile } from "@/lib/types";
+import type { AccountStatus, CompanyStatus, CompanyType, InternalStaffMember, Plan, ProfileVisibility, Role, UserProfile } from "@/lib/types";
 
 const roleTone: Record<Role, string> = {
   admin: "bg-lime/10 text-lime-soft ring-lime/25",
@@ -37,6 +37,27 @@ function roleLabel(t: (k: DictKey) => string, r: Role) {
 }
 
 /**
+ * Ficha de empresa saindo do modal de usuário. `existingId` nulo = criar do zero,
+ * que é o caminho de transformar uma conta comum em empresa.
+ */
+interface CompanyEdit {
+  existingId: string | null;
+  name: string;
+  type: CompanyType;
+  country: string;
+  city?: string;
+  status: CompanyStatus;
+  accessGranted: boolean;
+  plan: Plan;
+  contactName: string;
+  contactEmail: string;
+}
+
+const companyTypeOptions: CompanyType[] = ["comprador", "vendedor", "ambos", "parceiro"];
+const companyStatusOptions: CompanyStatus[] = ["verificada", "validacao", "suspensa"];
+const planOptions: Plan[] = ["standard", "inteligencia", "max"];
+
+/**
  * Gestão de usuários dentro do Banco das Empresas (só ADM): lista todas as contas
  * do banco e permite mudar papel, status de acesso e editar o perfil inteiro.
  * Depende do backend real (Supabase) — em modo demo não existe lista compartilhada.
@@ -52,7 +73,7 @@ export function UsersPanel() {
   const [editing, setEditing] = useState<UserProfile | null>(null);
   const [expelling, setExpelling] = useState<UserProfile | null>(null);
   /** Promover conta pra Equipe interna (ou editar o cargo/páginas de quem já está). */
-  const { internalStaff, deleteInternalStaff, teamMembers } = useData();
+  const { internalStaff, deleteInternalStaff, teamMembers, addCompany, updateCompany } = useData();
   const [staffModal, setStaffModal] = useState<
     { member: InternalStaffMember | null; prefill?: { name: string; email: string; avatarUrl?: string } } | null
   >(null);
@@ -360,8 +381,35 @@ export function UsersPanel() {
           <UserEditModal
             user={editing}
             onClose={() => setEditing(null)}
-            onSave={(patch) => {
-              save(editing, patch);
+            onSave={(patch, companyPatch) => {
+              // A ficha da empresa é gravada antes do perfil: se ela for nova, o id só
+              // existe depois de criada, e é ele que o perfil precisa guardar em companyId.
+              let finalPatch = patch;
+              if (companyPatch) {
+                const { existingId, ...fields } = companyPatch;
+                if (existingId) {
+                  updateCompany(existingId, fields);
+                  finalPatch = { ...patch, companyId: existingId };
+                } else {
+                  const created = addCompany({
+                    name: fields.name,
+                    type: fields.type,
+                    country: fields.country,
+                    contactName: fields.contactName,
+                    contactEmail: fields.contactEmail,
+                  });
+                  // addCompany nasce com os defaults de conta nova (em validação, sem
+                  // acesso): o que o ADM escolheu no formulário entra logo em seguida.
+                  updateCompany(created.id, {
+                    city: fields.city,
+                    status: fields.status,
+                    accessGranted: fields.accessGranted,
+                    plan: fields.plan,
+                  });
+                  finalPatch = { ...patch, companyId: created.id };
+                }
+              }
+              save(editing, finalPatch);
               setEditing(null);
             }}
           />
@@ -379,9 +427,10 @@ function UserEditModal({
 }: {
   user: UserProfile;
   onClose: () => void;
-  onSave: (patch: Partial<UserProfile>) => void;
+  onSave: (patch: Partial<UserProfile>, companyPatch: CompanyEdit | null) => void;
 }) {
   const { t } = useI18n();
+  const { companies } = useData();
   const [name, setName] = useState(user.name);
   const [company, setCompany] = useState(user.company ?? "");
   const [position, setPosition] = useState(user.position ?? "");
@@ -392,20 +441,57 @@ function UserEditModal({
   const [status, setStatus] = useState<AccountStatus>(user.status ?? "ativo");
   const [visibility, setVisibility] = useState<ProfileVisibility>(user.visibility);
 
+  /* ---------- Ficha de empresa ---------- */
+  const linked = companies.find((c) => c.id === user.companyId) ?? null;
+  // Conta é empresa quando tem ficha ligada; sem ficha, o ADM pode criar uma aqui —
+  // é o que transforma um perfil comum em empresa sem sair da tela de usuários.
+  const [isCompany, setIsCompany] = useState(!!linked);
+  const [cName, setCName] = useState(linked?.name ?? user.company ?? "");
+  const [cType, setCType] = useState<CompanyType>(linked?.type ?? "ambos");
+  const [cCountry, setCCountry] = useState(linked?.country ?? user.country ?? "Brasil");
+  const [cCity, setCCity] = useState(linked?.city ?? "");
+  const [cStatus, setCStatus] = useState<CompanyStatus>(linked?.status ?? "validacao");
+  const [cAccess, setCAccess] = useState(linked?.accessGranted ?? false);
+  const [cPlan, setCPlan] = useState<Plan>(linked?.plan ?? "standard");
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    onSave({
-      name: name.trim() || user.name,
-      company: company.trim() || undefined,
-      position: position.trim() || undefined,
-      country: country.trim() || undefined,
-      phone: phone.trim() || undefined,
-      bio: bio.trim() || undefined,
-      role,
-      enabledRoles: Array.from(new Set<Role>([...user.enabledRoles, role])),
-      status,
-      visibility,
-    });
+    const companyName = cName.trim();
+    // Marcar "é empresa" sem dar nome não cria ficha nenhuma — melhor não gravar
+    // uma empresa sem nome no banco do que aceitar o formulário pela metade.
+    const companyPatch: CompanyEdit | null =
+      isCompany && companyName
+        ? {
+            existingId: linked?.id ?? null,
+            name: companyName,
+            type: cType,
+            country: cCountry,
+            city: cCity.trim() || undefined,
+            status: cStatus,
+            accessGranted: cAccess,
+            plan: cPlan,
+            contactName: name.trim() || user.name,
+            contactEmail: user.email,
+          }
+        : null;
+
+    onSave(
+      {
+        name: name.trim() || user.name,
+        // O texto livre "empresa" do perfil acompanha a ficha, pra não ficarem divergentes.
+        company: companyPatch ? companyPatch.name : company.trim() || undefined,
+        position: position.trim() || undefined,
+        country: country.trim() || undefined,
+        phone: phone.trim() || undefined,
+        bio: bio.trim() || undefined,
+        role,
+        enabledRoles: Array.from(new Set<Role>([...user.enabledRoles, role])),
+        status,
+        visibility,
+        noCompany: companyPatch ? false : user.noCompany,
+      },
+      companyPatch,
+    );
   }
 
   return (
@@ -483,6 +569,86 @@ function UserEditModal({
               <option value="private">{t("profile.vis.private")}</option>
             </Select>
           </Field>
+
+          {/* ---------- Empresa ---------- */}
+          <div className="rounded-xl border border-line-2 bg-surface-2 p-3.5">
+            <label className="flex cursor-pointer items-start gap-2.5">
+              <input
+                type="checkbox"
+                checked={isCompany}
+                onChange={(e) => setIsCompany(e.target.checked)}
+                className="mt-0.5 accent-lime"
+              />
+              <span>
+                <span className="block text-[0.84rem] font-medium text-text">
+                  Esta conta é uma empresa
+                </span>
+                <span className="block text-[0.74rem] leading-snug text-dim">
+                  {linked
+                    ? "Editar a ficha da empresa no Banco das Empresas."
+                    : "Marque para criar a ficha e transformar este perfil comum em empresa."}
+                </span>
+              </span>
+            </label>
+
+            {isCompany && (
+              <div className="mt-3.5 space-y-4 border-t border-line pt-3.5">
+                <Field label="Nome da empresa">
+                  <Input
+                    value={cName}
+                    onChange={(e) => setCName(e.target.value)}
+                    placeholder="Ex: FKF Materiais Ltda"
+                  />
+                </Field>
+                <div className="grid grid-cols-2 gap-4">
+                  <Field label="Atuação">
+                    <Select value={cType} onChange={(e) => setCType(e.target.value as CompanyType)}>
+                      {companyTypeOptions.map((ct) => (
+                        <option key={ct} value={ct}>
+                          {t(`comp.type.${ct}` as DictKey)}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field label="Situação na rede">
+                    <Select value={cStatus} onChange={(e) => setCStatus(e.target.value as CompanyStatus)}>
+                      {companyStatusOptions.map((cs) => (
+                        <option key={cs} value={cs}>
+                          {t(`comp.status.${cs}` as DictKey)}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field label={t("opp.field.country")}>
+                    <Input value={cCountry} onChange={(e) => setCCountry(e.target.value)} />
+                  </Field>
+                  <Field label="Cidade">
+                    <Input value={cCity} onChange={(e) => setCCity(e.target.value)} />
+                  </Field>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <Field label="Plano">
+                    <Select value={cPlan} onChange={(e) => setCPlan(e.target.value as Plan)}>
+                      {planOptions.map((p) => (
+                        <option key={p} value={p}>
+                          {t(`plan.${p}` as DictKey)}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field label="Acesso liberado">
+                    <Select
+                      value={cAccess ? "sim" : "nao"}
+                      onChange={(e) => setCAccess(e.target.value === "sim")}
+                    >
+                      <option value="sim">Liberado</option>
+                      <option value="nao">Bloqueado</option>
+                    </Select>
+                  </Field>
+                </div>
+              </div>
+            )}
+          </div>
 
           <div className="flex justify-end gap-2 pt-1">
             <button type="button" onClick={onClose} className={cn(buttonCls("ghost", "sm"))}>

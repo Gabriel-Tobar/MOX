@@ -126,7 +126,7 @@ export default function OpportunityPage() {
   const { user } = useAuth();
   const toast = useToast();
   const { push } = useNotifications();
-  const { projects, addOpportunityWithProject, addCharacterization, drafts, saveDraft, deleteDraft } = useData();
+  const { projects, companies, addOpportunityWithProject, addCharacterization, drafts, saveDraft, deleteDraft } = useData();
   const fileRef = useRef<HTMLInputElement>(null);
   const photoRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLInputElement>(null);
@@ -162,6 +162,10 @@ export default function OpportunityPage() {
   const [markets, setMarkets] = useState("");
   const [comments, setComments] = useState("");
   const [composition, setComposition] = useState<{ label: string; pct: number }[]>([{ label: "", pct: 0 }]);
+  /** Alguém editou a caracterização à mão? A partir daí o preenchimento automático sai de cena. */
+  const [charTouched, setCharTouched] = useState(false);
+  /** Família cuja referência está preenchida agora — serve pro aviso na tela. */
+  const [prefilledFamily, setPrefilledFamily] = useState<MaterialFamily | null>(null);
 
   // Passo 3 — RESÍDUO
   const [wMaterialName, setWMaterialName] = useState("");
@@ -283,6 +287,9 @@ export default function OpportunityPage() {
     restoreDetails(draft.kind ?? "ativo", draft.details);
     setFamily(draft.family);
     setFamilyTouched(true);
+    // Rascunho retomado é escolha de quem cadastrou: a referência da família não entra
+    // por cima do que já estava preenchido.
+    setCharTouched(true);
     setCompany(draft.company);
     setContact(draft.contact);
     if (draft.contactPhone) setContactPhone(draft.contactPhone);
@@ -297,6 +304,26 @@ export default function OpportunityPage() {
     setStep(Math.min(LAST_STEP - 1, Math.max(1, draft.step)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resumeDraftId]);
+
+  /**
+   * Pré-preenche quem está anunciando: empresa, responsável, telefone e país saem do
+   * perfil (e da ficha da empresa, quando a conta tem uma). São dados que a pessoa já
+   * cadastrou uma vez — repetir a cada anúncio era digitação à toa.
+   *
+   * Só preenche campo vazio: retomar um rascunho ou corrigir algo à mão sempre vence.
+   */
+  useEffect(() => {
+    if (!user || resumeDraftId) return;
+    const linked = user.companyId ? companies.find((c) => c.id === user.companyId) : undefined;
+    const companyName = linked?.name ?? user.company ?? "";
+    if (companyName) setCompany((v) => v || companyName);
+    setContact((v) => v || user.name);
+    if (user.phone) setContactPhone((v) => v || user.phone!);
+    const originCountry = linked?.country ?? user.country;
+    if (originCountry) setCountry((v) => (v === "Brasil" ? originCountry : v));
+    if (linked?.city) setLocation((v) => v || linked.city!);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, user?.companyId, companies, resumeDraftId]);
 
   // Auto-rascunho: assim que há um título, o que foi preenchido fica salvo em Projetos —
   // se a pessoa sair no meio do cadastro, não perde o que já fez.
@@ -342,6 +369,23 @@ export default function OpportunityPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [title, description, familyTouched]);
+
+  /**
+   * Caracterização já vem preenchida com a referência da família escolhida — teor
+   * recuperável, composição típica e mercados de destino que a MOX mapeou.
+   *
+   * É ponto de partida, não veredito: são os números médios do material, e a pessoa
+   * ajusta pro lote dela. Por isso só entra em campo que ninguém tocou (`charTouched`),
+   * e trocar de família reaproveita o preenchimento enquanto seguir intocado.
+   */
+  useEffect(() => {
+    if (charTouched) return;
+    const ref = insights.find((i) => i.family === family);
+    if (!ref) return;
+    setPurityPct(String(ref.recoverablePct));
+    setComposition(ref.composition.map((c) => ({ label: c.label, pct: c.pct })));
+    setPrefilledFamily(family);
+  }, [family, charTouched]);
 
   const priceSuggestion = useMemo(() => {
     const ins = insights.find((i) => i.family === family);
@@ -421,13 +465,28 @@ export default function OpportunityPage() {
   }
 
   function updateCompRow(i: number, patch: Partial<{ label: string; pct: number }>) {
+    setCharTouched(true);
     setComposition((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
   }
   function addCompRow() {
+    setCharTouched(true);
     setComposition((rows) => [...rows, { label: "", pct: 0 }]);
   }
   function removeCompRow(i: number) {
+    setCharTouched(true);
     setComposition((rows) => rows.filter((_, idx) => idx !== i));
+  }
+
+  /** Zera a caracterização deste anúncio e desliga o preenchimento automático. */
+  function clearCharacterization() {
+    setCharTouched(true);
+    setPrefilledFamily(null);
+    setPurityPct("");
+    setContamination("");
+    setSubcomponents("");
+    setMarkets("");
+    setComments("");
+    setComposition([{ label: "", pct: 0 }]);
   }
 
   /** Monta o bloco de detalhes do tipo escolhido — só o que a pessoa realmente preencheu. */
@@ -571,6 +630,9 @@ export default function OpportunityPage() {
     setProjectMode("new"); setFamilyTouched(false); setAutoClassified(false);
     setPurityPct(""); setContamination(""); setSubcomponents(""); setMarkets(""); setComments("");
     setComposition([{ label: "", pct: 0 }]);
+    // Solta o preenchimento automático: o próximo anúncio começa do zero e reaproveita
+    // a referência da família que for escolhida lá.
+    setCharTouched(false); setPrefilledFamily(null);
     setKind("ativo");
     setWMaterialName(""); setWProcess(""); setWSegment(""); setWGenerator("");
     setWComposition([emptyEntry()]); setWGranulometry(""); setWGrades([emptyGrade()]);
@@ -818,20 +880,40 @@ export default function OpportunityPage() {
             <Card spotlight={false}>
               <div className="mb-1 flex items-center gap-2.5">
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-lime/10 text-lime-soft"><FlaskConical className="h-[18px] w-[18px]" /></span>
-                <SectionTitle title="Caracterização" hint="Opcional — se preencher, vira um registro de caracterização vinculado ao projeto." />
+                <SectionTitle title="Caracterização" hint="Vira um registro de caracterização vinculado ao projeto." />
               </div>
+
+              {/* Preenchimento automático: diz de onde vieram os números e deixa limpar. */}
+              {prefilledFamily && !charTouched && (
+                <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-lime/25 bg-lime/[0.06] px-3.5 py-2.5">
+                  <Sparkles className="h-4 w-4 shrink-0 text-lime-soft" />
+                  <p className="flex-1 text-[0.78rem] leading-snug text-muted">
+                    Preenchido com a referência MOX para{" "}
+                    <span className="text-text">{t(familyMeta[prefilledFamily].key as DictKey)}</span>. Ajuste
+                    para o seu lote.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={clearCharacterization}
+                    className="shrink-0 text-[0.76rem] text-dim underline-offset-2 transition-colors hover:text-rose-300 hover:underline"
+                  >
+                    Limpar
+                  </button>
+                </div>
+              )}
+
               <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label={t("char.purity")}><Input type="number" min={0} max={100} value={purityPct} onChange={(e) => setPurityPct(e.target.value)} /></Field>
-                <Field label={t("char.contamination")}><Input value={contamination} onChange={(e) => setContamination(e.target.value)} /></Field>
+                <Field label={t("char.purity")}><Input type="number" min={0} max={100} value={purityPct} onChange={(e) => { setCharTouched(true); setPurityPct(e.target.value); }} /></Field>
+                <Field label={t("char.contamination")}><Input value={contamination} onChange={(e) => { setCharTouched(true); setContamination(e.target.value); }} /></Field>
               </div>
               <div className="mt-4">
-                <Field label={t("char.subcomponents")}><Input value={subcomponents} onChange={(e) => setSubcomponents(e.target.value)} /></Field>
+                <Field label={t("char.subcomponents")}><Input value={subcomponents} onChange={(e) => { setCharTouched(true); setSubcomponents(e.target.value); }} /></Field>
               </div>
               <div className="mt-4">
-                <Field label={t("char.markets")} hint={t("char.markets.hint")}><Input value={markets} onChange={(e) => setMarkets(e.target.value)} placeholder="Ex: Refino de cobre, Aço secundário" /></Field>
+                <Field label={t("char.markets")} hint={t("char.markets.hint")}><Input value={markets} onChange={(e) => { setCharTouched(true); setMarkets(e.target.value); }} placeholder="Ex: Refino de cobre, Aço secundário" /></Field>
               </div>
               <div className="mt-4">
-                <Field label={t("char.comments")}><Textarea value={comments} onChange={(e) => setComments(e.target.value)} /></Field>
+                <Field label={t("char.comments")}><Textarea value={comments} onChange={(e) => { setCharTouched(true); setComments(e.target.value); }} /></Field>
               </div>
               <div className="mt-4">
                 <span className="mb-2 block text-[0.78rem] font-medium text-muted">{t("char.composition")}</span>

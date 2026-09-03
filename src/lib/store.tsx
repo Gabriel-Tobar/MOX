@@ -539,16 +539,24 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Persiste a cada mudança (após hidratar, para não sobrescrever com seed).
+  //
+  // Com debounce: serializar o store inteiro é caro — são 26 coleções, e mensagens de chat
+  // podem carregar anexos em base64 de vários MB. Gravar de forma síncrona a cada tecla
+  // digitada ou mensagem enviada travava a interface. Agora as mudanças em rajada viram
+  // uma gravação só, e o estado em memória (que é o que a tela lê) continua instantâneo.
   useEffect(() => {
     if (!hydrated) return;
-    try {
-      localStorage.setItem(
-        STORE_KEY,
-        JSON.stringify({ opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, categories, drafts, folders, supportTickets, reviews, conversations, chatMessages, contactSettings, comingSoon }),
-      );
-    } catch {
-      /* localStorage cheio (ex.: muitas imagens de banner em base64) — ignora, estado em memória segue válido */
-    }
+    const id = setTimeout(() => {
+      try {
+        localStorage.setItem(
+          STORE_KEY,
+          JSON.stringify({ opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, categories, drafts, folders, supportTickets, reviews, conversations, chatMessages, contactSettings, comingSoon }),
+        );
+      } catch {
+        /* localStorage cheio (ex.: muitas imagens de banner em base64) — ignora, estado em memória segue válido */
+      }
+    }, 400);
+    return () => clearTimeout(id);
   }, [hydrated, opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, categories, drafts, folders, supportTickets, reviews, conversations, chatMessages, contactSettings, comingSoon]);
 
   const value = useMemo<StoreCtx>(() => {
@@ -1459,13 +1467,22 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       },
 
       markConversationRead(conversationId, userId) {
-        setChatMessages((l) =>
-          l.map((m) =>
-            m.conversationId === conversationId && !(m.readBy ?? []).includes(userId)
-              ? { ...m, readBy: [...(m.readBy ?? []), userId] }
-              : m,
-          ),
-        );
+        setChatMessages((l) => {
+          // Só devolve lista nova se houver mesmo o que marcar. Um `.map()` cego criava
+          // array novo a cada chamada, o que trocava `chatMessages` → recriava o value do
+          // provider → refazia `messagesOf`/`selected` → disparava de novo o efeito que
+          // chama esta função: laço infinito de render, com um JSON.stringify do store
+          // inteiro no localStorage a cada volta. Era o que travava a tela do chat.
+          let changed = false;
+          const next = l.map((m) => {
+            if (m.conversationId !== conversationId) return m;
+            const readBy = m.readBy ?? [];
+            if (readBy.includes(userId)) return m;
+            changed = true;
+            return { ...m, readBy: [...readBy, userId] };
+          });
+          return changed ? next : l;
+        });
       },
 
       unreadCountFor(userId, conversationId) {

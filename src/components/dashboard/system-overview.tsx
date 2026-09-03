@@ -243,16 +243,16 @@ export function SystemOverview() {
         <Card spotlight={false} className="lg:col-span-2">
           <SectionTitle title="Contas na plataforma" hint="Quem tem acesso ao MOX e em que situação" />
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <StatBox icon={<Building2 className="h-4 w-4" />} label="Empresas" value={String(accountStats.total)} tone="lime" />
-            <StatBox icon={<CheckCircle2 className="h-4 w-4" />} label="Ativas" value={String(accountStats.ativas)} tone="lime" />
-            <StatBox icon={<Clock className="h-4 w-4" />} label="Pendentes" value={String(accountStats.pendentes)} tone="amber" />
-            <StatBox icon={<XCircle className="h-4 w-4" />} label="Bloqueadas" value={String(accountStats.bloqueadas)} tone="rose" />
+            <StatBox icon={<Building2 className="h-4 w-4" />} label="Empresas" value={String(accountStats.total)} tone="lime" href="/empresas" />
+            <StatBox icon={<CheckCircle2 className="h-4 w-4" />} label="Ativas" value={String(accountStats.ativas)} tone="lime" href="/empresas" />
+            <StatBox icon={<Clock className="h-4 w-4" />} label="Pendentes" value={String(accountStats.pendentes)} tone="amber" href="/empresas" />
+            <StatBox icon={<XCircle className="h-4 w-4" />} label="Bloqueadas" value={String(accountStats.bloqueadas)} tone="rose" href="/empresas" />
           </div>
           <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <StatBox icon={<ShieldCheck className="h-4 w-4" />} label="Verificadas" value={String(accountStats.verificadas)} tone="lime" />
-            <StatBox icon={<Clock className="h-4 w-4" />} label="Em validação" value={String(accountStats.emValidacao)} tone="amber" />
-            <StatBox icon={<Users className="h-4 w-4" />} label="Usuários vinculados" value={String(teamMembers.length)} tone="sky" />
-            <StatBox icon={<Users className="h-4 w-4" />} label="Equipe interna" value={String(internalStaff.length)} tone="violet" />
+            <StatBox icon={<ShieldCheck className="h-4 w-4" />} label="Verificadas" value={String(accountStats.verificadas)} tone="lime" href="/empresas" />
+            <StatBox icon={<Clock className="h-4 w-4" />} label="Em validação" value={String(accountStats.emValidacao)} tone="amber" href="/empresas" />
+            <StatBox icon={<Users className="h-4 w-4" />} label="Usuários vinculados" value={String(teamMembers.length)} tone="sky" href="/empresas" />
+            <StatBox icon={<Users className="h-4 w-4" />} label="Equipe interna" value={String(internalStaff.length)} tone="violet" href="/empresas" />
           </div>
 
           {/* distribuição por plano */}
@@ -302,15 +302,15 @@ export function SystemOverview() {
             }
           />
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <StatBox icon={<Boxes className="h-4 w-4" />} label="Publicados" value={String(marketStats.publicados)} tone="lime" />
-            <StatBox icon={<Clock className="h-4 w-4" />} label="Na moderação" value={String(marketStats.pendentes)} tone="amber" />
-            <StatBox icon={<Flame className="h-4 w-4" />} label="Ativos bons" value={String(marketStats.bons)} tone="lime" />
-            <StatBox icon={<TrendingUp className="h-4 w-4" />} label="Novos no mercado" value={String(marketStats.novos)} tone="sky" />
+            <StatBox icon={<Boxes className="h-4 w-4" />} label="Publicados" value={String(marketStats.publicados)} tone="lime" href="/mercado" />
+            <StatBox icon={<Clock className="h-4 w-4" />} label="Na moderação" value={String(marketStats.pendentes)} tone="amber" href="/aprovacoes" />
+            <StatBox icon={<Flame className="h-4 w-4" />} label="Ativos bons" value={String(marketStats.bons)} tone="lime" href="/mercado" />
+            <StatBox icon={<TrendingUp className="h-4 w-4" />} label="Novos no mercado" value={String(marketStats.novos)} tone="sky" href="/mercado" />
           </div>
           <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <StatBox icon={<Eye className="h-4 w-4" />} label="Visualizações" value={compact(marketStats.views, lang)} tone="sky" />
-            <StatBox icon={<Heart className="h-4 w-4" />} label="Favoritados" value={String(marketStats.favorites)} tone="violet" />
-            <StatBox icon={<MessageCircle className="h-4 w-4" />} label="Contatos gerados" value={String(marketStats.contacts)} tone="lime" />
+            <StatBox icon={<Eye className="h-4 w-4" />} label="Visualizações" value={compact(marketStats.views, lang)} tone="sky" href="/mercado" />
+            <StatBox icon={<Heart className="h-4 w-4" />} label="Favoritados" value={String(marketStats.favorites)} tone="violet" href="/favoritos" />
+            <StatBox icon={<MessageCircle className="h-4 w-4" />} label="Contatos gerados" value={String(marketStats.contacts)} tone="lime" href="/chat" />
             <StatBox icon={<TrendingUp className="h-4 w-4" />} label="Visita → contato" value={`${marketStats.conversao}%`} tone="amber" />
           </div>
 
@@ -400,10 +400,10 @@ export function SystemOverview() {
             </Link>
           } />
           <div className="grid grid-cols-2 gap-2.5">
-            <StatBox icon={<MessagesSquare className="h-4 w-4" />} label="Conversas" value={String(chatStats.conversas)} tone="lime" />
-            <StatBox icon={<MessageCircle className="h-4 w-4" />} label="Mensagens" value={String(chatStats.mensagens)} tone="sky" />
-            <StatBox icon={<TrendingUp className="h-4 w-4" />} label="Nas últimas 24h" value={String(chatStats.last24h)} tone="violet" />
-            <StatBox icon={<Boxes className="h-4 w-4" />} label="Vindas de um ativo" value={String(chatStats.deAtivo)} tone="amber" />
+            <StatBox icon={<MessagesSquare className="h-4 w-4" />} label="Conversas" value={String(chatStats.conversas)} tone="lime" href="/chat" />
+            <StatBox icon={<MessageCircle className="h-4 w-4" />} label="Mensagens" value={String(chatStats.mensagens)} tone="sky" href="/chat" />
+            <StatBox icon={<TrendingUp className="h-4 w-4" />} label="Nas últimas 24h" value={String(chatStats.last24h)} tone="violet" href="/chat" />
+            <StatBox icon={<Boxes className="h-4 w-4" />} label="Vindas de um ativo" value={String(chatStats.deAtivo)} tone="amber" href="/chat" />
           </div>
           {chatStats.paradas > 0 && (
             <p className="mt-2.5 rounded-xl border border-line-2 bg-surface-2 px-3 py-2 text-[0.76rem] text-dim">
@@ -456,9 +456,9 @@ export function SystemOverview() {
             </Link>
           } />
           <div className="grid grid-cols-3 gap-2.5">
-            <StatBox icon={<LifeBuoy className="h-4 w-4" />} label="Abertos" value={String(supportTickets.filter((tk) => tk.status === "aberto").length)} tone="amber" />
-            <StatBox icon={<MessageCircle className="h-4 w-4" />} label="Respondidos" value={String(supportTickets.filter((tk) => tk.status === "respondido").length)} tone="sky" />
-            <StatBox icon={<CheckCircle2 className="h-4 w-4" />} label="Resolvidos" value={String(supportTickets.filter((tk) => tk.status === "resolvido").length)} tone="lime" />
+            <StatBox icon={<LifeBuoy className="h-4 w-4" />} label="Abertos" value={String(supportTickets.filter((tk) => tk.status === "aberto").length)} tone="amber" href="/suporte" />
+            <StatBox icon={<MessageCircle className="h-4 w-4" />} label="Respondidos" value={String(supportTickets.filter((tk) => tk.status === "respondido").length)} tone="sky" href="/suporte" />
+            <StatBox icon={<CheckCircle2 className="h-4 w-4" />} label="Resolvidos" value={String(supportTickets.filter((tk) => tk.status === "resolvido").length)} tone="lime" href="/suporte" />
           </div>
         </Card>
 
@@ -469,9 +469,9 @@ export function SystemOverview() {
             </Link>
           } />
           <div className="grid grid-cols-3 gap-2.5">
-            <StatBox icon={<CheckCircle2 className="h-4 w-4" />} label="Tarefas abertas" value={String(openTasks)} tone="lime" />
-            <StatBox icon={<AlertTriangle className="h-4 w-4" />} label="Atrasadas" value={String(overdueTasks)} tone="rose" />
-            <StatBox icon={<CalendarClock className="h-4 w-4" />} label="Eventos futuros" value={String(upcomingEvents)} tone="violet" />
+            <StatBox icon={<CheckCircle2 className="h-4 w-4" />} label="Tarefas abertas" value={String(openTasks)} tone="lime" href="/tarefas" />
+            <StatBox icon={<AlertTriangle className="h-4 w-4" />} label="Atrasadas" value={String(overdueTasks)} tone="rose" href="/tarefas" />
+            <StatBox icon={<CalendarClock className="h-4 w-4" />} label="Eventos futuros" value={String(upcomingEvents)} tone="violet" href="/eventos" />
           </div>
         </Card>
       </div>
@@ -489,23 +489,42 @@ const toneCls = {
   rose: "bg-rose-500/10 text-rose-300",
 } as const;
 
+/**
+ * Quadradinho de número do painel. Com `href`, o card inteiro leva à tela onde aquele
+ * número mora — ver "12 pendentes" e ter que procurar a tela na barra lateral era um
+ * passo a mais sem motivo.
+ */
 function StatBox({
   icon,
   label,
   value,
   tone,
+  href,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
   tone: keyof typeof toneCls;
+  href?: string;
 }) {
-  return (
-    <div className="rounded-xl border border-line-2 bg-surface-2 p-3">
+  const body = (
+    <>
       <span className={cn("grid h-7 w-7 place-items-center rounded-lg", toneCls[tone])}>{icon}</span>
       <p className="display mt-2 text-lg leading-none text-text">{value}</p>
       <p className="mt-1 text-[0.68rem] leading-snug text-dim">{label}</p>
-    </div>
+    </>
+  );
+  if (!href) {
+    return <div className="rounded-xl border border-line-2 bg-surface-2 p-3">{body}</div>;
+  }
+  return (
+    <Link
+      href={href}
+      className="group relative block rounded-xl border border-line-2 bg-surface-2 p-3 transition-colors hover:border-lime/30"
+    >
+      <ArrowUpRight className="absolute right-2.5 top-2.5 h-3.5 w-3.5 text-dim opacity-0 transition-opacity group-hover:opacity-100" />
+      {body}
+    </Link>
   );
 }
 

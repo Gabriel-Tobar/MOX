@@ -168,9 +168,16 @@ function ChatView() {
   const readOnly = !!selected && !isParticipant;
 
   // Abrir a conversa é o que marca as mensagens como lidas.
+  // As deps são só os ids: `selected`, `user` e `markConversationRead` são recriados a
+  // cada render do provider, e tê-los aqui refazia o efeito sem parar.
+  const selectedIdForRead = selected?.id;
+  const userIdForRead = user?.id;
   useEffect(() => {
-    if (selected && user && isParticipant) markConversationRead(selected.id, user.id);
-  }, [selected?.id, user?.id, isParticipant, markConversationRead, selected, user]);
+    if (selectedIdForRead && userIdForRead && isParticipant) {
+      markConversationRead(selectedIdForRead, userIdForRead);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedIdForRead, userIdForRead, isParticipant]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
