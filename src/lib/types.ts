@@ -311,8 +311,21 @@ export interface Opportunity {
   /**
    * Quantas contas favoritaram o ativo. É o termômetro do Mercado: passando de
    * `GOOD_ASSET_FAVORITES`, ele vira "Ativo bom" e entra na vitrine do Início.
+   *
+   * Derivado de `favoritedBy` quando ele existe — o campo continua aqui porque os ativos
+   * de demonstração trazem um número de partida sem lista de quem favoritou.
    */
   favoritesCount?: number;
+  /**
+   * Quem favoritou este ativo. Favorito é de cada conta: um usuário favoritar não muda
+   * a estrela de ninguém, e cada id aqui vale por uma pessoa, não por um clique.
+   */
+  favoritedBy?: string[];
+  /**
+   * Quem já abriu este ativo. Uma conta que volta dez vezes conta uma visualização só —
+   * o número serve pra medir alcance, e alcance é gente, não recarregamento de página.
+   */
+  viewedBy?: string[];
   /**
    * Esteira de aprovação: ativo novo entra como "pendente" e fica fora do Mercado até o ADM
    * liberar. Ausente = ativo antigo (criado antes da esteira existir), tratado como aprovado.
@@ -325,7 +338,7 @@ export interface Opportunity {
   reviewNote?: string;
   /** Momento em que entrou no Mercado — é a partir daqui que ele conta como "novo no mercado". */
   publishedAt?: string;
-  /** Quantas vezes a página do ativo foi aberta — o desempenho dele depende de quem vê. */
+  /** Quantas contas distintas abriram a página do ativo. Derivado de `viewedBy`. */
   viewsCount?: number;
   /** Quantas vezes alguém clicou pra falar com o dono. */
   contactsCount?: number;

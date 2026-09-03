@@ -7,6 +7,7 @@ import { Eye, Heart, Search } from "lucide-react";
 import { PageHeader, StageBadge, EmptyState } from "@/components/common";
 import { buttonCls, Select } from "@/components/ui";
 import { FamilyIcon } from "@/components/family-icon";
+import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useData } from "@/lib/store";
 import { familyList, familyMeta } from "@/lib/meta";
@@ -17,7 +18,10 @@ import type { MaterialFamily, Opportunity } from "@/lib/types";
 export default function FavoritosPage() {
   const { t, lang } = useI18n();
   const router = useRouter();
-  const { opportunities, favoriteIds, toggleFavorite } = useData();
+  const { user } = useAuth();
+  const { opportunities, favoriteIdsOf, toggleFavorite } = useData();
+  // Favoritos são da conta logada: sem usuário, não há lista pra mostrar.
+  const favoriteIds = user ? favoriteIdsOf(user.id) : [];
   const [viewing, setViewing] = useState<Opportunity | null>(null);
   const [q, setQ] = useState("");
   const [family, setFamily] = useState<MaterialFamily | "all">("all");
@@ -84,7 +88,7 @@ export default function FavoritosPage() {
                   </span>
                   <div className="flex items-center gap-1.5">
                     <button
-                      onClick={() => toggleFavorite(o.id)}
+                      onClick={() => user && toggleFavorite(o.id, user.id)}
                       title={t("market.favorite.remove")}
                       className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-rose-400 transition-colors hover:text-rose-300"
                     >

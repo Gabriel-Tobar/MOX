@@ -130,21 +130,28 @@ const seedPipelineStages: PipelineStage[] = [
 
 /**
  * Normaliza o que veio do localStorage pro formato atual:
- * - `favoritesCount` ausente (estado salvo antes do contador existir) volta a valer o do seed,
- *   pra o Mercado não abrir com tudo zerado;
+ * - com `favoritedBy`, o contador é o tamanho da lista (mais o ponto de partida do seed):
+ *   é o formato novo, em que favorito é por conta;
+ * - sem ela, o estado é de antes dessa mudança, quando o contador subia a cada clique e
+ *   podia estar inflado. Ele é preservado como está — mexer chutaria um número que não
+ *   dá pra reconstruir — e passa a valer como ponto de partida dali pra frente;
+ * - `viewedBy` ausente = visualizações contadas por abertura de página, não por pessoa.
+ *   O número antigo fica, e as visitas novas passam a contar uma por conta;
  * - `approval` ausente = ativo de antes da esteira de aprovação existir, então já entra como
  *   aprovado — senão o Mercado sumiria inteiro pra quem já usava o sistema.
  */
 function normalizeOpportunities(list: Opportunity[]): Opportunity[] {
-  return list.map((o) => ({
-    ...o,
-    favoritesCount:
-      o.favoritesCount === undefined
-        ? (seedOpps.find((s) => s.id === o.id)?.favoritesCount ?? 0)
-        : o.favoritesCount,
-    approval: o.approval ?? "aprovado",
-    publishedAt: o.publishedAt ?? o.createdAt,
-  }));
+  return list.map((o) => {
+    const seeded = seedOpps.find((s) => s.id === o.id)?.favoritesCount ?? 0;
+    return {
+      ...o,
+      favoritesCount: o.favoritedBy
+        ? o.favoritedBy.length + seeded
+        : (o.favoritesCount ?? seeded),
+      approval: o.approval ?? "aprovado",
+      publishedAt: o.publishedAt ?? o.createdAt,
+    };
+  });
 }
 
 interface StoreCtx {
@@ -171,8 +178,11 @@ interface StoreCtx {
   approveOpportunity: (id: string, reviewer: string) => void;
   /** ADM recusa o ativo, com um motivo que o dono lê em Projetos. */
   rejectOpportunity: (id: string, reviewer: string, note: string) => void;
-  /** Contabiliza que alguém abriu o ativo — alimenta os insights de Projetos. */
-  registerOpportunityView: (id: string) => void;
+  /**
+   * Contabiliza que uma conta abriu o ativo. Repetir a visita não soma de novo: o
+   * número é de pessoas alcançadas, não de recarregamentos.
+   */
+  registerOpportunityView: (id: string, userId: string) => void;
 
   addProject: (input: Partial<Project> & { name: string; family: Project["family"] }) => Project;
   updateProject: (id: string, patch: Partial<Project>) => void;
@@ -251,10 +261,13 @@ interface StoreCtx {
   addChangelogEntry: (input: Omit<ChangelogEntry, "id" | "at">) => ChangelogEntry;
   deleteChangelogEntry: (id: string) => string;
 
-  /** IDs de oportunidades favoritadas (por navegador — modo demo). */
-  favoriteIds: string[];
-  toggleFavorite: (opportunityId: string) => void;
-  isFavorite: (opportunityId: string) => boolean;
+  /**
+   * Favoritos de UMA conta. Quem lê passa o próprio id; favoritar não mexe na lista de
+   * ninguém, só no contador público do ativo.
+   */
+  favoriteIdsOf: (userId: string) => string[];
+  toggleFavorite: (opportunityId: string, userId: string) => void;
+  isFavorite: (opportunityId: string, userId: string) => boolean;
 
   banners: SystemBanner[];
   addBanner: (input: Omit<SystemBanner, "id" | "createdAt" | "updatedAt">) => SystemBanner;
@@ -452,7 +465,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [events, setEvents] = useState<AdminEvent[]>(seedEvents);
   const [alerts, setAlerts] = useState<UserAlert[]>([]);
   const [changelog, setChangelog] = useState<ChangelogEntry[]>(seedChangelog);
-  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  /** Favoritos por conta: { userId: [oppId, ...] }. Antes era uma lista só, do navegador — o que fazia o favorito de um valer pra todos. */
+  const [favoritesByUser, setFavoritesByUser] = useState<Record<string, string[]>>({});
   const [banners, setBanners] = useState<SystemBanner[]>(seedBanners);
   const [categories, setCategories] = useState<MarketCategory[]>(defaultMarketCategories);
   const [drafts, setDrafts] = useState<AssetDraft[]>([]);
@@ -497,7 +511,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         if (s.events) setEvents(s.events);
         if (s.alerts) setAlerts(s.alerts);
         if (s.changelog) setChangelog(s.changelog);
-        if (s.favoriteIds) setFavoriteIds(s.favoriteIds);
+        if (s.favoritesByUser) setFavoritesByUser(s.favoritesByUser);
         if (s.banners) setBanners(s.banners);
         if (s.categories) setCategories(s.categories);
         if (s.drafts) setDrafts(s.drafts);
@@ -559,7 +573,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         if (s.events) setEvents(s.events);
         if (s.alerts) setAlerts(s.alerts);
         if (s.changelog) setChangelog(s.changelog);
-        if (s.favoriteIds) setFavoriteIds(s.favoriteIds);
+        if (s.favoritesByUser) setFavoritesByUser(s.favoritesByUser);
         if (s.banners) setBanners(s.banners);
         if (s.categories) setCategories(s.categories);
         if (s.drafts) setDrafts(s.drafts);
@@ -590,14 +604,14 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       try {
         localStorage.setItem(
           STORE_KEY,
-          JSON.stringify({ opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, categories, drafts, folders, supportTickets, reviews, conversations, chatMessages, contactSettings, comingSoon }),
+          JSON.stringify({ opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoritesByUser, banners, categories, drafts, folders, supportTickets, reviews, conversations, chatMessages, contactSettings, comingSoon }),
         );
       } catch {
         /* localStorage cheio (ex.: muitas imagens de banner em base64) — ignora, estado em memória segue válido */
       }
     }, 400);
     return () => clearTimeout(id);
-  }, [hydrated, opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, categories, drafts, folders, supportTickets, reviews, conversations, chatMessages, contactSettings, comingSoon]);
+  }, [hydrated, opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoritesByUser, banners, categories, drafts, folders, supportTickets, reviews, conversations, chatMessages, contactSettings, comingSoon]);
 
   const value = useMemo<StoreCtx>(() => {
     const mkTimeline = (label: string): TimelineEvent[] => [
@@ -679,7 +693,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           // só pro dono (em Projetos) e pra tela de moderação.
           approval: "pendente",
           favoritesCount: 0,
+          // Listas vazias, não ausentes: é o que marca o ativo como já nascido no
+          // formato "por conta", em vez de estado antigo a ser preservado.
+          favoritedBy: [],
           viewsCount: 0,
+          viewedBy: [],
           contactsCount: 0,
           createdAt: ts,
           updatedAt: ts,
@@ -783,11 +801,20 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         );
       },
 
-      registerOpportunityView(id) {
+      registerOpportunityView(id, userId) {
+        if (!userId) return;
         // Só o contador muda — `updatedAt` fica quieto, senão abrir um ativo o empurraria
         // pro topo de "mais recentes" sem nada ter mudado nele de verdade.
         setOpportunities((l) =>
-          l.map((o) => (o.id === id ? { ...o, viewsCount: (o.viewsCount ?? 0) + 1 } : o)),
+          l.map((o) => {
+            if (o.id !== id) return o;
+            const seen = o.viewedBy ?? [];
+            // Visita repetida da mesma conta não soma: o número é de gente alcançada.
+            // Devolver o mesmo objeto evita render (e gravação) à toa.
+            if (seen.includes(userId)) return o;
+            const viewedBy = [...seen, userId];
+            return { ...o, viewedBy, viewsCount: (o.viewsCount ?? 0) + 1 };
+          }),
         );
       },
 
@@ -1206,24 +1233,45 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         return item ? pushTrash("changelog", item) : "";
       },
 
-      favoriteIds,
+      favoriteIdsOf(userId) {
+        return favoritesByUser[userId] ?? [];
+      },
 
-      toggleFavorite(opportunityId) {
-        const removing = favoriteIds.includes(opportunityId);
-        setFavoriteIds((ids) => (removing ? ids.filter((id) => id !== opportunityId) : [...ids, opportunityId]));
-        // O contador é do ativo (não do navegador): é ele que define quem vira "Ativo bom".
+      toggleFavorite(opportunityId, userId) {
+        if (!userId) return;
+        const mine = favoritesByUser[userId] ?? [];
+        const removing = mine.includes(opportunityId);
+        setFavoritesByUser((map) => ({
+          ...map,
+          [userId]: removing
+            ? (map[userId] ?? []).filter((id) => id !== opportunityId)
+            : [...(map[userId] ?? []), opportunityId],
+        }));
+        // A lista de quem favoritou é o que o contador público conta. Guardar os ids (em
+        // vez de só somar 1) é o que impede a mesma conta de inflar o número clicando
+        // duas vezes, e o que permite descontar certo quando ela desfavorita.
         setOpportunities((l) =>
-          l.map((o) =>
-            o.id === opportunityId
-              ? { ...o, favoritesCount: Math.max(0, (o.favoritesCount ?? 0) + (removing ? -1 : 1)) }
-              : o,
-          ),
+          l.map((o) => {
+            if (o.id !== opportunityId) return o;
+            const by = o.favoritedBy ?? [];
+            const favoritedBy = removing
+              ? by.filter((u) => u !== userId)
+              : by.includes(userId)
+                ? by
+                : [...by, userId];
+            // `favoritesCount` continua sendo o número que as telas leem — ele só deixa
+            // de ser um contador cego e passa a ser o tamanho da lista (mais o ponto de
+            // partida dos ativos de demonstração, pra vitrine não zerar).
+            const seeded = seedOpps.find((s) => s.id === o.id)?.favoritesCount ?? 0;
+            return { ...o, favoritedBy, favoritesCount: favoritedBy.length + seeded };
+          }),
         );
       },
 
-      isFavorite(opportunityId) {
-        return favoriteIds.includes(opportunityId);
+      isFavorite(opportunityId, userId) {
+        return (favoritesByUser[userId] ?? []).includes(opportunityId);
       },
+
 
       banners,
 
@@ -1614,7 +1662,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         setComingSoon({ ...patch, updatedAt: now() });
       },
     };
-  }, [opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoriteIds, banners, categories, drafts, folders, supportTickets, reviews, conversations, chatMessages, contactSettings, comingSoon]);
+  }, [opportunities, projects, deals, pipelineStages, companies, closures, tasks, characterizations, teamMembers, internalStaff, clients, events, alerts, changelog, favoritesByUser, banners, categories, drafts, folders, supportTickets, reviews, conversations, chatMessages, contactSettings, comingSoon]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

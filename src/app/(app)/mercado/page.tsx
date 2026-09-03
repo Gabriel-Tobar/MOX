@@ -63,8 +63,9 @@ export default function MercadoPage() {
   const myCompany = companies.find((c) => c.id === user?.companyId);
 
   function handleToggleFavorite(o: Opportunity) {
-    const willFavorite = !isFavorite(o.id);
-    toggleFavorite(o.id);
+    if (!user) return;
+    const willFavorite = !isFavorite(o.id, user.id);
+    toggleFavorite(o.id, user.id);
     if (willFavorite && myCompany) {
       registerOpportunityInterest({ opportunity: o, companyId: myCompany.id, companyName: myCompany.name, kind: "favorito" });
     }
@@ -432,7 +433,7 @@ export default function MercadoPage() {
                   <AssetCard
                     key={o.id}
                     opportunity={o}
-                    favorite={isFavorite(o.id)}
+                    favorite={!!user && isFavorite(o.id, user.id)}
                     onToggleFavorite={handleToggleFavorite}
                     onTalk={user && o.ownerId !== user.id ? handleTalk : undefined}
                     onEdit={isAdmin ? setEditing : undefined}

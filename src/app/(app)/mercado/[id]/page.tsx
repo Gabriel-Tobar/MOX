@@ -58,9 +58,10 @@ export default function OpportunityDetailPage() {
     // Dono e ADM não inflam o próprio número — a métrica é sobre o mercado olhando.
     if (isOwner || isAdmin) return;
     if (approval !== "aprovado") return;
+    if (!user) return;
     countedRef.current = o.id;
-    registerOpportunityView(o.id);
-  }, [o, isOwner, isAdmin, approval, registerOpportunityView]);
+    registerOpportunityView(o.id, user.id);
+  }, [o, user, isOwner, isAdmin, approval, registerOpportunityView]);
   // O vínculo direto é o que vale hoje; o projeto continua como fallback pros ativos
   // cadastrados antes de a caracterização virar um catálogo escolhido no formulário.
   const characterization = o?.characterizationId
@@ -90,11 +91,13 @@ export default function OpportunityDetailPage() {
   }
 
   const meta = familyMeta[o.family];
+  // Favorito é da conta logada: sem usuário, o coração aparece vazio e não responde.
+  const favorited = !!user && isFavorite(o.id, user.id);
 
   function handleToggleFavorite() {
-    if (!o) return;
-    const willFavorite = !isFavorite(o.id);
-    toggleFavorite(o.id);
+    if (!o || !user) return;
+    const willFavorite = !favorited;
+    toggleFavorite(o.id, user.id);
     if (willFavorite && myCompany) {
       registerOpportunityInterest({ opportunity: o, companyId: myCompany.id, companyName: myCompany.name, kind: "favorito" });
     }
@@ -188,10 +191,10 @@ export default function OpportunityDetailPage() {
         <div className="absolute right-4 top-4 flex items-center gap-1.5">
           <button
             onClick={handleToggleFavorite}
-            title={isFavorite(o.id) ? t("market.favorite.remove") : t("market.favorite.add")}
+            title={favorited ? t("market.favorite.remove") : t("market.favorite.add")}
             className="grid h-9 w-9 place-items-center rounded-full bg-black/50 text-white/90 backdrop-blur transition-colors hover:bg-black/70"
           >
-            <Heart className={cn("h-4 w-4", isFavorite(o.id) && "fill-rose-400 text-rose-400")} />
+            <Heart className={cn("h-4 w-4", favorited && "fill-rose-400 text-rose-400")} />
           </button>
           {isAdmin && (
             <>
@@ -344,9 +347,9 @@ export default function OpportunityDetailPage() {
           )}
 
           <div className="card-surface space-y-2.5 p-5">
-            <button onClick={handleToggleFavorite} className={cn(buttonCls(isFavorite(o.id) ? "dark" : "lime", "md"), "w-full")}>
-              <Heart className={cn("h-4 w-4", isFavorite(o.id) && "fill-rose-400 text-rose-400")} />
-              {isFavorite(o.id) ? t("market.favorite.remove") : t("market.favorite.add")}
+            <button onClick={handleToggleFavorite} className={cn(buttonCls(favorited ? "dark" : "lime", "md"), "w-full")}>
+              <Heart className={cn("h-4 w-4", favorited && "fill-rose-400 text-rose-400")} />
+              {favorited ? t("market.favorite.remove") : t("market.favorite.add")}
             </button>
             {/* Toda negociação acontece dentro do MOX: é o que deixa o contato
                 registrado, avaliável e visível pra plataforma. */}
