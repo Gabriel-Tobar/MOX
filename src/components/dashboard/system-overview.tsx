@@ -275,16 +275,16 @@ export function SystemOverview() {
         </Card>
 
         <Card spotlight={false}>
-          <SectionTitle title="Conteúdo cadastrado" hint="O que já existe dentro do sistema" />
+          <SectionTitle title="Conteúdo cadastrado" hint="Clique em qualquer linha para abrir" />
           <ul className="divide-y divide-line">
-            <CountRow label="Ativos no catálogo" value={marketStats.total} />
-            <CountRow label="Projetos" value={projects.length} />
-            <CountRow label="Caracterizações técnicas" value={characterizations.length} />
-            <CountRow label="Categorias do Mercado" value={categories.length} />
-            <CountRow label="Pastas de organização" value={folders.length} />
-            <CountRow label="Rascunhos em aberto" value={drafts.length} />
-            <CountRow label="Encerramentos registrados" value={closures.length} />
-            <CountRow label="Eventos futuros na agenda" value={upcomingEvents} />
+            <CountRow label="Ativos no catálogo" value={marketStats.total} href="/mercado" />
+            <CountRow label="Projetos" value={projects.length} href="/projetos" />
+            <CountRow label="Caracterizações técnicas" value={characterizations.length} href="/caracterizacao" />
+            <CountRow label="Categorias do Mercado" value={categories.length} href="/mercado" />
+            <CountRow label="Pastas de organização" value={folders.length} href="/projetos" />
+            <CountRow label="Rascunhos em aberto" value={drafts.length} href="/oportunidade" />
+            <CountRow label="Encerramentos registrados" value={closures.length} href="/encerramento" />
+            <CountRow label="Eventos futuros na agenda" value={upcomingEvents} href="/eventos" />
           </ul>
         </Card>
       </div>
@@ -509,11 +509,32 @@ function StatBox({
   );
 }
 
-function CountRow({ label, value }: { label: string; value: number }) {
+/**
+ * Linha do "Conteúdo cadastrado". Com `href`, a linha inteira vira o clique que leva
+ * direto ao conteúdo — ver o número e ter que caçar a tela na barra lateral era um
+ * passo a mais sem motivo.
+ */
+function CountRow({ label, value, href }: { label: string; value: number; href?: string }) {
+  const body = (
+    <>
+      <span className={cn("text-dim", href && "transition-colors group-hover:text-muted")}>{label}</span>
+      <span className="ml-auto font-medium text-text">{value}</span>
+      {href && <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-dim opacity-0 transition-opacity group-hover:opacity-100" />}
+    </>
+  );
+  if (!href) {
+    return (
+      <li className="flex items-center justify-between py-2 text-[0.82rem]">{body}</li>
+    );
+  }
   return (
-    <li className="flex items-center justify-between py-2 text-[0.82rem]">
-      <span className="text-dim">{label}</span>
-      <span className="font-medium text-text">{value}</span>
+    <li>
+      <Link
+        href={href}
+        className="group -mx-1.5 flex items-center gap-2 rounded-lg px-1.5 py-2 text-[0.82rem] transition-colors hover:bg-surface-2"
+      >
+        {body}
+      </Link>
     </li>
   );
 }

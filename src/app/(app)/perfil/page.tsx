@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   Eye,
   Globe,
@@ -274,7 +275,10 @@ export default function ProfilePage() {
             </form>
           </Card>
 
-          <CompanySection />
+          {/* Funcionário MOX não tem "minha empresa": a empresa dele é a MOX. Quem se
+              cadastra na rede é a conta do cliente (ou o ADM cria a ficha em Empresas),
+              então o ADM registrar uma empresa aqui só criava uma ficha no lugar errado. */}
+          {user.role === "admin" ? <InternalAccountNote /> : <CompanySection />}
 
           {/* Mural de reputação: o que a rede escreveu sobre esta conta, com direito
               de resposta pública em cada avaliação. */}
@@ -287,6 +291,28 @@ export default function ProfilePage() {
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * O que o funcionário MOX vê no lugar de "Minha empresa": nada pra preencher, e o
+ * caminho certo pra quando ele precisar cadastrar a empresa de um cliente.
+ */
+function InternalAccountNote() {
+  return (
+    <Card className="mt-3.5" spotlight={false}>
+      <SectionTitle title="Conta interna MOX" hint="Este perfil é de um funcionário da MOX." />
+      <p className="text-[0.84rem] leading-relaxed text-muted">
+        Contas internas não cadastram empresa própria no perfil — sua empresa é a MOX.
+      </p>
+      <Link
+        href="/empresas"
+        className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-line-2 bg-surface-2 px-3.5 py-2.5 text-[0.82rem] text-muted transition-colors hover:border-lime/30 hover:text-lime-soft"
+      >
+        <Building2 className="h-4 w-4" />
+        Cadastrar a empresa de um cliente no Banco das Empresas
+      </Link>
+    </Card>
   );
 }
 
