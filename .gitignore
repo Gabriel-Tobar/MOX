@@ -25,6 +25,10 @@ yarn-error.log*
 .env
 .env.local
 .env*.local
+# backups locais de env (ex.: .env.local.supabase-bak) — contêm chaves reais
+.env.local.*
+.env*.bak
+!.env.local.example
 
 # typescript
 *.tsbuildinfo
