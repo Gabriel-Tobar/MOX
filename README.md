@@ -1,123 +1,62 @@
-# MOX — Material Opportunity Exchange
+# 🚀 Material Opportunity Exchange
 
-**Trading desk de materiais industriais** — o sistema que qualifica cada lead, do ativo parado até a proposta na mesa. Um único app com três experiências: **Comprador**, **Vendedor** e **Administração** (ADM opera os dois).
+## 📖 About the Project
 
-Construído sobre a identidade visual do MOX (navy profundo com accent teal, tipografia Space Grotesk + Inter). V1.
+This project is an integrated business management platform designed to connect buyers and sellers while providing a complete environment for customer relationship management, internal operations, and team organization.
 
----
+The idea emerged after researching the market and identifying a significant gap: buyers and sellers lacked a secure, structured, and efficient environment for trading assets such as solar panels, industrial equipment, minerals, and other commercial products.
 
-## 🚀 Rodar agora (modo demo)
+Rather than developing a conventional marketplace similar to OLX, the goal was to build a centralized ecosystem that combines commercial transactions and business management within a single platform.
 
-Não precisa de nada além do Node instalado. O sistema já sobe **populado com dados de exemplo** e um login funcional (modo demo, sem nuvem):
+The entire system was developed from scratch in just **one month**, independently by a 16-year-old developer, with AI-assisted development and no additional developers involved.
 
-```bash
-npm install
-npm run dev
-```
+## 💻 Core Features
 
-Abra **http://localhost:3000**.
+- 🛒 **Marketplace:** A centralized environment for buyers and sellers to list, discover, and negotiate assets across multiple industries.
+- 🤝 **Integrated CRM:** Customer relationship management, commercial opportunities, and negotiation tracking.
+- 📋 **Task Management:** Creation, organization, and monitoring of internal tasks and operational activities.
+- 📅 **Integrated Calendar:** Management of appointments, deadlines, meetings, and team schedules.
+- 👥 **Team Management:** Centralized organization of internal teams, responsibilities, and workflows.
+- 🤖 **Artificial Intelligence:** Planned AI integration designed to enhance platform capabilities and automate business processes. Implementation was in progress when development was discontinued.
 
-### Como entrar (modo demo)
+## 🎯 Project Objectives
 
-| Quero entrar como | E-mail | Senha |
-|---|---|---|
-| **Comprador** | qualquer e-mail válido (ex: `comprador@teste.com`) | qualquer (mín. 6 caracteres) |
-| **Vendedor** | qualquer e-mail válido | qualquer (mín. 6 caracteres) |
-| **Administrador** | `admin@elementos.com` | qualquer (mín. 6 caracteres) |
+- Bridge the gap between buyers and sellers across different market segments.
+- Provide a more structured environment for commercial negotiations.
+- Centralize business operations within a single platform.
+- Reduce the need for multiple independent management tools.
+- Improve internal organization and team productivity.
+- Build a foundation for future AI-powered business solutions.
 
-> No modo demo a sessão fica salva no navegador. É só escolher **Comprador** ou **Vendedor** na tela de login. O **ADM** só entra pelo e-mail de administrador acima — ninguém comum acessa esse nível.
+## 📊 Project Overview
 
-Também funcionam: **Continuar com Google** (simulado no demo), **Esqueci minha senha** e **Criar conta**.
+| Attribute | Details |
+|---|---|
+| Project type | Marketplace & Business Management Platform |
+| Development time | 1 month |
+| Development team | 1 independent developer |
+| Developer age at completion | 16 years old |
+| Development approach | From scratch, AI-assisted |
+| Estimated commercial development cost | BRL 20,000–40,000 |
+| Project status | Development discontinued |
+| Availability | Portfolio project |
 
----
+*The estimated development cost is a personal reference, not an independently verified commercial valuation.*
 
-## 🔐 Ligar o backend real (Supabase) — dados protegidos
+## 🛠️ Development & Concept
 
-Para transformar em produção com **login Google/senha de verdade, recuperação de senha e banco Postgres protegido por Row-Level Security**:
+The platform was built around the concept of combining a multi-industry marketplace with an integrated business management system.
 
-1. Crie um projeto grátis em **https://supabase.com**.
-2. Copie `.env.local.example` para **`.env.local`** e preencha:
-   ```
-   NEXT_PUBLIC_SUPABASE_URL=...
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=...
-   ```
-   (em *Project Settings → API*).
-3. No **SQL Editor** do Supabase, rode o arquivo **`supabase/schema.sql`** — ele cria todas as tabelas, os gatilhos e as políticas de segurança.
-4. Em **Authentication → Providers**, habilite **Email** e **Google**.
+Market research was conducted before development to better understand existing commercial challenges, operational requirements, and opportunities for digital solutions.
 
-Pronto: o app detecta as variáveis e passa a usar o Supabase automaticamente (o modo demo desliga sozinho).
+The project demonstrates how marketplace functionality, customer relationship management, task management, scheduling, and internal team organization can coexist within a unified software environment.
 
-### Segurança (sem furos)
+## 📌 Project Status
 
-- **RLS ligado em todas as tabelas** — nada é público por padrão.
-- Cada oportunidade/projeto só é visível para o **dono ou o ADM**.
-- **Empresas, insights e encerramentos** têm escrita restrita ao **ADM**.
-- Função `is_admin()` com `security definer` evita brechas de recursão em política.
-- Perfil auto-criado no cadastro; segredos nunca vão para o Git (`.gitignore`).
+Although the platform did not reach its final commercial release, development progressed to a functional stage capable of demonstrating its core features and original concept.
 
----
+Development was discontinued during the artificial intelligence integration phase following an assessment of the project's commercial direction and long-term viability.
 
-## 🧭 As 7 páginas do sistema
+The existing version has been preserved as a portfolio project, documenting its development, business concept, and technical capabilities.
 
-| # | Página | O que faz | Quem vê |
-|---|---|---|---|
-| 1 | **Dashboard** | Visão geral: KPIs, funil de qualificação, atividade e próximas ações | todos |
-| 2 | **Nova Oportunidade** | Cadastro de ativo com **score de qualificação ao vivo** | vendedor, ADM |
-| 3 | **Projetos** | Projetos com **ID único** (ex: `ELM-7K3Q`), progresso e volume | todos |
-| 4 | **Caracterização** | Inteligência de mercado: preço, teor recuperável, compradores por material | todos |
-| 5 | **Banco das Empresas** | Rede global qualificada; ADM concede acesso, edita e remove | comprador, ADM |
-| 6 | **Pipeline Comercial** | CRM em kanban — avança estágios e nunca perde uma ação | vendedor, ADM |
-| 7 | **Encerramentos** | Registro auditável com destino final verificado | ADM |
-
-Todo item mostra **data/hora de criação e de última atualização**.
-
----
-
-## ✨ Recursos
-
-- **Login** com escolha de Comprador/Vendedor, Google, "esqueci a senha" e **erros bonitos inline** (nada de tela de erro feia).
-- **Sequência de entrada temática** — materiais orbitam a marca e convergem ao "destino", depois um selo de **Acesso liberado** (nada de spinner genérico).
-- **Tema claro/escuro** (escuro é o padrão) e **idioma PT/EN** para o sistema inteiro.
-- **Troca de papel** dentro do app: criou como comprador, pode virar vendedor — mas **vendedor exige verificação** (comprador é mais fácil).
-- **Perfil editável** com **visibilidade pública / restrita / privada**.
-- **Configurações** do sistema com itens gerenciados pela plataforma (o usuário comum não altera o núcleo).
-
----
-
-## 🗂️ Estrutura
-
-```
-src/
-  app/
-    login/                 tela de login + sequência de entrada
-    (app)/                 área logada (protegida)
-      dashboard/  oportunidade/  projetos/  caracterizacao/
-      empresas/   pipeline/      encerramento/
-      perfil/     configuracoes/
-      layout.tsx           app shell + guarda de acesso
-    layout.tsx  providers.tsx  globals.css
-  components/              UI, gráficos (SVG puro), shell, toasts, brand
-  lib/
-    auth/                  contexto de sessão (demo + Supabase)
-    i18n/                  dicionário PT/EN + provider
-    data/seed.ts           dados de exemplo
-    supabase/              client
-    meta.ts  nav.ts  types.ts  utils.ts
-supabase/schema.sql        tabelas + RLS (rode no Supabase)
-```
-
-## 🛠️ Stack
-
-Next.js 14 (App Router) · TypeScript · TailwindCSS · Framer Motion · next-themes · Supabase (auth + Postgres + RLS) · lucide-react.
-
-## 📜 Scripts
-
-```bash
-npm run dev     # desenvolvimento
-npm run build   # build de produção
-npm run start   # servir o build
-```
-
----
-
-Created by **Gabriel Tobar**.
+As my first independently developed software system, this project represents practical experience in market research, product development, software engineering, business management, and AI-assisted development.
